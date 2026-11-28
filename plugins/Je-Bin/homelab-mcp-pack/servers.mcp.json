@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "homelab-mcp-pack": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./server.mjs"],
+      "description": "Multiplexes nine self-hosted homelab MCP servers behind one configurable entry point.",
+      "timeout": 30000
+    }
+  }
+}
