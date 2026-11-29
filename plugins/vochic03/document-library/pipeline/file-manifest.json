@@ -3,7 +3,7 @@
   {
    "bytes": 2940,
    "path": "PROVENANCE.md",
-   "sha256": "070e6a27947f560e95cae6a6953d224cffbdc85634c4171faa9015c2f10c49f9"
+   "sha256": "82aaf5b5c7a56a984a63b5c52d14fae47643c9634a5c91a2541fb0ca3ce0ef43"
   },
   {
    "bytes": 158049,
@@ -31,9 +31,9 @@
    "sha256": "dc8264e2e2e3582189b6c4c72433199d653c8afcbf31be1d9a16b6e2409aafa7"
   },
   {
-   "bytes": 2700,
+   "bytes": 2950,
    "path": "pipeline/tools/verify_vendored.py",
-   "sha256": "1d3c1a1174d7ebfe0bd55b9e5e785ca883cd91eb82636dcbc2c5e99d076accb7"
+   "sha256": "1d78a3e0e656255e36f1cb73cc134185ac11e246e79f3c180e26381a292bb910"
   },
   {
    "bytes": 3367,

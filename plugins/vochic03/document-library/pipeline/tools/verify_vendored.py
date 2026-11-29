@@ -58,6 +58,10 @@ def main(argv=None):
         if path == "pipeline/file-manifest.json":
             # the manifest cannot hold its own hash
             continue
+        if path in ("plugin.json", "skills/SKILL.md", "README.md", "LICENSE"):
+            # the community layout adds a portable manifest and a top level
+            # skill; they are the contribution own files and not the core
+            continue
         problems.append("in the package and not in the manifest: " + path)
     print("the vendored core is at commit:", manifest.get("source_commit"))
     print("the files checked:", len(wanted))
