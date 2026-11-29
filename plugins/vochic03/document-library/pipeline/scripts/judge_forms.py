@@ -250,6 +250,89 @@ def escalate_prompt(form, chunk, groups, unplaced, corpus):
                               "\n".join(lines), "\n".join(placed))
 
 
+def forms_to_complete(rows, model=None, selector="manifest"):
+    """The forms that have to be asked again, and the books with them.
+
+    A form that left a book out, or whose escalated answer dropped a book,
+    is asked again with that book named.  The rows are the rows the
+    manifest carries, one for each form: the completion pass and the
+    manifest read the same rows, so the two cannot disagree about which
+    form has a hole.  A form this judge has already asked again is not
+    asked a third time: an answer that keeps moving costs money and
+    settles nothing.
+    """
+    if selector == "legacy":
+        return forms_to_complete_legacy(rows)
+    unplaced = {}
+    dropped = {}
+    asked_once = set()
+    for row in rows:
+        canonical = row.get("canonical")
+        if not canonical:
+            continue
+        if row.get("retry"):
+            # this form has already been asked again by this judge:
+            # asking it a third time would cost money for an answer that
+            # keeps moving
+            if model is None or (row.get("model") or model) == model:
+                asked_once.add(canonical)
+            continue
+        if row.get("left"):
+            unplaced[canonical] = row["left"]
+            continue
+        escalated = row.get("escalated") or []
+        if not escalated:
+            continue
+        # the wide window was asked for these books, and the second
+        # answer may have dropped one of them: the answer then covers
+        # fewer books than the form has, and the form would leave the
+        # manifest.  The book is noticed here and the form is asked
+        # again with it named.
+        named = set()
+        for group in row.get("groups") or []:
+            named.update(group)
+        named.update(row.get("unplaced") or {})
+        gone = sorted(set(escalated) - named)
+        if gone:
+            dropped[canonical] = gone
+    return unplaced, dropped, asked_once
+
+
+def forms_to_complete_legacy(rows):
+    """The completion pass of the first shape, kept for the switch.
+
+    It reads the ledger in the order it was written and takes the first
+    row it finds for a form, so an answer from another judge or another
+    question can hide the row that answers the question now.  The
+    selector "legacy" turns this on, and the test proves that the two
+    paths agree wherever the old one could see the hole.
+    """
+    by_canonical = {}
+    for row in rows:
+        canonical = row.get("canonical")
+        if canonical and canonical not in by_canonical:
+            by_canonical[canonical] = row
+    unplaced = {}
+    dropped = {}
+    asked_once = set()
+    for canonical, row in sorted(by_canonical.items()):
+        if row.get("retry"):
+            # this form has already been asked again: asking it a third
+            # time would cost money for an answer that keeps moving
+            asked_once.add(canonical)
+        elif row.get("left"):
+            unplaced[canonical] = row["left"]
+        elif row.get("escalated"):
+            named = set()
+            for group in row.get("groups") or []:
+                named.update(group)
+            named.update(row.get("unplaced") or {})
+            gone = sorted(set(row.get("escalated") or []) - named)
+            if gone:
+                dropped[canonical] = gone
+    return unplaced, dropped, asked_once
+
+
 def merge_escalation(groups, escalation, escalated):
     """The escalated books join the groups the first pass made.
 
@@ -452,6 +535,26 @@ def current_rows(history, forms, corpus, cache=None, model=None):
     return decided, incomplete
 
 
+def manifest_rows(history, forms, corpus, cache=None, model=None):
+    """The rows the manifest carries, one for each form.
+
+    The rows that answer the questions the corpus is asking now, with the
+    form that has a complete answer ahead of the form that has not: a
+    form that was asked again and got a complete answer is carried, and
+    the form that is still short a book is carried as it is.  The
+    completion pass reads this too, so the two cannot disagree about
+    which form has a hole.
+    """
+    decided, incomplete = current_rows(history, forms, corpus, cache,
+                                        model=model)
+    latest = {}
+    for canonical in sorted(decided):
+        latest[canonical] = decided[canonical]
+    for canonical in sorted(incomplete):
+        latest.setdefault(canonical, incomplete[canonical])
+    return latest
+
+
 def read_cache(links):
     """The answers the judge has already paid for, by the question."""
     cache = {}
@@ -514,12 +617,17 @@ def reparse_row(row, form, corpus, cache):
             if not isinstance(eanswer, dict):
                 return None
             try:
-                efound, _el, _eu, eunplaced = parse_groups(eanswer, chunk)
+                efound, el, _eu, eunplaced = parse_groups(eanswer, chunk)
             except Exception:
                 return None
             efound = [group for group in efound
                       if any(book in escalated for book in group)]
             groups = merge_escalation(groups, efound, escalated)
+            # the books the second answer left out are books the answer did
+            # not cover: they go to the review queue, and the completion
+            # pass asks the form again with them named.  Dropping them here
+            # loses the book from the manifest, and the form drops with it.
+            left.extend(book for book in el if book in escalated)
             for book in escalated:
                 unplaced.pop(book, None)
             for book, reason in (eunplaced or {}).items():
@@ -888,29 +996,19 @@ def main(argv=None):
     by_canonical = {}
     for form in forms:
         by_canonical[form["canonical"]] = form
-    unplaced = {}
-    asked_once = set()
-    dropped = {}
-    for row in known.values():
-        if row.get("retry"):
-            # this form has already been asked again: asking it a third
-            # time would cost money for an answer that keeps moving
-            asked_once.add(row["canonical"])
-        elif row.get("left"):
-            unplaced[row["canonical"]] = row["left"]
-        elif row.get("escalated"):
-            # the wide window was asked for these books, and the second
-            # answer may have dropped one of them: the answer then covers
-            # fewer books than the form has, and the form would leave the
-            # manifest.  The book is noticed here and the form is asked
-            # again with it named.
-            named = set()
-            for group in row.get("groups") or []:
-                named.update(group)
-            named.update(row.get("unplaced") or {})
-            gone = sorted(set(row.get("escalated") or []) - named)
-            if gone:
-                dropped[row["canonical"]] = gone
+    # the rows the manifest carries: the completion pass and the manifest
+    # read the same rows, so they cannot disagree about which form has a
+    # hole.  A row from another judge or another question is history, and
+    # it cannot hide the row that answers the question now.
+    selector = index_settings.get("link_completion_selector", "manifest")
+    if selector == "legacy":
+        rows = (list(known.values()) + list(decided.values())
+                + list(incomplete.values()))
+    else:
+        rows = list(manifest_rows(history, forms, corpus, judge.cache,
+                                  model=model).values())
+    unplaced, dropped, asked_once = forms_to_complete(
+        rows, model=model, selector=selector)
     if unplaced or dropped:
         retries = []
         for canonical in sorted(set(unplaced) | set(dropped)):
@@ -1008,14 +1106,9 @@ def write_results(known, history, corpus, ledger, seconds, model,
     # the rows that answer the questions the corpus is asking now: the
     # ledger keeps the history, and a row for another question is not an
     # answer to this one
-    decided, incomplete = current_rows(
+    latest = manifest_rows(
         history, list(forms.values()), corpus,
         read_cache(os.path.join(corpus, "index", "links")), model=model)
-    latest = {}
-    for canonical in sorted(decided):
-        latest[canonical] = decided[canonical]
-    for canonical in sorted(incomplete):
-        latest.setdefault(canonical, incomplete[canonical])
     for key in sorted(latest):
         row = latest[key]
         for group in row["groups"]:
@@ -1067,6 +1160,10 @@ def write_results(known, history, corpus, ledger, seconds, model,
         questions = [prompt_for(form, chunk, corpus)
                      for chunk in blocks_of(form, corpus)]
         content = hash_of("\n".join(questions))
+        # a book the judge did not name even after the form was asked
+        # again is not unplaced: unplaced is a book whose passage gives no
+        # sense.  It is a third state, and the identity counts it
+        unanswered = sorted(row.get("left") or []) if row.get("retry") else []
         manifest.append({"unit": row["canonical"], "key": row["key"],
                          "status": status,
                          "model": row.get("model") or "",
@@ -1074,6 +1171,7 @@ def write_results(known, history, corpus, ledger, seconds, model,
                          "output": output,
                          "groups": len(row["groups"]),
                          "unplaced": sorted(row.get("unplaced") or {}),
+                         "unanswered": unanswered,
                          "books": placed})
     # a builder that drops a row without failing is the root defect this
     # corpus had, so a form the ledger answers but the manifest does not

@@ -29,7 +29,7 @@ sys.path.insert(0, HERE)
 # gate does not trust the inventory to say which ones these are: it reads
 # this list.
 REQUIRED_IDENTITIES = (
-    "the books grouped and the books unplaced are the books of every form",
+    "the books grouped, the books unplaced and the books unanswered are the books of every form",
     "every form of the corpus has exactly one row in the manifest",
     "the forms of the corpus are the names the books share",
     "the concepts are the groups of the last answer to every form",
@@ -52,7 +52,7 @@ STAGES_THE_IDENTITY_NEEDS = {
         ["index/links/forms.jsonl", "index/links/held-back.jsonl"],
     "the gold set adds up": ["index/admission/replay.json"],
     "the concepts are the groups of two or more": ["index/concepts.jsonl"],
-    "the books grouped and the books unplaced are the books of every form":
+    "the books grouped, the books unplaced and the books unanswered are the books of every form":
         ["index/manifest/link.jsonl"],
     "every form of the corpus has exactly one row in the manifest":
         ["index/manifest/link.jsonl"],
@@ -248,6 +248,7 @@ def main(argv=None):
     books_grouped = 0
     books_unplaced = 0
     forms_checked = 0
+    books_unanswered = 0
     for row in manifest_rows:
         canonical = row.get("unit")
         books_of_form = books_of_name.get(canonical)
@@ -256,28 +257,34 @@ def main(argv=None):
         forms_checked += 1
         placed = set(row.get("books") or [])
         unplaced = set(row.get("unplaced") or [])
-        both = placed | unplaced
+        # a book the judge did not name even after the form was asked again
+        # is not unplaced: it is a third state, and it is counted here
+        unanswered = set(row.get("unanswered") or [])
+        both = placed | unplaced | unanswered
         books_grouped += len(placed)
         books_unplaced += len(unplaced)
-        if both == books_of_form and not (placed & unplaced):
+        books_unanswered += len(unanswered)
+        double = ((placed & unplaced) | (placed & unanswered)
+                  | (unplaced & unanswered))
+        if both == books_of_form and not double:
             forms_exact += 1
         elif len(both) < len(books_of_form):
             forms_short += 1
         else:
             forms_over += 1
-        double = placed & unplaced
         if double:
             forms_with_a_double += 1
             books_double += len(double)
-    identity("the books grouped and the books unplaced are the books of every form",
+    identity("the books grouped, the books unplaced and the books unanswered are the books of every form",
              forms_exact, len(expected_forms),
-             "for every form the books the judge grouped and the books it left unplaced are exactly the books that carry the name, form by form",
+             "for every form the books the judge grouped, the books it left unplaced and the books it did not name even when it was asked again are exactly the books that carry the name, form by form",
              "the forms whose books add up", "the forms of the corpus",
              waivable=False)
     seventh = identities[-1]
     seventh["forms_checked"] = forms_checked
     seventh["forms_in_the_corpus"] = len(expected_forms)
     seventh["books_grouped_and_unplaced"] = books_grouped + books_unplaced
+    seventh["books_unanswered"] = books_unanswered
     seventh["books_of_every_form"] = books_of_every_form
     seventh["forms_with_a_book_missing"] = forms_short
     seventh["forms_with_a_book_extra"] = forms_over

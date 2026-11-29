@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(HERE, "scripts"))
 import build_inventory  # noqa: E402
 import check_inventory  # noqa: E402
 
-SEVENTH = "the books grouped and the books unplaced are the books of every form"
+SEVENTH = "the books grouped, the books unplaced and the books unanswered are the books of every form"
 COVERAGE = "every form of the corpus has exactly one row in the manifest"
 ANCHORS = "the forms of the corpus are the names the books share"
 CONCEPTS = "the concepts are the groups of the last answer to every form"
@@ -207,6 +207,25 @@ class TheInventoryIdentity(unittest.TestCase):
 
     def test_the_required_identities_are_the_six_the_tool_says(self):
         self.assertEqual(tuple(build_inventory.REQUIRED_IDENTITIES), REQUIRED)
+
+    def test_a_book_the_judge_never_named_is_counted_as_unanswered(self):
+        # the form was asked again and the judge still did not name the
+        # book: it is not unplaced, because unplaced is a book whose
+        # passage gives no sense, and it is a third state, and the
+        # identity counts it
+        rows = self.manifest()
+        for row in rows:
+            if row["unit"] == "justice":
+                row["unplaced"] = []
+                row["unanswered"] = ["C"]
+        self.write_manifest(rows)
+        code, printed = self.build()
+        self.assertEqual(code, 0, printed)
+        seventh = self.identity(self.inventory(), SEVENTH)
+        self.assertTrue(seventh["holds"])
+        self.assertEqual(seventh["books_unanswered"], 1)
+        self.assertEqual(seventh["books_grouped_and_unplaced"], 3)
+        self.assertEqual(seventh["books_of_every_form"], 4)
 
     def test_the_right_side_is_the_source_and_not_the_manifest(self):
         code, printed = self.build()

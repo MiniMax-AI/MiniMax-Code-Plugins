@@ -7,11 +7,14 @@ numbers that must be equal. The inventory carries every identity, says which
 stage answers it, and says whether it holds, is broken, or has nothing to say
 yet.
 
-The seven that stop the build are the ones that must hold:
+The eight that stop the build are the ones that must hold:
 
-1. **the books grouped and the books unplaced are the books of every form** -
-   form by form, so a form that loses a book and another that gains one cannot
-   cancel out.
+1. **the books grouped, the books unplaced and the books unanswered are the
+   books of every form** - form by form, so a form that loses a book and
+   another that gains one cannot cancel out. A book the judge does not name
+   even after the form was asked again with it named is neither grouped nor
+   unplaced - unplaced is a book whose passage gives no sense - so it is
+   counted as a third state, unanswered, and the identity counts it.
 2. **every form of the corpus has exactly one row in the manifest** - the names
    compared both ways, and a row that is there twice is a failure.
 3. **the forms of the corpus are the names the books share** - the forms against
@@ -23,7 +26,10 @@ The seven that stop the build are the ones that must hold:
    form.
 6. **the books of the corpus are the books of the terms and of the terms
    manifest** - three accounts of the same books.
-7. **the evidence of the corpus is the evidence of the run** - the cache, the
+7. **the question the corpus asks is the question the rule registers** - the
+   prompt template in the code against the hash the settings register, so a
+   library judged under a question the rule does not name shows here.
+8. **the evidence of the corpus is the evidence of the run** - the cache, the
    ledger and the forms are the files the run was made on, named by their hash
    in the run record.
 

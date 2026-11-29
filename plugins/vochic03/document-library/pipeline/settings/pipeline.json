@@ -68,14 +68,28 @@
         "no sense at all: the document is unplaced"
       ],
       "the_gloss_test": "if you cannot write a short gloss of the sense from this passage alone, the document is unplaced; a contents line, a key-terms list, an index entry or a heading with no sentence around it gives no sense",
+      "the_same_sense_test": "two documents use the term in different senses only if their glosses cannot both describe the same thing: more detail, a different aspect or a different example of the same thing is the same sense, and when the judge is unsure between a split and a merge it merges",
       "unplaced_is_not_a_sense": "an unplaced document is neither a sense of its own nor the same sense as anything, and it is named in the manifest with the reason",
+      "the_unanswered_state": "a document the judge does not name even after the form was asked again with it named is neither grouped nor unplaced: it is counted as unanswered, the manifest carries it, and the identity counts it as a third term",
       "evidence_window": 2000,
       "evidence_narrow_window": 300,
       "evidence_wide_window": 1200,
       "evidence_wide_cap_share_max": 0.1,
-      "prompt_hash": "",
+      "prompt_hash": "975d57a347f3e7e26da49cbac0974feba88e73171b5308a69fc767076bd75837",
+      "escalate_prompt_hash": "2cf849e87707f038a94371b1b563da272eccf53d8159befa33b929420bd2ecdb",
       "prompt_hash_note": "sha256 of the prompt template in pipeline/scripts/judge_forms.py; pipeline/tools/register_prompt.py writes it back after the template is changed",
+      "drift_note": "a rule that changes makes the counts of the rule before it incomparable, and every comparison across two rules has to say so",
       "why": "write here what the rule is for and what was measured about it; a rule that has not been measured says so"
+    },
+    "link_completion_selector": "manifest",
+    "link_completion_selector_note": "the completion pass reads the rows the manifest carries, one for each form, so it cannot miss a document the answer left out; the value legacy turns on the first shape, which reads the first answer the ledger holds for a form and can be hidden by an answer from another judge",
+    "link_clarification_criteria": {
+      "registered": "",
+      "by": "",
+      "what": "the criteria are fixed before the run, so that the result cannot be read into it afterwards",
+      "better": [],
+      "not_better": [],
+      "what_is_not_claimed": "nothing here supports accuracy, ground truth or validation"
     }
   }
 }

@@ -74,16 +74,31 @@ def main(argv=None):
     review = read_jsonl(os.path.join(corpus, 'index', 'review.jsonl'))
     ledger = read_jsonl(os.path.join(corpus, 'index', 'links',
                                    'form-judgments.jsonl'))
-    # the rows of the current rule: the forms judged under it, and the
-    # completion pass that asked one form again with a book named
-    run_rows = [row for row in ledger if row.get('model') == model
-                and ('escalated' in row or row.get('retry'))]
-    retry_rows = [row for row in ledger if row.get('model') == model
-                   and row.get('retry') and 'escalated' not in row]
+    forms = read_jsonl(os.path.join(corpus, 'index', 'links', 'forms.jsonl'))
+    # the answers the manifest carries, named by their key: the money of
+    # this run is the money of the answers it carries.  The ledger holds
+    # every answer this judge ever gave, over every rule, and the answers
+    # of an earlier rule are history and not part of this run: their money
+    # is published beside it, and nothing is dropped from the count.
+    carried = set(row.get('key') for row in manifest)
+    by_key = {}
+    for row in ledger:
+        if row.get('model') != model:
+            continue
+        by_key[row.get('key')] = row
+    run_rows = [by_key[key] for key in sorted(carried) if key in by_key]
+    retry_rows = [row for row in run_rows if row.get('retry')]
+    history_rows = [row for row in ledger if row.get('model') == model
+                    and row.get('key') not in carried]
     tokens_in = sum(row.get('tokens_in') or 0 for row in run_rows)
     tokens_out = sum(row.get('tokens_out') or 0 for row in run_rows)
     calls = sum(row.get('calls') or 0 for row in run_rows)
     spend = tokens_in * price.get('in', 0.0) + tokens_out * price.get('out', 0.0)
+    history_in = sum(row.get('tokens_in') or 0 for row in history_rows)
+    history_out = sum(row.get('tokens_out') or 0 for row in history_rows)
+    history_calls = sum(row.get('calls') or 0 for row in history_rows)
+    history_spend = (history_in * price.get('in', 0.0)
+                     + history_out * price.get('out', 0.0))
     contents = sorted(row.get('content') or '' for row in manifest)
     fingerprint = hashlib.sha256(chr(10).join(contents).encode('utf-8')).hexdigest()
     # the evidence the run was made on, named by its hash: the cache of the
@@ -146,12 +161,20 @@ def main(argv=None):
             'tokens_in': tokens_in,
             'tokens_out': tokens_out,
             'spend': round(spend, 4),
-            'note': 'the run of the whole corpus, under the rule and the windows named above',
+            'note': 'the run of the whole corpus, under the rule and the windows named above: the spend of the answers the manifest carries',
+            'the_answers_the_corpus_does_not_carry': {
+                'rows': len(history_rows),
+                'calls': history_calls,
+                'tokens_in': history_in,
+                'tokens_out': history_out,
+                'spend': round(history_spend, 4),
+                'note': 'the answers this judge gave that the corpus does not carry: the answers of an earlier rule, the answers the completion pass replaced, and the retries of an earlier rule. They are paid for and they stay in the ledger; they are not the answers this corpus carries, and their number is not the cost of this run',
+            },
         },
         'completion': {
             'forms_sent': len(run_rows),
             'forms_answered': len(manifest),
-            'forms_unanswered': len(run_rows) - len(manifest),
+            'forms_unanswered': max(0, len(forms) - len(manifest)),
             'manifest_rows': len(manifest),
             'concepts': len(concepts),
             'review_queue': len(review),
@@ -160,7 +183,8 @@ def main(argv=None):
             'note': 'a form with no answer is not decided: the tool writes it to index/links/missing-forms.jsonl and exits non-zero',
         },
         'the_kappa_history': {
-            'what': 'the convergence read of the new rule, and the figures it produced',
+            'what': 'the convergence read of the rule of 28 November 2026, and the figures it produced',
+            'which_rule': 'the rule of 28 November 2026. The rule that made these links was clarified on 29 November 2026 and was not read twice on the same forms, so the figures below are of the earlier rule and do not measure the reliability of this one',
             'the_read': '120 forms, two blind readers each, seed 20261201; the read size was fixed before any scoring',
             'the_first_figure': 'the Cohen kappa 0.590, scored when the reader batch that landed late was still being written; the n was 120 and the raw agreement 93.3 per cent',
             'the_second_figure': 'the Cohen kappa 0.6243, scored from the finished verdicts: 113 of 120 forms agreed on the class, the raw agreement 94.2 per cent',
@@ -179,11 +203,11 @@ def main(argv=None):
             'cost': round(sum((row.get('tokens_in') or 0) * price.get('in', 0.0)
                           + (row.get('tokens_out') or 0) * price.get('out', 0.0)
                           for row in retry_rows), 4),
-            'why': 'the completion pass noticed a form whose escalated answer left a book out, and asked the form again with that book named',
+            'why': 'the completion pass asks a form again with the books it left out named, so that the manifest does not carry a hole that one careless answer made',
             'the_forms': [row.get('canonical') for row in retry_rows],
-            'the_trigger': 'the escalated answer of the form named no sense for one of the books the judge had escalated, so the answer covered fewer books than the form has and the form would have dropped out of the manifest',
-            'the_commit': 'the pass changed in the tool commit that carries the judge repair, and the run record says so',
-            'what_changed': 'the form was answered again with the book named, so the answer covers every book of the form; the manifest carries all 9,545 forms and the concepts are counted from them',
+            'the_trigger': 'the answer did not name one of the books of the form, or the escalated answer dropped one of them, so the answer covered fewer books than the form has and the identity of the books would not have held',
+            'the_commit': 'the pass is the completion pass of the tool, and the commit that carries it is named under code.tool_commit',
+            'what_changed': 'the form was answered again with the book named, so the answer covers every book of the form, and the manifest carries the answer of the retry',
             'the_cost_is_included': 'the calls and the spend above include this pass',
             'note': 'the pass was changed after the results were seen, which is a deviation from the registered procedure, and it is recorded here',
         },

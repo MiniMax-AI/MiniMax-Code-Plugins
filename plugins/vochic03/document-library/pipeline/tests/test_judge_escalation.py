@@ -102,6 +102,37 @@ class TheEscalationReplay(unittest.TestCase):
         self.assertIsNotNone(fresh)
         self.assertEqual(fresh["groups"], [["A"]])
 
+    def test_a_book_the_escalation_left_out_is_not_lost(self):
+        # the escalated answer leaves a book out: it is a book the answer did
+        # not cover, so it goes to the review queue and the completion pass
+        # asks the form again with it named.  Dropping it loses the book from
+        # the manifest, and the form drops with it.
+        corpus = os.path.abspath(os.path.join(HERE, "tests", "fixtures"))
+        form = {"canonical": "memory",
+                "books": [{"book": "A", "label": "memory", "use": "the short passage"},
+                          {"book": "B", "label": "memory", "use": "the short passage"}]}
+        row = {"canonical": "memory",
+               "model": "claude-sonnet-5-5",
+               "groups": [["A"]],
+               "left": [],
+               "extra": [],
+               "unplaced": {},
+               "retry": False}
+        model = "claude-sonnet-5-5"
+        chunk = form["books"]
+        narrow = judge_forms.key_for(judge_forms.prompt_for(form, chunk, corpus), model)
+        escalated = set(["B"])
+        wide = judge_forms.key_for(
+            judge_forms.escalate_prompt(form, chunk, [["A"]], escalated, corpus), model)
+        cache = {
+            narrow: {"ok": True,
+                     "answer": {"groups": [["A"]], "unplaced": ["B"]}},
+            wide: {"ok": True,
+                    "answer": {"groups": [], "unplaced": []}}}
+        fresh = judge_forms.reparse_row(row, form, corpus, cache)
+        self.assertIsNotNone(fresh)
+        self.assertEqual(fresh["left"], ["B"])
+
     def test_a_missing_escalation_is_not_a_silent_drop(self):
         corpus = os.path.abspath(os.path.join(HERE, "tests", "fixtures"))
         form = {"canonical": "memory",
@@ -163,3 +194,162 @@ class TheRetryRow(unittest.TestCase):
                "content": "the hash of another question"}
         self.assertFalse(judge_forms.answers_this_form(
             row, form, corpus, groups=row["groups"], left=row["left"]))
+
+
+class TheCompletionPass(unittest.TestCase):
+    """A form that left a book out is asked again with it named."""
+
+    def test_a_reused_row_that_left_a_book_out_is_completed(self):
+        # the row was not asked in this run: it was reused.  A reused answer
+        # that leaves a book out leaves the same hole, so the form is asked
+        # again with the book named.
+        rows = [{"canonical": "memory", "model": "claude-sonnet-5-5",
+                 "groups": [["A"]], "left": ["B"], "extra": [],
+                 "unplaced": {}, "retry": False}]
+        unplaced, dropped, asked_once = judge_forms.forms_to_complete(rows)
+        self.assertEqual(unplaced, {"memory": ["B"]})
+        self.assertEqual(dropped, {})
+        self.assertEqual(asked_once, set())
+
+    def test_an_escalated_row_that_dropped_a_book_is_completed(self):
+        rows = [{"canonical": "memory", "model": "claude-sonnet-5-5",
+                 "groups": [["A"]], "left": [], "extra": [],
+                 "unplaced": {}, "retry": False,
+                 "escalated": ["B"]}]
+        unplaced, dropped, asked_once = judge_forms.forms_to_complete(rows)
+        self.assertEqual(unplaced, {})
+        self.assertEqual(dropped, {"memory": ["B"]})
+
+    def test_a_form_asked_twice_is_not_asked_a_third_time(self):
+        rows = [{"canonical": "memory", "model": "claude-sonnet-5-5",
+                 "groups": [["A"]], "left": ["B"], "extra": [],
+                 "unplaced": {}, "retry": True}]
+        unplaced, dropped, asked_once = judge_forms.forms_to_complete(rows)
+        self.assertEqual(unplaced, {})
+        self.assertEqual(asked_once, set(["memory"]))
+
+
+class TheCompletionSelector(unittest.TestCase):
+    """The completion pass reads the rows the manifest carries.
+
+    The ledger keeps every answer ever given, and the completion pass
+    used to read the first answer it found for a form: an answer from
+    another judge, or an answer to another question, could hide the
+    answer that left the book out, and the form was never asked again.
+    The corpus had one form short a book because of it.
+
+    The rows are now the rows the manifest carries, one for each form,
+    and a retry counts only when this judge asked it.
+    """
+
+    MODEL = "claude-sonnet-5-5"
+    OTHER = "another-judge"
+
+    def make_form(self):
+        corpus = os.path.abspath(os.path.join(HERE, "tests", "fixtures"))
+        form = {"canonical": "memory",
+                "books": [{"book": "A", "label": "memory", "use": "the text"},
+                          {"book": "B", "label": "memory", "use": "the text"}]}
+        form["_content"] = judge_forms.content_for(form, corpus)
+        return form, corpus
+
+    def make_history(self, form):
+        """The ledger as it stood: an answer of another judge, the answer
+        of this judge with a book left out, and a retry of the other."""
+        old = {"canonical": "memory", "model": self.OTHER,
+               "groups": [["A", "B"]], "left": [], "extra": [],
+               "unplaced": {}, "content": form["_content"]}
+        hole = {"canonical": "memory", "model": self.MODEL,
+                "groups": [["A"]], "left": ["B"], "extra": [],
+                "unplaced": {}, "content": form["_content"]}
+        retry = {"canonical": "memory", "model": self.OTHER, "retry": True,
+                 "groups": [["A", "B"]], "left": [], "extra": [],
+                 "unplaced": {}, "content": "another question"}
+        return [old, hole, retry]
+
+    def complete(self, history, form, corpus):
+        """The completion pass over a ledger, the way the run does it."""
+        latest = judge_forms.manifest_rows(history, [form], corpus, None,
+                                            model=self.MODEL)
+        return judge_forms.forms_to_complete(list(latest.values()),
+                                              model=self.MODEL)
+
+    def test_the_old_path_could_not_see_the_hole(self):
+        # the first answer the ledger holds for the form is the answer of
+        # another judge, and it is complete: the old pass read it, saw no
+        # hole, and asked nothing.  The form stayed short a book.
+        form, corpus = self.make_form()
+        history = self.make_history(form)
+        old = judge_forms.forms_to_complete_legacy(history)
+        self.assertEqual(old[0], {})
+        self.assertEqual(old[1], {})
+        unplaced, dropped, asked_once = self.complete(history, form, corpus)
+        self.assertEqual(unplaced, {"memory": ["B"]})
+        self.assertEqual(dropped, {})
+        self.assertEqual(asked_once, set())
+
+    def test_a_retry_by_another_judge_does_not_block_this_one(self):
+        # the form was asked again by another judge: under the rule of one
+        # judge for the corpus, that answer is history and not an answer,
+        # so the judge of the corpus is asked again
+        rows = [{"canonical": "memory", "model": self.OTHER,
+                 "groups": [["A"]], "left": ["B"], "extra": [],
+                 "unplaced": {}, "retry": True}]
+        unplaced, dropped, asked_once = judge_forms.forms_to_complete(
+            rows, model=self.MODEL)
+        self.assertEqual(asked_once, set())
+        unplaced, dropped, asked_once = judge_forms.forms_to_complete(
+            rows, model=self.OTHER)
+        self.assertEqual(asked_once, set(["memory"]))
+
+    def test_the_retry_that_closed_the_hole_ends_the_pass(self):
+        # the retry of this judge placed the book: the form is complete,
+        # and it is not asked a third time
+        form, corpus = self.make_form()
+        history = self.make_history(form)
+        history = history + [{
+            "canonical": "memory", "model": self.MODEL, "retry": True,
+            "groups": [["A", "B"]], "left": [], "extra": [],
+            "unplaced": {},
+            "content": judge_forms.content_for(form, corpus, ["B"])}]
+        unplaced, dropped, asked_once = self.complete(history, form, corpus)
+        self.assertEqual(unplaced, {})
+        self.assertEqual(dropped, {})
+        self.assertEqual(asked_once, set(["memory"]))
+
+    def test_the_order_of_the_ledger_does_not_matter(self):
+        form, corpus = self.make_form()
+        history = self.make_history(form)
+        first = self.complete(history, form, corpus)
+        for order in ([2, 0, 1], [1, 2, 0], [2, 1, 0], [1, 0, 2]):
+            shuffled = [history[index] for index in order]
+            self.assertEqual(self.complete(shuffled, form, corpus), first)
+
+    def test_the_two_paths_agree_where_the_old_one_could_see(self):
+        # a ledger with one answer, from this judge, about this question:
+        # the two paths have to agree, or the repair changed the corpus
+        form, corpus = self.make_form()
+        row = {"canonical": "memory", "model": self.MODEL,
+               "groups": [["A"]], "left": ["B"], "extra": [],
+               "unplaced": {}, "content": form["_content"]}
+        old = judge_forms.forms_to_complete_legacy([row])
+        new = judge_forms.forms_to_complete([row], model=self.MODEL)
+        self.assertEqual(old, new)
+
+    def test_the_switch_turns_the_old_path_on(self):
+        rows = [{"canonical": "memory", "model": self.MODEL,
+                 "groups": [["A"]], "left": ["B"], "extra": [],
+                 "unplaced": {}, "retry": False}]
+        self.assertEqual(judge_forms.forms_to_complete(rows,
+                                                        selector="legacy"),
+                         judge_forms.forms_to_complete_legacy(rows))
+
+    def test_a_complete_form_is_not_asked_again(self):
+        form, corpus = self.make_form()
+        history = [{"canonical": "memory", "model": self.MODEL,
+                    "groups": [["A", "B"]], "left": [], "extra": [],
+                    "unplaced": {}, "content": form["_content"]}]
+        unplaced, dropped, asked_once = self.complete(history, form, corpus)
+        self.assertEqual(unplaced, {})
+        self.assertEqual(dropped, {})
+        self.assertEqual(asked_once, set())

@@ -6,10 +6,14 @@ repository `vochic03/book2corpus`, taken at one commit and carried with its hash
 | what | where |
 |---|---|
 | the source | https://gitlab.com/vochic03/book2corpus |
-| the commit | `af059480a165930d468fdbc1ad72e765431ca17a` (master) |
+| the commit | `57c028ef30ca99306976b537738a6193cc85bdda` (master) |
 | the files and their hashes | `pipeline/file-manifest.json` |
 | what is carried | the pipeline: the scripts, the library, the settings template, the tools, the example, and the tests that cover them. The one-command runner is `pipeline/scripts/rebuild_all.sh`, and `pipeline/tools/scaffold_library.py` writes it into a library as `build.sh`. |
 | what is not carried | the audits of one corpus: the calibration, the gold set, the admission replays, the scores, the shipping helper |
+
+The copy taken on 29 November 2026 carries the completion pass that reads the rows
+the manifest carries, the third counted state of a book the judge does not name, and
+the run record that publishes the money of the answers the library carries.
 
 ## Why the audits are not here
 
