@@ -1,0 +1,81 @@
+{
+  "bar": 0.9,
+  "corpus_root": "{{LIBRARY}}",
+  "tool_root": "{{TOOL}}",
+  "library": "{{SOURCE}}",
+  "github_repo": "",
+  "gitlab_repo": "",
+  "runs_root": "{{TOOL}}/runs",
+  "heldout": {"path": "calibration/heldout.jsonl", "sha256": ""},
+  "integrity_limit": 0.15,
+  "min_audit_pairs": 10,
+  "missing_sample_limit": 0.1,
+  "second_look_bar": 0.975,
+  "second_look_max_factor": 2.0,
+  "money": {
+    "cap_usd": 5.0,
+    "stop_share": 0.9,
+    "note": "the cap is the ceiling of the whole run and it has no unlimited default: a library that has not set one is stopped before the first call",
+    "prices": {
+      "claude-sonnet-5-5": {"in": 3e-06, "out": 1.5e-05},
+      "claude-haiku-4-5-20251001": {"in": 8e-07, "out": 4e-06},
+      "gemini-3.1-flash-lite": {"in": 2.5e-07, "out": 1.5e-06},
+      "gemini-3.8-flash": {"in": 3e-07, "out": 2.5e-06}
+    }
+  },
+  "judge": {
+    "route": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "fallback_model": "claude-sonnet-5-5",
+    "attempts": 5,
+    "backoff_base": 2.0,
+    "backoff_cap": 60.0,
+    "circuit_pause": 300,
+    "circuit_share": 0.3,
+    "circuit_trips": 3,
+    "circuit_window": 50,
+    "max_workers": 8,
+    "workers": 4,
+    "planted_share": 0.0,
+    "sensitivity_floor": 0.85,
+    "specificity_floor": 0.85,
+    "note": "the judge reads its key from the key store of the machine, ~/claude-keys/<provider>.header, and the plugin carries no key of its own"
+  },
+  "index": {
+    "link_model": "claude-sonnet-5-5",
+    "link_cap_usd": 5.0,
+    "link_preflight_usd": 2.0,
+    "link_max_output_tokens": 2048,
+    "terms_model": "gemini-3.1-flash-lite",
+    "terms_cap_usd": 2.0,
+    "terms_preflight_usd": 1.5,
+    "terms_per_call": 40,
+    "strong_model": "gemini-3.1-pro-preview",
+    "strong_max_output_tokens": 8192,
+    "strong_retry_cap_usd": 0.6,
+    "prose_model": "gemini-3.1-flash-lite",
+    "prose_cap_usd": 2.0,
+    "prose_preflight_usd": 1.5,
+    "max_output_tokens": 1024,
+    "pilot_cap_usd": 2.0,
+    "reserve_usd": 0.5,
+    "link_rule": {
+      "registered": "",
+      "by": "",
+      "outcomes": [
+        "the same sense as another document",
+        "a different sense from the others",
+        "no sense at all: the document is unplaced"
+      ],
+      "the_gloss_test": "if you cannot write a short gloss of the sense from this passage alone, the document is unplaced; a contents line, a key-terms list, an index entry or a heading with no sentence around it gives no sense",
+      "unplaced_is_not_a_sense": "an unplaced document is neither a sense of its own nor the same sense as anything, and it is named in the manifest with the reason",
+      "evidence_window": 2000,
+      "evidence_narrow_window": 300,
+      "evidence_wide_window": 1200,
+      "evidence_wide_cap_share_max": 0.1,
+      "prompt_hash": "",
+      "prompt_hash_note": "sha256 of the prompt template in pipeline/scripts/judge_forms.py; pipeline/tools/register_prompt.py writes it back after the template is changed",
+      "why": "write here what the rule is for and what was measured about it; a rule that has not been measured says so"
+    }
+  }
+}

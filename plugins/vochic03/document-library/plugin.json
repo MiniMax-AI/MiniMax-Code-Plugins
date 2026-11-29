@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "vochic03",
+    "url": "https://github.com/vochic03"
+  },
+  "description": "Builds a document library: a folder of documents indexed into terms, shared names, concepts and a browsable database, with an inventory whose identities must hold, gates that stop the build, and a README that says what the library does not know.",
+  "homepage": "https://gitlab.com/vochic03/book2corpus",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "documents",
+    "index",
+    "corpus",
+    "knowledge-base"
+  ],
+  "license": "Apache-2.0",
+  "name": "document-library",
+  "version": "1.0.0"
+}

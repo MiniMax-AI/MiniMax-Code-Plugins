@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "document-library",
+  "displayName": "Document Library",
+  "version": "1.0.0",
+  "description": "Builds a document library: a folder of documents indexed into terms, shared names, concepts and a browsable database, with an inventory whose identities must hold, gates that stop the build, and a README that says what the library does not know.",
+  "author": "Baz",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Code",
+  "exampleQueries": [
+    "Build a document library from this folder of notes and tell me what it holds.",
+    "Index these scanned PDFs into a library, judge which documents share a sense, and say what the judge is worth.",
+    "Check the inventory of my document library and say which stages have not run yet."
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": ["skills/document-library/SKILL.md"],
+  "agents": ["agents/library-builder.md"]
+}
