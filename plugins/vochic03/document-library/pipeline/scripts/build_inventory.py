@@ -34,6 +34,7 @@ REQUIRED_IDENTITIES = (
     "the forms of the corpus are the names the books share",
     "the concepts are the groups of the last answer to every form",
     "the answers of the manifest are the answers of the ledger",
+    "the question the corpus asks is the question the rule registers",
     "the books of the corpus are the books of the terms and of the terms manifest",
     "the evidence of the corpus is the evidence of the run",
 )
@@ -144,7 +145,13 @@ def main(argv=None):
                                  'link-run.json'), {}) or {}
     figure_read = read_json(os.path.join(corpus, 'index', 'manifest',
                                          'figure-read.json'), {}) or {}
-    settings = read_json(os.path.join(HERE, 'settings', 'pipeline.json'), {}) or {}
+    # the settings of the library are its own, and the environment names
+    # them; without that, the ones of the tool are read
+    try:
+        from book2corpus.pipeline import Settings as _Settings
+        settings = _Settings().values
+    except Exception:
+        settings = read_json(os.path.join(HERE, 'settings', 'pipeline.json'), {}) or {}
     index_settings = settings.get('index') or {}
 
     names = collections.Counter(row.get('canonical') for row in terms)
@@ -408,6 +415,12 @@ def main(argv=None):
             answers_not_the_last.append(row.get("unit"))
             continue
         answers_pinned += 1
+    # and the ledger holds no answer for a form the manifest does not carry:
+    # an answer that points at nothing is a lost form
+    carried = set(row.get("unit") for row in manifest_rows)
+    answers_for_nothing = sorted(set(row.get("canonical") for row in ledger_rows
+                                    if row.get("model") == (run.get("judge") or {}).get("model")
+                                    and row.get("canonical") not in carried))
     identity("the answers of the manifest are the answers of the ledger",
              answers_pinned, len(manifest_rows),
              "every answer the manifest carries is an answer of the ledger, is there once, and is the last answer the ledger holds for that form",
@@ -419,10 +432,50 @@ def main(argv=None):
     answers_identity["answers_that_are_not_the_last"] = len(answers_not_the_last)
     answers_identity["forms_named"] = (answers_missing + answers_twice
                                          + answers_not_the_last)[:50]
-    if answers_missing or answers_twice or answers_not_the_last:
+    answers_identity["answers_for_a_form_the_manifest_does_not_carry"] = len(answers_for_nothing)
+    answers_identity["forms_not_carried"] = answers_for_nothing[:50]
+    if answers_missing or answers_twice or answers_not_the_last or answers_for_nothing:
         answers_identity["holds"] = False
         answers_identity["note"] = (answers_identity["note"]
                                     + "; an answer of the manifest is not in the ledger, is there twice, or is not the last one")
+    # the question the corpus asks against the question the rule registers.
+    # The rule is a prompt template in the code and a hash in the settings,
+    # and a corpus that is judged under a question the settings do not name is
+    # a corpus whose links belong to another rule.
+    import hashlib as _hashlib
+    import importlib.util as _util
+    _judge_path = os.path.join(HERE, "scripts", "judge_forms.py")
+    templates = []
+    try:
+        _spec = _util.spec_from_file_location("judge_forms_for_hash", _judge_path)
+        _module = _util.module_from_spec(_spec)
+        _spec.loader.exec_module(_module)
+        templates = [("the prompt", _module.FORM_PROMPT),
+                     ("the escalation prompt", _module.ESCALATE_PROMPT)]
+    except Exception:
+        templates = []
+    rule = index_settings.get("link_rule") or {}
+    registered = [("the prompt", rule.get("prompt_hash")),
+                  ("the escalation prompt", rule.get("escalate_prompt_hash"))]
+    question_matches = 0
+    question_changed = []
+    for (name, template), (_label, wanted) in zip(templates, registered):
+        got = _hashlib.sha256(template.encode("utf-8")).hexdigest()
+        if wanted and got == wanted:
+            question_matches += 1
+        else:
+            question_changed.append(name)
+    identity("the question the corpus asks is the question the rule registers",
+             question_matches, len(templates),
+             "the prompt the judge is given is the prompt the rule registers by its hash, so a corpus judged under another question is named",
+             "the questions that match the registration", "the questions the rule names",
+             waivable=False)
+    question_identity = identities[-1]
+    question_identity["questions_changed"] = question_changed
+    if question_changed:
+        question_identity["holds"] = False
+        question_identity["note"] = (question_identity["note"]
+                                      + "; the question the corpus asks is not the question the rule registers")
     # the books of the corpus against the books of the terms.  The books are
     # the folders the corpus is made of, and the terms are what the stage
     # that reads those books wrote, so a book that is lost between the two
@@ -663,7 +716,9 @@ def main(argv=None):
             for name in item.get('rows_named') or []:
                 print('    the row the corpus has no form for:', name)
             for name in item.get('forms_named') or []:
-                print('    the answer of the manifest is not in the ledger:', name)
+                print('    the answer of the manifest is not the ledger own:', name)
+            for name in item.get('forms_not_carried') or []:
+                print('    the ledger answers a form the manifest does not carry:', name)
             for name in item.get('books_without_terms') or []:
                 print('    the book of the corpus without its terms:', name)
             for name in item.get('books_not_in_the_terms_manifest') or []:

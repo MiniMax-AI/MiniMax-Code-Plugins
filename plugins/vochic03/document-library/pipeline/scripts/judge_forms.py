@@ -83,6 +83,18 @@ without using it.  Such a book is UNPLACED: it is not a sense of its own, and
 it is not the same sense as anything either.  Do not group it and do not
 separate it.
 
+PLACING A BOOK.  Place a book only if the passage has a sentence that uses the
+term and says what it is or does.  Write the gloss using words from the
+passage.  Do not use what you already know about the term.  If the passage does
+not support a gloss, the book is unplaced.
+
+SAME SENSE OR DIFFERENT SENSE.  Two books use the term in different senses only
+if their glosses cannot both describe the same thing.  If one book gives more
+detail, stresses a different aspect, or uses a different example of the same
+thing, that is the same sense.  Before you put a book in a group of its own,
+write one line: "Book A means X, Book B means Y, and both cannot be true of one
+thing."  If you cannot write that line, put the books in the same group.
+
 Before you answer, say for each book in your own words what the sense is, from
 that passage alone.  If you cannot write that gloss, the book is unplaced.
 
@@ -198,6 +210,18 @@ THE QUESTION: which of these books show a sense now?
   Put such a book in that group.
 * a different sense from every other book: put it in a group of its own.
 * still no sense: it stays unplaced, and say why.
+
+PLACING A BOOK.  Place a book only if the passage has a sentence that uses the
+term and says what it is or does.  Write the gloss using words from the
+passage.  Do not use what you already know about the term.  If the passage does
+not support a gloss, the book is unplaced.
+
+SAME SENSE OR DIFFERENT SENSE.  Two books use the term in different senses only
+if their glosses cannot both describe the same thing.  If one book gives more
+detail, stresses a different aspect, or uses a different example of the same
+thing, that is the same sense.  Before you put a book in a group of its own,
+write one line: "Book A means X, Book B means Y, and both cannot be true of one
+thing."  If you cannot write that line, put the books in the same group.
 
 Answer with one JSON object and nothing else:
 {"groups": [["Book A", "Book B"]], "unplaced": ["Book C"], "why": {"Book C": "the passage still gives no sense"}}

@@ -58,7 +58,7 @@ def main(argv=None):
         if path == "pipeline/file-manifest.json":
             # the manifest cannot hold its own hash
             continue
-        if path in ("plugin.json", "skills/SKILL.md", "README.md", "LICENSE"):
+        if path in ("plugin.json", "mcp.json", "skills/SKILL.md", "README.md", "LICENSE"):
             # the community layout adds a portable manifest and a top level
             # skill; they are the contribution own files and not the core
             continue

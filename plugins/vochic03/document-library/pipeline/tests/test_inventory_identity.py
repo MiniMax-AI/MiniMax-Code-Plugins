@@ -39,7 +39,8 @@ MODEL = "claude-sonnet-5-5"
 
 # the six identities the tool says the corpus must hold, written out here so
 # that the list cannot shrink without a test failing
-REQUIRED = (SEVENTH, COVERAGE, ANCHORS, CONCEPTS, ANSWERS, BOOKS, EVIDENCE)
+QUESTION = "the question the corpus asks is the question the rule registers"
+REQUIRED = (SEVENTH, COVERAGE, ANCHORS, CONCEPTS, ANSWERS, QUESTION, BOOKS, EVIDENCE)
 
 FORMS = [{"canonical": "memory",
            "books": [{"book": "A", "label": "memory", "use": "the text"},
@@ -379,6 +380,69 @@ class TheInventoryIdentity(unittest.TestCase):
             gate = check_inventory.main(["--corpus-root", self.corpus])
         self.assertEqual(gate, 1)
         self.assertIn("the books the README names", out.getvalue())
+
+    def test_a_ledger_row_no_manifest_answer_points_to_breaks_the_build(self):
+        # the ledger holds an answer for a form the manifest does not carry:
+        # an answer that points at nothing is a lost form
+        rows = self.ledger()
+        stray = dict(rows[0])
+        stray["canonical"] = "stray"
+        rows.append(stray)
+        self.write_ledger(rows)
+        code, printed = self.build()
+        self.assertEqual(code, 1)
+        answers = self.identity(self.inventory(), ANSWERS)
+        self.assertFalse(answers["holds"])
+        self.assertEqual(answers["answers_for_a_form_the_manifest_does_not_carry"], 1)
+        self.assertEqual(answers["forms_not_carried"], ["stray"])
+
+    def test_an_answer_that_is_not_the_last_one_breaks_the_build(self):
+        rows = self.ledger()
+        later = dict(rows[0])
+        later["key"] = "k-memory-later"
+        rows.append(later)
+        self.write_ledger(rows)
+        code, printed = self.build()
+        self.assertEqual(code, 1)
+        answers = self.identity(self.inventory(), ANSWERS)
+        self.assertFalse(answers["holds"])
+        self.assertEqual(answers["answers_that_are_not_the_last"], 1)
+
+    def test_a_corpus_judged_under_another_question_breaks_the_build(self):
+        # the manifest and the ledger are rebuilt together under a question the
+        # rule does not register: the rule is the anchor, and it says no
+        source = os.path.join(self.corpus, "settings", "pipeline.json")
+        os.makedirs(os.path.dirname(source), exist_ok=True)
+        with open(source, "w", encoding="utf-8") as fh:
+            json.dump({"index": {"link_rule": {"prompt_hash": "0" * 64}}}, fh)
+        old = os.environ.get("B2C_SETTINGS")
+        os.environ["B2C_SETTINGS"] = source
+        try:
+            code, printed = self.build()
+        finally:
+            if old is None:
+                os.environ.pop("B2C_SETTINGS", None)
+            else:
+                os.environ["B2C_SETTINGS"] = old
+        self.assertEqual(code, 1)
+        question = self.identity(self.inventory(), QUESTION)
+        self.assertFalse(question["holds"])
+        self.assertIn("the prompt", question["questions_changed"])
+
+    def test_a_book_lost_from_the_corpus_breaks_the_gate(self):
+        # the README still names the book, and the corpus does not have it
+        code, printed = self.build()
+        write_readme(self.corpus, self.inventory())
+        with open(self.path("README.md"), "a", encoding="utf-8") as fh:
+            fh.write(chr(10) + "| Folder | Book | Chapters | Pages |" + chr(10))
+            for book in ("A", "B", "C"):
+                fh.write("| " + book + " | the book | 1 | printed |" + chr(10))
+        shutil.rmtree(self.path("C"), ignore_errors=True)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            gate = check_inventory.main(["--corpus-root", self.corpus])
+        self.assertEqual(gate, 1)
+        self.assertIn("C", out.getvalue())
 
     def test_a_ledger_row_that_is_twice_breaks_the_build(self):
         rows = self.ledger()

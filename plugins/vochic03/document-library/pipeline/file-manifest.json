@@ -16,9 +16,24 @@
    "sha256": "888547c34c661e12f25a98252a25b8745d80b0a836861cc71ab67e5908d0d088"
   },
   {
+   "bytes": 8346,
+   "path": "server.py",
+   "sha256": "1bc5b50b627dc6d7f5d2bf16695164f2ffe3f902a039e963ed256c956b29014f"
+  },
+  {
+   "bytes": 407,
+   "path": "servers.mcp.json",
+   "sha256": "bd1781dab4d7e597014f1847d5fbf40832108e4c3ee881bab5ae0642b38605cc"
+  },
+  {
    "bytes": 3107,
    "path": "pipeline/settings/pipeline.json",
    "sha256": "dcd3d21c7695da36ebccdcd5a4dc6093b608df8c1143757b6f89d73cab071c69"
+  },
+  {
+   "bytes": 6010,
+   "path": "pipeline/tools/doctor.py",
+   "sha256": "1b9596d3a1f087f6a4ce3704d62954dac54ecd2e96a8034d3517690fd72dd9ab"
   },
   {
    "bytes": 1944,
@@ -31,9 +46,9 @@
    "sha256": "dc8264e2e2e3582189b6c4c72433199d653c8afcbf31be1d9a16b6e2409aafa7"
   },
   {
-   "bytes": 2950,
+   "bytes": 2962,
    "path": "pipeline/tools/verify_vendored.py",
-   "sha256": "1d78a3e0e656255e36f1cb73cc134185ac11e246e79f3c180e26381a292bb910"
+   "sha256": "57aada8fec455696674ab85ca14194d220c6b22aaf157d1ad3b7a999c12f5ff6"
   },
   {
    "bytes": 3367,
@@ -86,9 +101,9 @@
    "sha256": "16a4079c2c2df4e5c20096e8d949bafb07475a90835a0d69f918bf02652786dc"
   },
   {
-   "bytes": 21270,
+   "bytes": 24311,
    "path": "pipeline/tests/test_inventory_identity.py",
-   "sha256": "72903a9448a255cfdad5c129f6f869fafb68879d8d267fca041cbe62b2d2aef5"
+   "sha256": "527f60d0ef2979718e716a4893730d9a7c69cce667ba70dadd4e408383c2fb8f"
   },
   {
    "bytes": 7176,
@@ -336,9 +351,9 @@
    "sha256": "06194aa0a9df79a741b9340f42240508c7cd25a0ba2c529fc596b61b7485e7ff"
   },
   {
-   "bytes": 36693,
+   "bytes": 39850,
    "path": "pipeline/scripts/build_inventory.py",
-   "sha256": "6b13260f6be531ed4139f2f85bb4a9eb1ca42e4bf5746eba5289b83e0c1eca72"
+   "sha256": "51adf8d9257dd19237e9a82fdfc775608000566721be9383cd9bdbb61038e544"
   },
   {
    "bytes": 9961,
@@ -381,9 +396,9 @@
    "sha256": "3c60315c6d14ee98012b08801a003ad3568ab0dc8bcdb807a1e210deba5eaa9b"
   },
   {
-   "bytes": 57050,
+   "bytes": 58532,
    "path": "pipeline/scripts/judge_forms.py",
-   "sha256": "37cfd3bb17b3c4e29c43dbf96fb4b650f05c6b646b6a760f457508788534a167"
+   "sha256": "dfde3e9c61e08a55f23a1f2c2be5704d8c410d6b5096e5c6de058f19c24feca1"
   },
   {
    "bytes": 7016,
@@ -461,9 +476,9 @@
    "sha256": "7e4e05f79974e2d46b3960191874ed640afc874f6c273d8c5b7c7a4a0148c8a2"
   },
   {
-   "bytes": 918,
+   "bytes": 936,
    "path": ".minimax-plugin/plugin.json",
-   "sha256": "8fe67cb61275df9625bbaaba489a5600e465154b799e0c13ffb7ff36217ca546"
+   "sha256": "8a7819cdf8adcb9bb25f2ed4342b425e3abafa2a73a527685d04bd697605af57"
   },
   {
    "bytes": 1512,
@@ -531,9 +546,9 @@
    "sha256": "35da743e5668feda8a8e3827b07339c2d5d833274681029732fbb3f06d34a7ac"
   },
   {
-   "bytes": 6340,
+   "bytes": 7317,
    "path": "skills/document-library/SKILL.md",
-   "sha256": "aa94b2c688803506f22b0504f3b6f205fa5832a86bca2bd5f80b7ae0766c47a2"
+   "sha256": "4c5d17646f422f22f17fb7db5f52e15beea88c7237f2f8e9c94bd4594bba0d18"
   },
   {
    "bytes": 3680,
@@ -541,9 +556,9 @@
    "sha256": "05c2ff2d6d7267d16a1fb79aac7f4ed28fe4a0a1515fddb5be7101ac5712ca69"
   },
   {
-   "bytes": 3555,
+   "bytes": 3737,
    "path": "skills/document-library/references/identities-and-claims.md",
-   "sha256": "4ec7cf996061f84e02c9d2682fd3ca326ab803d5b547a59d21ab7271dbd40cdf"
+   "sha256": "85bf6be242918e38f7acb931d04e6368fc47bae29e1b0acbe4c75f2fa81497cf"
   },
   {
    "bytes": 4712,
@@ -552,7 +567,7 @@
   }
  ],
  "source": "vochic03/book2corpus",
- "source_commit": "af059480a165930d468fdbc1ad72e765431ca17a",
+ "source_commit": "78ef1584dfb7433193aa7cd6704bade7d73a6aa3",
  "source_repository": "https://gitlab.com/vochic03/book2corpus",
  "vendored": "the pipeline and the tests that cover it; the audits of one corpus are not here"
 }
