@@ -109,6 +109,33 @@ been read says so; it does not say the links are right.
   its windows, its measured accuracy, its calibration and its gold set. A new
   library either measures its own rule or claims no accuracy at all.
 
+## Is this machine ready?
+
+Before a build, ask the doctor. It checks the Python, the vendored core against its own
+hash manifest, the key store and the key of the provider the settings name, the
+settings of the library, and the stages that have run:
+
+```bash
+python3 <plugin>/pipeline/tools/doctor.py --corpus-root <library>
+```
+
+It changes nothing and it says what is missing.
+
+## Reading a library that is built
+
+The plugin carries a read-only query surface, so that a library can be asked what it holds
+without a build:
+
+| tool | what it answers |
+|---|---|
+| `library_inventory` | the totals, every identity with its state, and the stages that have not run |
+| `library_gates` | the verdict of a gate that only reads: inventory, answers, readers or traces |
+| `library_search` | the terms and the concepts that match a query |
+| `library_concepts` | the concepts of a name |
+| `library_documents` | the documents of the library and what each one holds |
+
+It never writes.
+
 ## What the library may not say
 
 The README of a library says what it holds and what it cannot say. It claims no

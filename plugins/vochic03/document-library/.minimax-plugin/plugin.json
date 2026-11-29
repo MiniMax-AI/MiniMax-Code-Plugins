@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "document-library",
   "displayName": "Document Library",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Builds a document library: a folder of documents indexed into terms, shared names, concepts and a browsable database, with an inventory whose identities must hold, gates that stop the build, and a README that says what the library does not know.",
   "author": "Baz",
   "icon": "icon.png",
@@ -14,7 +14,7 @@
     "Check the inventory of my document library and say which stages have not run yet."
   ],
   "apps": [],
-  "mcpServers": [],
+  "mcpServers": ["servers.mcp.json"],
   "skills": ["skills/document-library/SKILL.md"],
   "agents": ["agents/library-builder.md"]
 }

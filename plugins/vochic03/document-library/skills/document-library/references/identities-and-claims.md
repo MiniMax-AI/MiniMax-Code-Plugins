@@ -52,6 +52,9 @@ the parts that are not there yet, and the README has to say so too.
 | `check_answers_reproduced.py` | every answer read again from the evidence is the answer the manifest carries |
 | `check_inventory.py` | the README says what the inventory says, the identities hold, and the books of the README are the books of the library |
 
+The same gates can be asked as a question, over the read-only query surface of the plugin:
+`library_gates` runs the gate that is named and reports its verdict, and it never writes.
+
 ## What a library may say
 
 The README of a library says what it holds, what it refuses, and what it cannot

@@ -45,6 +45,8 @@ been indexed is not a broken library.
 | the scaffold | `pipeline/tools/scaffold_library.py` - it makes a library, its settings and its build script |
 | the example | `examples/coffee-library` - three short notes and one scanned-style document, and `examples/build-example.sh`, which builds it with no model and no key |
 | the provenance | `PROVENANCE.md` and `pipeline/file-manifest.json` - the upstream commit and the hash of every vendored file |
+| the doctor | `pipeline/tools/doctor.py` - one command that checks the Python, the vendored core, the key store, the settings and the caps, and says what is missing |
+| the query surface | `server.py` - read-only tools that answer what a built library holds: `library_inventory`, `library_gates`, `library_search`, `library_concepts`, `library_documents` |
 
 The pipeline is vendored from the tool repository `vochic03/book2corpus`, which is its upstream.
 A change goes there first and is copied here, and `pipeline/tools/verify_vendored.py` checks
@@ -75,10 +77,10 @@ credential into a library.
 ## Compatibility
 
 The package carries both manifests. MiniMax Code reads `.minimax-plugin/plugin.json`, which
-also declares the subagent `agents/library-builder.md`, the icons, the category and the example
-queries. A reader that uses the portable `plugin.json` at the root of the package gets the Skill
-and the pipeline, and not the subagent: the subagent, the icons and the example queries are
-declarations of the MiniMax manifest only.
+also declares the subagent `agents/library-builder.md`, the query surface, the icons, the category
+and the example queries. A reader that uses the portable `plugin.json` at the root of the package
+gets the Skill, the pipeline and the MCP server, and not the subagent: the subagent, the icons and
+the example queries are declarations of the MiniMax manifest only.
 
 ## Licence
 
