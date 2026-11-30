@@ -719,6 +719,11 @@ def main(argv=None):
 
     judge_settings = dict(settings["judge"])
     judge_settings["model"] = model
+    # the door the link stage is asked through.  Empty means the model name
+    # decides, which is how the corpus has always been judged.  The model
+    # keeps its name whatever the door is, so an answer the corpus already
+    # paid for still answers the question it was asked.
+    judge_settings["route"] = index_settings.get("link_judge_route", "")
     # the widest forms make the model think, and thinking is spent out of
     # the same budget as the answer
     judge_settings["max_output_tokens"] = int(index_settings.get(
@@ -729,6 +734,8 @@ def main(argv=None):
                   cache_path=os.path.join(links, "form-answers.jsonl"))
     strong_settings = dict(judge_settings)
     strong_settings["model"] = strong_model
+    strong_settings["route"] = index_settings.get(
+        "link_strong_judge_route", index_settings.get("link_judge_route", ""))
     # a model that thinks spends its output on the thinking, so it
     # needs more room than the cheap one
     strong_settings["max_output_tokens"] = int(

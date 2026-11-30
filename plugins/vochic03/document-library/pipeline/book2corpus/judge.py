@@ -23,6 +23,7 @@ import json
 import os
 import random
 import re
+import subprocess
 import threading
 import time
 import urllib.error
@@ -60,6 +61,52 @@ QUESTION = ("The caption the book printed: {caption}\n"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"
 ANTHROPIC_API = "https://api.anthropic.com/v1/messages"
 OPENROUTER_API = "https://openrouter.ai/api/v1/chat/completions"
+
+# the door the Antigravity suite is opened with
+AGY_CLI = os.path.expanduser("~/.local/bin/agy")
+
+# the doors a judge may be asked through
+#
+# A route names the models it may carry and the door it carries them
+# through.  The model is checked against the route before the first call,
+# and a model the route does not carry is refused: a stage that asked a
+# different model behind the same name would answer a different question,
+# and the cache would carry that answer under the old question's key.
+#
+# The antigravity route is the same model behind another door.  The name in
+# the settings stays the one the corpus was judged with, so the cache still
+# answers, and the model it carries there is written in "on_the_other_side".
+#
+# The gemini CLI itself is no longer a door: it answers "This client is no
+# longer supported for Gemini Code Assist for individuals" and stops.  The
+# Gemini models come through the antigravity route instead.
+ROUTES = {
+    "anthropic": {
+        "door": "anthropic",
+        "models": ("claude-opus-5-5", "claude-sonnet-5-5",
+                   "claude-haiku-4-5-20251001"),
+    },
+    "gemini": {
+        "door": "gemini",
+        "models": ("gemini-3.8-flash", "gemini-3.1-flash-lite",
+                   "gemini-3.1-pro-preview"),
+    },
+    "openrouter": {
+        "door": "openrouter",
+        "models": ("google/gemini-3.8-flash",),
+    },
+    "antigravity": {
+        "door": "antigravity",
+        "models": ("claude-sonnet-5-5", "claude-opus-5-5",
+                   "gemini-4-neon-xhigh", "gemini-4-carbon-high"),
+        "on_the_other_side": {
+            "claude-sonnet-5-5": "claude-sonnet-5-5-high",
+            "claude-opus-5-5": "claude-opus-5-5-high",
+            "gemini-4-neon-xhigh": "gemini-4-neon-xhigh",
+            "gemini-4-carbon-high": "gemini-4-carbon-high",
+        },
+    },
+}
 
 
 def _key(path):
@@ -110,6 +157,13 @@ class Judge(object):
         self.base = settings.get("backoff_base", 2.0)
         self.cap = settings.get("backoff_cap", 60.0)
         self.model = settings.get("model", "gemini-3.8-flash")
+        # the door this judge is asked through, and the models that door
+        # may carry.  An empty route means the model name decides, which
+        # is how the corpus has always been judged.
+        self.route = (settings.get("route") or "").strip()
+        if self.route and self.route not in ROUTES:
+            raise ValueError("the judge has no route called %r" % self.route)
+        self.timeout = int(settings.get("timeout", 240))
         # what an answer may cost: a thinking model spends this before it
         # says anything, and a prompt that needs thought can spend it all
         self.max_output = int(settings.get("max_output_tokens", 900))
@@ -269,6 +323,45 @@ class Judge(object):
         usage = answer.get("usage") or {}
         return text, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
 
+    def _antigravity(self, prompt, model):
+        """One answer from the Antigravity suite.
+
+        The CLI is the door, and its answer comes in an envelope: the
+        answer is the response, and an envelope that says the call
+        failed is a failure, not an answer.  The model the door carries
+        is the one written in the route, so the name the corpus uses
+        stays the name the corpus uses.
+        """
+        there = ROUTES["antigravity"]["on_the_other_side"].get(model, model)
+        command = [AGY_CLI, "--print", prompt,
+                   "--model", there,
+                   "--output-format", "json",
+                   "--dangerously-skip-permissions",
+                   "--print-timeout", "%ds" % self.timeout]
+        try:
+            completed = subprocess.run(command, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE,
+                                       timeout=self.timeout + 60)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("the antigravity route did not answer in time")
+        raw = completed.stdout.decode("utf-8", "replace")
+        start = raw.find("{")
+        end = raw.rfind("}")
+        if start < 0 or end < start:
+            raise RuntimeError("the antigravity route answered no envelope")
+        try:
+            envelope = json.loads(raw[start:end + 1])
+        except ValueError:
+            raise RuntimeError("the antigravity route answered an envelope "
+                               "that does not parse")
+        if envelope.get("status") != "SUCCESS":
+            raise RuntimeError("the antigravity route failed: %s"
+                               % (envelope.get("error") or "no reason given"))
+        usage = envelope.get("usage") or {}
+        return (envelope.get("response") or "",
+                int(usage.get("input_tokens") or 0),
+                int(usage.get("output_tokens") or 0))
+
     @staticmethod
     def _verdict(text):
         """The answer in the text: the last complete JSON object.
@@ -350,6 +443,11 @@ class Judge(object):
         default - a question the model did not answer stays missing.
         """
         model = model or self.model
+        if self.route and model not in ROUTES[self.route]["models"]:
+            raise RuntimeError(
+                "the route %s does not carry the model %s, and a judge that"
+                " asks another model behind the same name answers a"
+                " different question" % (self.route, model))
         found = self.cached(key)
         if found is not None:
             found = dict(found)
@@ -359,7 +457,10 @@ class Judge(object):
         while attempt < self.attempts:
             attempt += 1
             try:
-                if model.startswith("claude-"):
+                if self.route:
+                    text, tokens_in, tokens_out = self._antigravity(
+                        prompt, model)
+                elif model.startswith("claude-"):
                     body = {"model": model, "max_tokens": 1500,
                             "system": TEXT_SYSTEM,
                             "messages": [{"role": "user",
@@ -491,10 +592,24 @@ class Judge(object):
             rows[key] = row
         return rows, batch_id, seconds
 
+    def _picture_prompt(self, path, kind, caption, description):
+        """The question with the picture named, for a door that reads files."""
+        return ("The picture is the file %s. Open it and look at it before you\n"
+                "answer.\n\n%s\n\n%s"
+                % (os.path.abspath(path), SYSTEM,
+                   QUESTION.format(caption=caption or "none",
+                                   description=description or "none",
+                                   kind=kind or "unknown")))
+
     def judge(self, path, kind, caption, description, model=None):
         """One judgement, with the failures handled and the cost charged."""
         prompt_hash = hashlib.sha256((SYSTEM + QUESTION).encode("utf-8")).hexdigest()
         model = model or self.model
+        if self.route and model not in ROUTES[self.route]["models"]:
+            raise RuntimeError(
+                "the route %s does not carry the model %s, and a judge that"
+                " asks another model behind the same name answers a"
+                " different question" % (self.route, model))
         key = self.pair_key(path, caption, description, kind, model, prompt_hash)
         found = self.cached(key)
         if found is not None:
@@ -505,7 +620,11 @@ class Judge(object):
         while attempt < self.attempts:
             attempt += 1
             try:
-                if model == self.fallback:
+                if self.route:
+                    text, tokens_in, tokens_out = self._antigravity(
+                        self._picture_prompt(path, kind, caption, description),
+                        model)
+                elif model == self.fallback:
                     text, tokens_in, tokens_out = self._anthropic(
                         path, kind, caption, description)
                 else:
