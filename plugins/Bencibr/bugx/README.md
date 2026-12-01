@@ -1,7 +1,7 @@
 # BugX - Autonomous Code Review & Testing Agent
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.8-green.svg)](https://bugx.dev)
+[![Version](https://img.shields.io/badge/version-0.1.9-green.svg)](https://bugx.dev)
 
 Autonomous code review and testing agent for MiniMax Code. Provides deep bug detection, multi-model consensus review, and evidence-backed verification.
 
@@ -18,21 +18,25 @@ Autonomous code review and testing agent for MiniMax Code. Provides deep bug det
 
 ## Prerequisites
 
-Install `bugx-cli` (`>=0.1.8`) locally before using this plugin:
+No manual CLI install is required — the plugin runs `npx bugx-cli`.
+
+- Node.js >= 20
+- Python >= 3.11 on the host. The plugin never downloads a runtime: when Python is missing,
+  `bugx` prints `REPAIR_REQUIRED` with platform-specific repair steps for the host AI.
+
+---
+
+## One-time project wiring
+
+MiniMax runs plugin-declared MCP servers from the plugin directory, which cannot point at
+your project. Register BugX's Supervisor channels at the project level instead:
 
 ```bash
-# Python
-pip install -U bugx-cli
-
-# Or npm
-npm install -g bugx-cli
+npx --yes bugx-cli install --agent minimax --root .
 ```
 
-Verify your installation:
-
-```bash
-bugx --version
-```
+This writes `.mcp.json` with an absolute project root. Start a new MiniMax session
+afterwards so the MCP servers load.
 
 ---
 
