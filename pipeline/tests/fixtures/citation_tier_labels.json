@@ -1,0 +1,3312 @@
+{
+ "note": "Hand labels for every shared form the citation tier could touch. Each label was read and judged a person, a case, a term or junk, without reference to the rule under test. The books and the people_scope flag are the context the rule is given.",
+ "law_books": [
+  "Kelly-2018",
+  "Law-of-Torts-2013",
+  "Lawson-2025",
+  "McDermott-2001"
+ ],
+ "items": [
+  {
+   "label": "Abbott J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Abel, T.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Abelson, R. P.",
+   "class": "person",
+   "books": [
+    "Okami-2013",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Abelson, R.P.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Abrams, D.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Abramson, L. Y.",
+   "class": "person",
+   "books": [
+    "Okami-2013",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ackerman, J. M.",
+   "class": "person",
+   "books": [
+    "Okami-2013",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ackermann, H.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Adams, G.",
+   "class": "person",
+   "books": [
+    "Okami-2013",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Addis, D. R.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Goldstein-2026",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ader, Robert",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Adler, A.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Okami-2013",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Adler, Alfred",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Adolphs, R.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Eagleman-2015",
+    "Goldstein-2026",
+    "Kalat-2024",
+    "Okami-2013",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Agnew, J.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ajzen, I.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Hogg-2022"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ajzen, Icek",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Alderson B",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Aleven, V.",
+   "class": "person",
+   "books": [
+    "Clark-2024",
+    "Merrienboer-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Allen, Woody",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Allport, Gordon W.",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "An Blascaod Mór Teo v Commissioners of Public Works",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Anderson, L. W.",
+   "class": "person",
+   "books": [
+    "Marton-2014",
+    "Merrienboer-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Andrews J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Apex CoVantage, LLC",
+   "class": "term",
+   "books": [
+    "Merrienboer-2024",
+    "Ward-2025"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Apolipoprotein E",
+   "class": "term",
+   "books": [
+    "Brain-Facts-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Atkinson J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Atkinson, R.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Goldstein-2026"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Atkinson, R. K.",
+   "class": "person",
+   "books": [
+    "Clark-2024",
+    "Merrienboer-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Attorney General v X",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Babington LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Baddeley, A.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Goldstein-2026"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ball LC",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Bandura, A.",
+   "class": "person",
+   "books": [
+    "Hogg-2022",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Baron-Cohen, S.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Potter-2014"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Barr J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Barrington J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Barron J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Barton J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Berkowitz, L.",
+   "class": "person",
+   "books": [
+    "Hogg-2022",
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Best LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Bingham LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Black J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Blackburn J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Blayney J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Brett MR",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Brodmann, K.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Brown, J.",
+   "class": "person",
+   "books": [
+    "Goldstein-2026",
+    "Myers-2021"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Brown, R.",
+   "class": "person",
+   "books": [
+    "Goldstein-2026",
+    "Hogg-2022"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Budd J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Butler J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Byrne v Ireland",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Cabeza, R.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Goldstein-2026"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Cahill v Sutton",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Carlsmith, J.",
+   "class": "person",
+   "books": [
+    "Hogg-2022",
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Carney J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Carroll J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Charleton J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Clark J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Clarke J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Cogley v RTÉ",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Constitution of Ireland, 1937",
+   "class": "term",
+   "books": [
+    "Doyle-2022",
+    "Kelly-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Cooke J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Cooper v Millea",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Copyright, Designs and Patents Act 1988",
+   "class": "term",
+   "books": [
+    "Doyle-2022",
+    "Feuerstein-2024",
+    "Freberg-2022",
+    "IngermanKullberg-2024",
+    "Maltby-2022",
+    "Marton-2014",
+    "Merrienboer-2024",
+    "Potter-2014",
+    "Ray-2024",
+    "Ward-2025"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Costello J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Costello P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Cotter v Ahern",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Cross J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Crowley v Cleary",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Crowley v Ireland",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Curran v Finn",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "DSM-5 TR",
+   "class": "term",
+   "books": [
+    "Lawson-2025"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Dabbs, J.",
+   "class": "person",
+   "books": [
+    "Garrett-2022",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Darwin, C.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024",
+    "Hogg-2022",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Davitt P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Deale J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Deane J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Dement, W.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Denham CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Denham J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Denning J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Denning LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Denning MR",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Department of Pedagogical, Curricular and Professional Studies",
+   "class": "term",
+   "books": [
+    "IngermanKullberg-2024",
+    "Marton-2014"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Descartes, R.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Deviation IQ",
+   "class": "term",
+   "books": [
+    "Gross-2015"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Dickson J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Disruptive, Impulse-Control, and Conduct Disorder",
+   "class": "term",
+   "books": [
+    "Ray-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Disruptive, impulse-control, and conduct disorder",
+   "class": "term",
+   "books": [
+    "Lawson-2025"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Disruptive, impulse-control, and conduct disorders",
+   "class": "term",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Gross-2015"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Dixon J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Dodd J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Donoghue v Stevenson",
+   "class": "case",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Doyle J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Du Parcq LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Dunne J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Egan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Egan JJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ekman, P.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Hogg-2022",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Fadiga, L.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Garrett-2022"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Feeney J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Fennelly J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Fennelly JJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Finlay CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Finlay Geoghegan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Finlay J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Finlay P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Finnegan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Finnegan P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Fiorella, L.",
+   "class": "person",
+   "books": [
+    "Clark-2024",
+    "Merrienboer-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "FitzGerald CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "FitzGerald J",
+   "class": "person",
+   "books": [
+    "Kelly-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "FitzGibbon LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Fitzgibbon J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Flood J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Freud, S.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Hogg-2022"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Gallese, V.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Goldstein-2026"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Gannon J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Gavan Duffy J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Generation Z",
+   "class": "term",
+   "books": [
+    "Hogg-2022",
+    "Power-and-Choice-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Geoghegan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Geschwind, N.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Gibbs CJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Gibson J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Gilligan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Glencar Exploration plc v Mayo County Council",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Glencar Explorations plc v Mayo County Council",
+   "class": "case",
+   "books": [
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Goddard J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Goff LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Griffin J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "H. M.",
+   "class": "junk",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Garrett-2022",
+    "Kalat-2024",
+    "Schacter-2020"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hamilton CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hamilton J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hamilton P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hanna J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Happé, F.",
+   "class": "person",
+   "books": [
+    "Lawson-2025",
+    "Potter-2014"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Hardiman J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Harlow, Harry",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Haugh J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hebb, D. O.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Hederman J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hederman JJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hedigan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Henchy J",
+   "class": "person",
+   "books": [
+    "Doyle-2022",
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Herbert J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Herculano-Houzel, S.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Herrity v Associated Newspapers (Ireland) Ltd",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hogan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Holmes J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Holmes LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Houses of the Oireachtas (Inquiries, Privileges and Procedures) Act 2013",
+   "class": "term",
+   "books": [
+    "Doyle-2022",
+    "Kelly-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Hubel, D.",
+   "class": "person",
+   "books": [
+    "Kalat-2024",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Hynes-O’Sullivan v O’Driscoll",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Iacoboni, M.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Garrett-2022",
+    "Goldstein-2026"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Irvine J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Jackson, J.",
+   "class": "person",
+   "books": [
+    "Clark-2024",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Jacob J",
+   "class": "person",
+   "books": [
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Jacobs J",
+   "class": "person",
+   "books": [
+    "Kelly-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "James, W.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024",
+    "Myers-2021"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Jenkins LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Johnson J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Johnston J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kagan, Jerome",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kahneman, Daniel",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kandel, E.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kandel, Eric",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kant, I.",
+   "class": "person",
+   "books": [
+    "Davydov-2008",
+    "Freberg-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kanwisher, N.",
+   "class": "person",
+   "books": [
+    "Kalat-2024",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Keane CJ",
+   "class": "person",
+   "books": [
+    "Doyle-2022",
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Keane J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kearns J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kearns P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kelly J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kennedy CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kennedy v Law Society of Ireland",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kenny J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kingsmill Moore J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kinlen J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kirby J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Kleitman, N.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kohlberg, Lawrence",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Kolb, B.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Laffoy J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Lardner J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Lashley, K.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Lashley, Karl",
+   "class": "person",
+   "books": [
+    "Garrett-2022",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Latané, Bibb",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Lavery J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Lazarus, R. S.",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "LeDoux, J.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Lewin, K.",
+   "class": "person",
+   "books": [
+    "Hogg-2022",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Loewi, O.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Loftus, Elizabeth",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Lord Denning MR",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Lord Woolf MR",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Lynch J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "MacMenamin J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Macken J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Maguire CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Maguire P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Maslow, Abraham",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "McCarthy J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McClelland, David",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "McCracken J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McGuinness J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McKechnie J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McKinley v Minister for Defence",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McLachlin J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McLoughlin J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McMahon J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "McWilliam J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Meredith J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Meskell v CIÉ",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Milgram, Stanley",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Miller, George",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Milner, B.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Minister for Enterprise, Trade and Employment",
+   "class": "term",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Minister for Justice, Equality and Law Reform",
+   "class": "term",
+   "books": [
+    "Doyle-2022",
+    "Kelly-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Mischel, Walter",
+   "class": "person",
+   "books": [
+    "Hockenbury-2011",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Molony CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Monahan CJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Moriarty J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Morris J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Morris P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Murnaghan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Murphy J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Murphy v Attorney General",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Murray CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Murray J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Nader, K.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Garrett-2022"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Neisser, Ulric",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Nolan Transport (Oaklands) Ltd v Halligan",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Byrne J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Donnell J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Flaherty J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Hanlon J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Higgins CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Higgins J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O'Neill J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Byrne J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Connor J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Connor MR",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Donnell J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Donovan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Flaherty J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Hanlon J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Higgins CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Higgins J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Keeffe P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Neill J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "O’Sullivan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Palles CB",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Parke J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Pascual-Leone, A.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Pavlov, I.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Pavlov, Ivan",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Peart J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Penfield, W.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Piaget, Jean",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Pim J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Pittsburgh Compound B",
+   "class": "term",
+   "books": [
+    "Gazzaniga-2025"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Plomin, R.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Pollock CB",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Premack, D.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Kalat-2024",
+    "Marton-2014",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Pringle J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Quirke J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Raine, A.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Gross-2015"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ramachandran, V.S.",
+   "class": "person",
+   "books": [
+    "Gross-2015",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ratio IQ",
+   "class": "term",
+   "books": [
+    "Gross-2015"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Redmond v Minister for the Environment",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Riordan v Butler",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Rizzolatti, G.",
+   "class": "person",
+   "books": [
+    "Kalat-2024",
+    "Slater-2017"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Roche v Roche",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ronan LJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Rookes v Barnard",
+   "class": "case",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Rorschach, H.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Rousseau, Jean-Jacques",
+   "class": "person",
+   "books": [
+    "Holt-2023"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Ryan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ryan v Attorney General",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ryan v Ireland",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sacks, O.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Sacks, Oliver",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Safety, Health and Welfare at Work Act 2005",
+   "class": "term",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Salmon LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Satinoff, E.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Schachter, Stanley",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Scrutton LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Seligman, M. E. P.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Selye, H.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024",
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Shanley J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Skinner, B. F.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Slade LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Smyth J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Somervell LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sperry, R.",
+   "class": "person",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Sperry, R. W.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Myers-2021"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "State (Ryan) v Lennon",
+   "class": "case",
+   "books": [
+    "Doyle-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Stephen J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sternberg, R. J.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Hogg-2022",
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Stuart-Smith LJ",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sullivan CJ",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sullivan P",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sullivan v Boylan",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Sullivan v Boylan (No 2)",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Teevan J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "The State (Ryan) v Lennon",
+   "class": "case",
+   "books": [
+    "Kelly-2018"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Thinking, Language, and Intelligence",
+   "class": "term",
+   "books": [
+    "Hockenbury-2011",
+    "Okami-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Tinbergen, N.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Tolman, E. C.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Tononi, G.",
+   "class": "person",
+   "books": [
+    "Kalat-2024",
+    "Myers-2021"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Tulving, E.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Tuohy v Courtney",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Tversky, A.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Type A",
+   "class": "term",
+   "books": [
+    "Maltby-2022",
+    "Myers-2021"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Type B",
+   "class": "term",
+   "books": [
+    "Holt-2023",
+    "Maltby-2022",
+    "Myers-2021"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Viscount Simon LC",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Volkow, N. D.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Vygotsky, Lev",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Wakefield, Andrew",
+   "class": "person",
+   "books": [
+    "Holt-2023",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Wall, P. D.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Schacter-2020"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Walsh J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Watson, J. B.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Webb v Ireland",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Wernicke, C.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Myers-2021"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "White J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Whorf, B. L.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Wilkinson v Downton",
+   "class": "case",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "World War II",
+   "class": "term",
+   "books": [
+    "Hogg-2022",
+    "Power-and-Choice-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Wright J",
+   "class": "person",
+   "books": [
+    "Law-of-Torts-2013",
+    "McDermott-2001"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Wundt, W.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Yonelinas, A. P.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Freberg-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Young, L. J.",
+   "class": "person",
+   "books": [
+    "Eagleman-2015",
+    "Freberg-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Zeki, S.",
+   "class": "person",
+   "books": [
+    "Freberg-2024",
+    "Kalat-2024"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Zimbardo, P. G.",
+   "class": "person",
+   "books": [
+    "Hogg-2022",
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "Zola-Morgan, S.",
+   "class": "person",
+   "books": [
+    "Myers-2021",
+    "Okami-2013"
+   ],
+   "people_scope": true
+  },
+  {
+   "label": "acetyl coenzyme A",
+   "class": "term",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "angiotensin II",
+   "class": "term",
+   "books": [
+    "Freberg-2024",
+    "Garrett-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "area MT",
+   "class": "term",
+   "books": [
+    "Freberg-2022",
+    "Freberg-2024",
+    "Gazzaniga-2025",
+    "Kalat-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "bipolar I",
+   "class": "term",
+   "books": [
+    "Garrett-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "bipolar II",
+   "class": "term",
+   "books": [
+    "Garrett-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "de Valera J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "large N",
+   "class": "term",
+   "books": [
+    "Johnson-2019"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "monoamine oxidase A",
+   "class": "term",
+   "books": [
+    "Gazzaniga-2025",
+    "Kalat-2024",
+    "Myers-2021"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "neuropeptide Y",
+   "class": "term",
+   "books": [
+    "Brain-Facts-2018",
+    "Brain-and-Behavior-2019",
+    "Eagleman-2015",
+    "Freberg-2024",
+    "Gross-2015",
+    "Hockenbury-2011",
+    "Kalat-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "protein kinase C",
+   "class": "term",
+   "books": [
+    "Freberg-2024",
+    "Garrett-2022"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "small N",
+   "class": "term",
+   "books": [
+    "Johnson-2019"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "strong AI",
+   "class": "term",
+   "books": [
+    "Freberg-2022",
+    "Gross-2015"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "substance P",
+   "class": "term",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Freberg-2024",
+    "Garrett-2022",
+    "Hockenbury-2011",
+    "Kalat-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "vitamin A",
+   "class": "term",
+   "books": [
+    "Gazzaniga-2025",
+    "Kalat-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "vitamin D",
+   "class": "term",
+   "books": [
+    "Brain-and-Behavior-2019",
+    "Kalat-2024"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "weak AI",
+   "class": "term",
+   "books": [
+    "Freberg-2022",
+    "Gross-2015"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ó Caoimh J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ó Dálaigh CJ",
+   "class": "person",
+   "books": [
+    "Doyle-2022",
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  },
+  {
+   "label": "Ó Dálaigh J",
+   "class": "person",
+   "books": [
+    "Kelly-2018",
+    "Law-of-Torts-2013"
+   ],
+   "people_scope": false
+  }
+ ]
+}

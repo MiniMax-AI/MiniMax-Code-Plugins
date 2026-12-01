@@ -362,8 +362,7 @@ def call_agy(model, prompt, timeout):
     left = sorted(name for name in os.listdir(work) if name != "agy.log")
     audit = {"the_directory": work,
              "the_log_bytes": len(text),
-             "the_log_touched_the_corpus": ("/Documents/GitHub/textbooks" in text
-                                            or "/Documents/book2corpus" in text),
+             "the_log_touched_the_corpus": "/Documents/GitHub/textbooks" in text,
              "the_files_left": left}
     return proc.returncode, out, err, seconds, audit
 

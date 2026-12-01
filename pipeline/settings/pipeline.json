@@ -120,7 +120,7 @@
       "gemini-4-carbon-high",
       "gemini-4-neon-xhigh"
      ],
-     "the_reader_families": "the judge is the Claude family; neither reader shares a family with it, so a reader that agrees with the judge is not agreeing for the wrong reason",
+     "the_reader_families": "the readers are the two Gemini models of the door, and the judge moved to the Argon model of the same family on 30 November 2026, so the reader against the judge is a comparison within one family: the independence the earlier instrument bought is not available on this door, and it is said here rather than glossed",
      "the_door": "the Antigravity CLI, the same door the judge is asked through; the reader is asked as an agent turn with the evidence inline and nothing else, so nothing outside the evidence can reach the answer",
      "the_draw": {
       "size": 600,
@@ -144,6 +144,21 @@
       "that the two readers agree with each other because the rule is right"
      ]
     },
+    "link_judge_move_2026_11_30": {
+     "registered": "2026-11-30, by the owner, with full consent",
+     "what": "the judge of the corpus moves from the Claude family to the Gemini 4 Argon model on the Antigravity door",
+     "from": "claude-sonnet-5-5",
+     "to": "gemini-4-argon-high",
+     "the_reason": "the Claude allowance on the Antigravity door is spent (0 per cent of the weekly limit, RESOURCE_EXHAUSTED, resets in about 139 hours), so the forms a fix touches could not be judged again, and the Argon model is the strongest the door carries",
+     "the_consent": "the owner, 30 November 2026: move it completely to the Gemini Argon High to wrap up, it is fine, full consent",
+     "the_cost": "the name moves, so the cache misses on every form and the whole corpus has to be judged again by the new judge; at the rate the door measured on 30 November (a batch of thirty forms in minutes, one call at a time) that is days of door time, and the Argon model is leaving the door",
+     "what_the_corpus_carries_now": "the answers of the previous judge: the corpus is not rebuilt until the new run covers every form, and the ledger keeps the old answers as history",
+     "the_strong_judge": "the strong judge moves with it, to gemini-4-carbon-high on the same door, for the same reason",
+     "never_claims": [
+      "that the new judge is better than the old one",
+      "that the concept counts under the two judges are comparable"
+     ]
+    },
     "link_cap_usd": 250.0,
     "link_completion_selector": "manifest",
     "link_completion_selector_note": "the completion pass reads the rows the manifest carries, one for each form, so it cannot miss a book the answer left out; the value legacy turns on the first shape, which reads the first answer the ledger holds for a form, and an answer from another judge can hide the one that left the book out",
@@ -158,7 +173,11 @@
       "authorisation": "the owner, 28 November 2026: the corpus text may go to Anthropic for the link stage, in full, and the run is not to be stopped for approval",
       "rule": "one judge for the corpus: an answer from another model is history, not an answer, and the ledger keeps both; every form in the link domain is judged by the same model, so the domain has one judge"
     },
-    "link_model": "claude-sonnet-5-5",
+    "link_judge_route": "antigravity",
+    "link_judge_route_note": "the door the link stage is asked through. The model keeps its name whatever the door is, so an answer the corpus has already paid for still answers the question it was asked, and the cache does not miss. The antigravity door is the subscription, and it carries the same model under a name of its own. A model the door does not carry is refused before the first call: a judge that asks another model behind the same name answers a different question, and the cache would carry that answer under the old question's key. The gemini CLI is no longer a door - it answers that it is no longer supported and stops - so the Gemini models come through the antigravity door.",
+    "link_strong_judge_route": "antigravity",
+    "link_strong_judge_route_note": "the door the second judge is asked through. It is the Gemini API, which carries the strong model of the corpus; the strong judge is used for the books a passage gives no sense for, and it keeps its own answer file, so a pilot run again does not pay for the same question twice.",
+    "link_model": "gemini-4-argon-high",
     "link_preflight_usd": 200.0,
     "max_output_tokens": 1024,
     "pilot_cap_usd": 2.0,
@@ -167,7 +186,7 @@
     "prose_preflight_usd": 7.6,
     "reserve_usd": 0.5,
     "strong_max_output_tokens": 8192,
-    "strong_model": "gemini-3.1-pro-preview",
+    "strong_model": "gemini-4-carbon-high",
     "strong_retry_cap_usd": 0.6,
     "terms_cap_usd": 2.0,
     "terms_model": "gemini-3.1-flash-lite",
