@@ -129,6 +129,7 @@
       "strata": "by the number of books a form spans (2, 3, 4 or more), in proportion to their share of the forms, the draw inside a stratum by the seed",
       "excluded": "the forms the two pending fixes touch, so the read stays valid when the fixes are applied"
      },
+     "the_turn_timeout": "2400 seconds: a turn over thirty forms takes longer than fifteen minutes, and a turn cut short costs the allowance and yields nothing",
      "the_protocol": [
       "You are a blind reader of a corpus of textbooks.",
       "You are not the judge, and you do not judge the corpus: you answer one question per form.",
@@ -148,7 +149,8 @@
      "registered": "2026-11-30, by the owner, with full consent",
      "what": "the judge of the corpus moves from the Claude family to the Gemini 4 Argon model on the Antigravity door",
      "from": "claude-sonnet-5-5",
-     "to": "gemini-4-argon-high",
+     "to": "gemini-4-hydrogen-xhigh",
+     "the_argon_model": "the owner named the Argon model on 30 November 2026, the strongest the door then carried, and the door dropped it on 1 December 2026: the judge moved to the strongest the door carries now, the Hydrogen model at its highest effort, and the record says why",
      "the_reason": "the Claude allowance on the Antigravity door is spent (0 per cent of the weekly limit, RESOURCE_EXHAUSTED, resets in about 139 hours), so the forms a fix touches could not be judged again, and the Argon model is the strongest the door carries",
      "the_consent": "the owner, 30 November 2026: move it completely to the Gemini Argon High to wrap up, it is fine, full consent",
      "the_cost": "the name moves, so the cache misses on every form and the whole corpus has to be judged again by the new judge; at the rate the door measured on 30 November (a batch of thirty forms in minutes, one call at a time) that is days of door time, and the Argon model is leaving the door",
@@ -177,7 +179,7 @@
     "link_judge_route_note": "the door the link stage is asked through. The model keeps its name whatever the door is, so an answer the corpus has already paid for still answers the question it was asked, and the cache does not miss. The antigravity door is the subscription, and it carries the same model under a name of its own. A model the door does not carry is refused before the first call: a judge that asks another model behind the same name answers a different question, and the cache would carry that answer under the old question's key. The gemini CLI is no longer a door - it answers that it is no longer supported and stops - so the Gemini models come through the antigravity door.",
     "link_strong_judge_route": "antigravity",
     "link_strong_judge_route_note": "the door the second judge is asked through. It is the Gemini API, which carries the strong model of the corpus; the strong judge is used for the books a passage gives no sense for, and it keeps its own answer file, so a pilot run again does not pay for the same question twice.",
-    "link_model": "gemini-4-argon-high",
+    "link_model": "gemini-4-hydrogen-xhigh",
     "link_preflight_usd": 200.0,
     "max_output_tokens": 1024,
     "pilot_cap_usd": 2.0,

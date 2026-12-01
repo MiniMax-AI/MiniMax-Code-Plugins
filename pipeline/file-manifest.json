@@ -171,9 +171,9 @@
    "sha256": "b5704fc03fb528b2698505edc50976934eeb114ccc1124b707ad611a6c92b633"
   },
   {
-   "bytes": 31765,
+   "bytes": 31777,
    "path": "pipeline/book2corpus/judge.py",
-   "sha256": "e076697efd7d757628c4321340a7faf7748ffa045a997f2d4867b32b04211a49"
+   "sha256": "fff93271d94e220ae7d77ca2d4cef680d5bcbf4cf573c3668cea62f7424641ff"
   },
   {
    "bytes": 7000,
@@ -269,6 +269,11 @@
    "bytes": 2549,
    "path": "pipeline/scripts/adjudicate_mismatches.py",
    "sha256": "57428fb586cfc5a9e9b461c158c5cd1f3e2cabe72743cb6b738dd07d7f9c0e5d"
+  },
+  {
+   "bytes": 5484,
+   "path": "pipeline/scripts/agy_corpus.py",
+   "sha256": "f31f7d76871464a345a2c044b1af3005d1a5e24220d73fb163688386494e09ee"
   },
   {
    "bytes": 7267,
@@ -391,9 +396,9 @@
    "sha256": "142a5ab92a2f78a9f90040b0c6a45ed53781dd7cdb7760cff248be70f2ab5a51"
   },
   {
-   "bytes": 21522,
+   "bytes": 22893,
    "path": "pipeline/scripts/link_read.py",
-   "sha256": "034514b764a059609bfba25132361478af3e51f442a17878b90393159918b985"
+   "sha256": "81694950148cd889d112b496dfdd8130542e690f4d4e1f0196c9e8d787595996"
   },
   {
    "bytes": 10240,
@@ -416,9 +421,9 @@
    "sha256": "6e127d8579d8ba24c6dfa92161ebca849b18b73042f047f59655c25eb718bf05"
   },
   {
-   "bytes": 10410,
+   "bytes": 11794,
    "path": "pipeline/scripts/make_index.py",
-   "sha256": "69f314210407ce402ccf4645ffeb1080a1f661b6cbbb32db798bef1eafca3d82"
+   "sha256": "5d9208360e173a4b8a43a42114bec147754974b5b8a38d5d45f117d3f2c0d06d"
   },
   {
    "bytes": 10894,
@@ -481,6 +486,11 @@
    "sha256": "1760b222cd04bd421ef9276dbd26eaba959b61bf76b074dcb0620893f89f56c0"
   },
   {
+   "bytes": 776,
+   "path": "pipeline/scripts/run_read_wide.sh",
+   "sha256": "94ebe8e00f0def46cd5722d2ba130558f4a9b2f495a7eb3c17335ea9661942c1"
+  },
+  {
    "bytes": 8942,
    "path": "pipeline/scripts/score_read.py",
    "sha256": "177a234348aa6b7ca41f86fde0752e328184623e95af8c842443fc5edf25c8bd"
@@ -494,6 +504,11 @@
    "bytes": 13669,
    "path": "pipeline/scripts/score_terms.py",
    "sha256": "1d3cbc153325ed64d7eb55d748b3750dfd1423d90d35e3cf76a87b46d8a15ffe"
+  },
+  {
+   "bytes": 1000,
+   "path": "pipeline/scripts/score_the_read.sh",
+   "sha256": "02e3bb0a64ed500f1773e18a22ea103ad18b2717412d79e18c32246684d76f8a"
   },
   {
    "bytes": 6288,
@@ -521,9 +536,9 @@
    "sha256": "58dd6bf1ae37566c04870448ff7d1cf0dc5d23548df2b343e9f353628b32ab63"
   },
   {
-   "bytes": 24710,
+   "bytes": 25162,
    "path": "pipeline/settings/pipeline.json",
-   "sha256": "d91e0dbf9ddc3d4ef64f59df5abd0b3aef71e8b7afbbf59bf9817401c6bb5175"
+   "sha256": "f684476fab3747ed9c695bdd13a9f573fa71b53d22d293813ab9ecf430fc1aa5"
   },
   {
    "bytes": 0,
@@ -614,6 +629,11 @@
    "bytes": 5372,
    "path": "pipeline/tests/test_judge_routes.py",
    "sha256": "0825b97bb721c499857ba70793024b09c8ae261d9ce332ff8a462d1759eb8878"
+  },
+  {
+   "bytes": 1349,
+   "path": "pipeline/tests/test_line_occurrence.py",
+   "sha256": "65549b7e269e86258c2f70c691503268fe36e444a4d18ce38de817d1d3337754"
   },
   {
    "bytes": 5563,
@@ -727,7 +747,7 @@
   }
  ],
  "source": "vochic03/book2corpus",
- "source_commit": "76f4173",
+ "source_commit": "c88c659ad23392e8a79188b7730a588592ef5200",
  "source_repository": "https://gitlab.com/vochic03/book2corpus",
  "vendored": "the pipeline and the tests that cover it; the audits of one corpus are not here"
 }

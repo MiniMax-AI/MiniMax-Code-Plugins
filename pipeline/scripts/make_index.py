@@ -125,7 +125,40 @@ def evidence(text, rows):
         found[term_id] = sentence.strip()[:EVIDENCE_NARROW]
         wide[term_id] = wide_passage(text, offset)
         routes[term_id] = route
+    for row in rows:
+        term_id = row.get("term_id")
+        if not term_id or term_id in found:
+            continue
+        # the names the scan will not have: a name spread over a contents
+        # line, a key-terms list, an index entry.  The line is shown, so
+        # the judge is shown where the book writes the name.
+        line = line_occurrence(text, row.get("label") or "")
+        if not line:
+            line = line_occurrence(text, row.get("canonical") or "")
+        if line:
+            found[term_id] = line
+            wide[term_id] = line
+            routes[term_id] = "line"
     return found, wide, routes
+
+
+def line_occurrence(text, label):
+    """The line a name stands on, when the scan will not have it.
+
+    The scan refuses a name whose words stand apart, or whose gap holds a
+    line break, and a name in a contents page or a key-terms list is
+    spread over its line.  The rule says such a line gives no sense, so
+    the judge leaves the book unplaced; but the line is still shown, so
+    that no book entry is left with nothing to read.
+    """
+    words = [word for word in re.findall(r"[A-Za-z0-9]+", label or "") if word]
+    if not words:
+        return ""
+    body = r"[^A-Za-z0-9]+".join(re.escape(word) for word in words)
+    for line in (text or "").split("\n"):
+        if re.search(body, line, re.I):
+            return line.strip()[:EVIDENCE_NARROW]
+    return ""
 
 
 def wide_passage(text, offset):

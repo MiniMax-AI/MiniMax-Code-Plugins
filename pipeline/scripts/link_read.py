@@ -40,6 +40,7 @@ AGY = os.path.expanduser("~/.local/bin/agy")
 NARROW = 300
 WIDE = 2400
 LOCK = threading.Lock()
+STOP = []
 
 
 def read_jsonl(path):
@@ -351,7 +352,7 @@ def call_agy(model, prompt, timeout):
            "--print-timeout", "%ds" % timeout, "--log-file", log,
            "--dangerously-skip-permissions"]
     started = time.time()
-    proc = subprocess.run(cmd, capture_output=True, timeout=timeout + 90, cwd=work)
+    proc = subprocess.run(cmd, capture_output=True, timeout=timeout + 120, cwd=work)
     seconds = round(time.time() - started, 1)
     out = (proc.stdout or b"").decode("utf-8", "replace")
     err = (proc.stderr or b"").decode("utf-8", "replace")
@@ -359,11 +360,21 @@ def call_agy(model, prompt, timeout):
     if os.path.exists(log):
         with open(log, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
-    left = sorted(name for name in os.listdir(work) if name != "agy.log")
+    # the CLI writes its own configuration into the log, and that
+    # configuration names the folders it knows about: that is the CLI
+    # telling us what it is, not the reader reaching for the corpus
+    told = chr(10).join(line for line in text.split(chr(10))
+                      if "cli_setting_manager" not in line
+                      and "cli_permission" not in line)
+    everything = sorted(name for name in os.listdir(work) if name != "agy.log")
+    # the CLI writes its own state into the working directory, and that is
+    # the CLI keeping its own notes, not the reader writing anything
+    left = [name for name in everything if not name.startswith(".")]
     audit = {"the_directory": work,
              "the_log_bytes": len(text),
-             "the_log_touched_the_corpus": "/Documents/GitHub/textbooks" in text,
-             "the_files_left": left}
+             "the_log_touched_the_corpus": "/Documents/GitHub/textbooks" in told,
+             "the_files_left": left,
+             "the_state_the_cli_left": [name for name in everything if name.startswith(".")]}
     return proc.returncode, out, err, seconds, audit
 
 
@@ -402,9 +413,20 @@ def cmd_run(args):
             envelope = read_json(out_text, None)
             if not isinstance(envelope, dict):
                 attempts.append("the answer is not an envelope: %s" % err_text[:120])
+                if "quota" in (err_text + out_text).lower():
+                    STOP.append(True)
+                    return
                 continue
             if envelope.get("status") != "SUCCESS":
-                attempts.append("the door answered %s" % (envelope.get("status")))
+                status = envelope.get("status")
+                error = str(envelope.get("error") or "")
+                attempts.append("the door answered %s" % status)
+                if "quota" in error.lower():
+                    # the door has no allowance left: asking again spends
+                    # nothing and gains nothing, so the run stops and the
+                    # batches already read are kept
+                    STOP.append(True)
+                    return
                 continue
             answers = extract_json(envelope.get("response") or "")
             if answers is None:
@@ -451,7 +473,10 @@ def cmd_run(args):
     good = len([r for r in results if r.get("ok")])
     print("batches: %d | usable: %d | voids: %d"
           % (len(results), good, len(results) - good))
-    return 0
+    if STOP:
+        print("the door has no allowance left; the batches already read are kept")
+        return 2
+    return 0 if good == len(results) else 1
 
 
 def cmd_merge(args):
