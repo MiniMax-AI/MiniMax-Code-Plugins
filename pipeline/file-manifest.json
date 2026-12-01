@@ -271,9 +271,9 @@
    "sha256": "57428fb586cfc5a9e9b461c158c5cd1f3e2cabe72743cb6b738dd07d7f9c0e5d"
   },
   {
-   "bytes": 5484,
+   "bytes": 5480,
    "path": "pipeline/scripts/agy_corpus.py",
-   "sha256": "f31f7d76871464a345a2c044b1af3005d1a5e24220d73fb163688386494e09ee"
+   "sha256": "3735cd5527fed7948639ab1907573e64cef27ad8b00e9640a85c231da057fc5f"
   },
   {
    "bytes": 7267,
@@ -396,9 +396,9 @@
    "sha256": "142a5ab92a2f78a9f90040b0c6a45ed53781dd7cdb7760cff248be70f2ab5a51"
   },
   {
-   "bytes": 22893,
+   "bytes": 23034,
    "path": "pipeline/scripts/link_read.py",
-   "sha256": "81694950148cd889d112b496dfdd8130542e690f4d4e1f0196c9e8d787595996"
+   "sha256": "2aac3950627fd1c3428a447a74d182fdd4b9ee1fdfac1a8b0171b0ef90198955"
   },
   {
    "bytes": 10240,
@@ -536,9 +536,9 @@
    "sha256": "58dd6bf1ae37566c04870448ff7d1cf0dc5d23548df2b343e9f353628b32ab63"
   },
   {
-   "bytes": 25162,
+   "bytes": 24956,
    "path": "pipeline/settings/pipeline.json",
-   "sha256": "f684476fab3747ed9c695bdd13a9f573fa71b53d22d293813ab9ecf430fc1aa5"
+   "sha256": "218adc281e52a7342138175a971594444b2a0ad3effd4796b32b31b08e6cc8f6"
   },
   {
    "bytes": 0,
@@ -747,7 +747,7 @@
   }
  ],
  "source": "vochic03/book2corpus",
- "source_commit": "c88c659ad23392e8a79188b7730a588592ef5200",
+ "source_commit": "216bb4aa4b621f92e4cc484108e2b31cb21cafa8",
  "source_repository": "https://gitlab.com/vochic03/book2corpus",
  "vendored": "the pipeline and the tests that cover it; the audits of one corpus are not here"
 }

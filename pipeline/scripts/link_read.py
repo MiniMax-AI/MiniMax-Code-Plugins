@@ -223,7 +223,7 @@ def cmd_wide_packets(args):
         if not unplaced:
             continue
         rows.append(packet_row(corpus, form, key, set(unplaced)))
-    batch = int(args.wide_batch or 8)
+    batch = int(args.wide_batch or 25)
     count = max(1, (len(rows) + batch - 1) // batch)
     written = []
     for index, start in enumerate(range(0, len(rows), batch), start=1):
@@ -421,7 +421,9 @@ def cmd_run(args):
                 status = envelope.get("status")
                 error = str(envelope.get("error") or "")
                 attempts.append("the door answered %s" % status)
-                if "quota" in error.lower():
+                if any(word in error.lower() for word in
+                       ("quota", "429", "resource_exhausted", "rate limit",
+                        "rate_limit", "too many")):
                     # the door has no allowance left: asking again spends
                     # nothing and gains nothing, so the run stops and the
                     # batches already read are kept

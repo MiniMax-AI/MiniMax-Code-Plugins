@@ -22,8 +22,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = HERE
 LOG = os.path.join(HERE, "runs", "agy_corpus", "job-log.jsonl")
 LOCK = os.path.join(HERE, "runs", "agy_corpus", "job.lock")
-ARGON = "gemini-4-hydrogen-xhigh"
-CARBON = "gemini-4-carbon-high"
+ARGON = "gemini-4-carbon-high"
+CARBON = "gemini-4-neon-xhigh"
 READ = os.path.join(os.path.expanduser("~"), ".minimax", "sessions",
         "mvs_20afcbb9507247ef9f8b758aa7dfd2a7", "workspace",
         "read-2026-11-30")
