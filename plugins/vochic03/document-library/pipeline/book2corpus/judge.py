@@ -89,7 +89,8 @@ ROUTES = {
     "gemini": {
         "door": "gemini",
         "models": ("gemini-3.8-flash", "gemini-3.1-flash-lite",
-                   "gemini-3.1-pro-preview"),
+                   "gemini-3.1-pro-preview", "gemini-4-argon",
+                   "gemini-4-carbon"),
     },
     "openrouter": {
         "door": "openrouter",
@@ -430,6 +431,21 @@ class Judge(object):
             index = end + 1
         return found
 
+    def _door_for(self, model):
+        """The door this judge is asked through.
+
+        A route names the door as well as the models the door may carry, so
+        a route that says gemini is asked through the Gemini API and not
+        through the door that carries the Claude models.
+        """
+        if self.route:
+            return ROUTES[self.route]["door"]
+        if model.startswith("claude-"):
+            return "anthropic"
+        if "/" in model:
+            return "openrouter"
+        return "gemini"
+
     def text(self, prompt, key, model=None, expect=None, allowed=None,
               parse=None):
         """One answer from the model, from the cache when it is there.
@@ -459,10 +475,11 @@ class Judge(object):
         while attempt < self.attempts:
             attempt += 1
             try:
-                if self.route:
+                door = self._door_for(model)
+                if door == "antigravity":
                     text, tokens_in, tokens_out = self._antigravity(
                         prompt, model)
-                elif model.startswith("claude-"):
+                elif door == "anthropic":
                     body = {"model": model, "max_tokens": 1500,
                             "system": TEXT_SYSTEM,
                             "messages": [{"role": "user",
@@ -488,7 +505,7 @@ class Judge(object):
                     usage = answer.get("usage") or {}
                     tokens_in = usage.get("input_tokens", 0)
                     tokens_out = usage.get("output_tokens", 0)
-                elif "/" in model:
+                elif door == "openrouter":
                     text, tokens_in, tokens_out = self._openrouter(prompt, model)
                 else:
                     text, tokens_in, tokens_out = self._gemini_text(

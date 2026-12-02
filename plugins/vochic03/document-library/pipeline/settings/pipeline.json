@@ -14,7 +14,7 @@
    "Lawson-2025",
    "McDermott-2001"
   ],
-  "link_cap_usd": 250.0,
+  "link_cap_usd": 400.0,
   "link_clarification_criteria": {
    "better": [
     "the rows where the judge split and the reader merged fall",
@@ -87,11 +87,32 @@
    "what": "the judge of the corpus moves from the Claude family to the Gemini 4 Argon model on the Antigravity door",
    "what_the_corpus_carries_now": "the answers of the previous judge: the corpus is not rebuilt until the new run covers every form, and the ledger keeps the old answers as history"
   },
-  "link_judge_route": "antigravity",
+  "link_judge_move_2026_12_02": {
+   "by": "the agent for the owner",
+   "from": "claude-sonnet-5-5, asked through the Anthropic messages API",
+   "never_claims": [
+    "that the concept count under Argon is comparable with the one under Claude",
+    "that the corpus is more right under Argon than it was under Claude",
+    "an error rate or an accuracy for either judge"
+   ],
+   "registered": "2026-12-02, before the run",
+   "the_cost_of_the_move": "the cache does not miss across a name, so every question of the corpus is asked again: 9,540 forms and about 16,000 calls",
+   "the_money": "the pre-flight of the run is $49.04 over 9,550 calls, and the cap is raised to $400 and the pre-flight line to $300 to cover the thinking the estimate does not count: the owner authorised the run",
+   "the_owner": "the owner, 2 December 2026: hand it all over to Argon",
+   "the_read": "the Argon reader of the read of 2 December is now the judge: the class agreement and the kappa of the read are a figure of the two readers and do not move, and the comparison with the judge is against reader B alone",
+   "to": "gemini-4-argon, asked through the Gemini API",
+   "why": [
+    "the Anthropic route is not funded for this work",
+    "the Claude allowance of the Antigravity door is spent until 6 December 2026",
+    "its Gemini quota is spent until 8 December 2026",
+    "the Gemini API answers, and it carries Argon, which the door no longer does"
+   ]
+  },
+  "link_judge_route": "gemini",
   "link_judge_route_note": "the door the link stage is asked through. The model keeps its name whatever the door is, so an answer the corpus has already paid for still answers the question it was asked, and the cache does not miss. The antigravity door is the subscription, and it carries the same model under a name of its own. A model the door does not carry is refused before the first call: a judge that asks another model behind the same name answers a different question, and the cache would carry that answer under the old question's key. The gemini CLI is no longer a door - it answers that it is no longer supported and stops - so the Gemini models come through the antigravity door.",
   "link_max_output_tokens": 2048,
-  "link_model": "claude-sonnet-5-5",
-  "link_preflight_usd": 200.0,
+  "link_model": "gemini-4-argon",
+  "link_preflight_usd": 300.0,
   "link_read": {
    "by": "the agent for the owner",
    "double_read_forms": 120,
@@ -383,6 +404,14 @@
    "gemini-3.8-flash": {
     "in": 3e-07,
     "out": 2.5e-06
+   },
+   "gemini-4-argon": {
+    "in": 4e-06,
+    "out": 2e-05
+   },
+   "gemini-4-carbon": {
+    "in": 4e-06,
+    "out": 2e-05
    },
    "google/gemini-3.8-flash": {
     "in": 7.5e-07,

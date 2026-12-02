@@ -171,9 +171,9 @@
    "sha256": "b5704fc03fb528b2698505edc50976934eeb114ccc1124b707ad611a6c92b633"
   },
   {
-   "bytes": 31777,
+   "bytes": 32411,
    "path": "pipeline/book2corpus/judge.py",
-   "sha256": "fff93271d94e220ae7d77ca2d4cef680d5bcbf4cf573c3668cea62f7424641ff"
+   "sha256": "0ec17f0c000e8573fc52935fc8e4f00f882f6cb07f251d66b3a1d1958639a141"
   },
   {
    "bytes": 7000,
@@ -536,9 +536,9 @@
    "sha256": "58dd6bf1ae37566c04870448ff7d1cf0dc5d23548df2b343e9f353628b32ab63"
   },
   {
-   "bytes": 31823,
+   "bytes": 33396,
    "path": "pipeline/settings/pipeline.json",
-   "sha256": "65933cf9c1c7b21a5b8ff2ce6dbd292cee4f7df5671a6e4a07f4cb0fb2064319"
+   "sha256": "12d913397df55567fc16f0737d535a381519c506d3371e98d606bb123c96ec18"
   },
   {
    "bytes": 0,
@@ -619,6 +619,11 @@
    "bytes": 25220,
    "path": "pipeline/tests/test_inventory_identity.py",
    "sha256": "52778edeb11bf1f042bb5765e92707329b48a86b9b06fa2f8fe2f9d23178416a"
+  },
+  {
+   "bytes": 2487,
+   "path": "pipeline/tests/test_judge_door.py",
+   "sha256": "89eabe300925cc4a31d49c1cfb82fb7f69bd5431e178e6d391f9dbecf5ff1c40"
   },
   {
    "bytes": 16695,
@@ -757,7 +762,7 @@
   }
  ],
  "source": "vochic03/book2corpus",
- "source_commit": "c57e6049167c1e17ec2bb001d869d9a911fde551",
+ "source_commit": "21b31c1c9c5282cd2521013b811a1107b0653840",
  "source_repository": "https://gitlab.com/vochic03/book2corpus",
  "vendored": "the pipeline and the tests that cover it; the audits of one corpus are not here"
 }
