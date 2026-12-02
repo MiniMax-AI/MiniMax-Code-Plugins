@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gemini-cli-bridge",
+  "version": "1.3.0",
+  "description": "Conecta MiniMax Code con los modelos de Gemini a través del CLI de Gemini: los registra en el selector de modelos como proveedor propio y además ofrece herramientas MCP para consultar, planificar o editar archivos.",
+  "author": {
+    "name": "jbolivar19",
+    "url": "https://github.com/jbolivar19"
+  },
+  "homepage": "https://github.com/jbolivar19/MiniMax-Code-Plugins/tree/main/plugins/jbolivar19/gemini-cli-bridge",
+  "repository": "https://github.com/jbolivar19/MiniMax-Code-Plugins",
+  "license": "Apache-2.0",
+  "keywords": [
+    "gemini",
+    "gemini-cli",
+    "antigravity",
+    "mcp",
+    "code-review"
+  ]
+}
