@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "book": {
+    "title": "The Paper Filter",
+    "authors": ["A short note on filter coffee"],
+    "year": "2019",
+    "edition": "",
+    "isbn": "",
+    "source_uri": ""
+  },
+  "source": {
+    "type": "digital",
+    "format": "paragraphs",
+    "pages": 2,
+    "text_origin": "written for this example",
+    "text_layer_sha256": ""
+  }
+}

@@ -1,0 +1,687 @@
+{
+ "note": "The hand read that the registered rule of the pilot asks for: all 35 disagreements of the fresh pilot and a stratified sample of 100 of the 215 agreements, read on 28 Nov 2026 without seeing either model answer.  The verdict is the right grouping, in the class the form belongs to: merged (one sense), split (more than one sense), split-into-two (two senses), unclear (the passages do not settle it).",
+ "sample": {
+  "disagreements": 35,
+  "agreements_read": 98,
+  "agreements_total": 215,
+  "seed": 20261128,
+  "draw": "stratified by book: each book share of the sample is its share of the agreements, and the draw inside a book is by the seed"
+ },
+ "items": [
+  {
+   "canonical": "acid",
+   "verdict": "split-into-two",
+   "note": "Marton: chemical acid in carbonate reaction; Kalat: amino-acid transport in neuron nourishment."
+  },
+  {
+   "canonical": "aerobic exercise",
+   "verdict": "merged",
+   "note": "All: oxygen-demanding exercise in health, arousal, and cognition contexts."
+  },
+  {
+   "canonical": "agency",
+   "verdict": "split-into-two",
+   "note": "Organisational bodies such as EPA and licensing agencies versus the individual capacity to act."
+  },
+  {
+   "canonical": "aloi alzheimer",
+   "verdict": "merged",
+   "note": "Both name the neuropathologist who first described the disease."
+  },
+  {
+   "canonical": "altered state of consciousness",
+   "verdict": "merged",
+   "note": "Same sense throughout: consciousness departing from normal waking state, as in sleep and hypnosis."
+  },
+  {
+   "canonical": "analogical problem solving",
+   "verdict": "merged",
+   "note": "Both: problem-solving by analogy under problem-solving chapters."
+  },
+  {
+   "canonical": "analogical reasoning",
+   "verdict": "merged",
+   "note": "All three use the term for reasoning from similarity between cases."
+  },
+  {
+   "canonical": "article 44.2.3°",
+   "verdict": "merged",
+   "note": "Both: Article 44 of the EU Charter of Fundamental Rights."
+  },
+  {
+   "canonical": "ativan",
+   "verdict": "merged",
+   "note": "All: the benzodiazepine lorazepam."
+  },
+  {
+   "canonical": "attention deficit hyperactivity disorder (adhd)",
+   "verdict": "merged",
+   "note": "Both: the same clinical disorder; Slater match in atypical-development contents."
+  },
+  {
+   "canonical": "auditory system",
+   "verdict": "merged",
+   "note": "All denote the hearing sense system and its brain pathways."
+  },
+  {
+   "canonical": "authoritarian submission",
+   "verdict": "merged",
+   "note": "Both: Altemeyer's authoritarianism construct, submission to authority."
+  },
+  {
+   "canonical": "authoritative",
+   "verdict": "split-into-two",
+   "note": "Okami: Baumrind parenting style; Slater: publisher front matter, likely 'authoritative textbook'."
+  },
+  {
+   "canonical": "automaticity",
+   "verdict": "merged",
+   "note": "All: performance becoming automatic with practice or outside awareness."
+  },
+  {
+   "canonical": "b.f. skinner",
+   "verdict": "merged",
+   "note": "All three are references to the psychologist B.F. Skinner as a person."
+  },
+  {
+   "canonical": "blocking",
+   "verdict": "split",
+   "note": "Kamin blocking paradigm; receptor and neurotransmitter blocking; Feuerstein generic obstruction."
+  },
+  {
+   "canonical": "blurred and sweeping perception",
+   "verdict": "merged",
+   "note": "Same Feuerstein framework term in both books."
+  },
+  {
+   "canonical": "body mass index (bmi)",
+   "verdict": "merged",
+   "note": "All: the standard weight-to-height index."
+  },
+  {
+   "canonical": "brain wave",
+   "verdict": "merged",
+   "note": "All: EEG oscillation patterns, including band names."
+  },
+  {
+   "canonical": "cannon bard theory",
+   "verdict": "merged",
+   "note": "All: the same theory of emotion."
+  },
+  {
+   "canonical": "cardiac arrhythmia",
+   "verdict": "merged",
+   "note": "Both: abnormal heart rhythms, including caffeine-caused arrhythmia."
+  },
+  {
+   "canonical": "cerebral cortex",
+   "verdict": "merged",
+   "note": "All refer to the anatomical outer layer of the brain, including one Pavlov title."
+  },
+  {
+   "canonical": "charter of fundamental right",
+   "verdict": "split-into-two",
+   "note": "Caramani: EU Charter; Kelly passage cites the Canadian Charter of Fundamental Rights and Freedoms."
+  },
+  {
+   "canonical": "cicero",
+   "verdict": "merged",
+   "note": "Both: the Roman Stoic thinker."
+  },
+  {
+   "canonical": "circadian pacemaker",
+   "verdict": "merged",
+   "note": "Both: the SCN biological clock driving sleep timing."
+  },
+  {
+   "canonical": "civil right movement",
+   "verdict": "merged",
+   "note": "Both passages mean the 1960s US civil rights movement."
+  },
+  {
+   "canonical": "cognitive appraisal theory",
+   "verdict": "merged",
+   "note": "Both refer to Lazarus-style appraisal theory of emotion."
+  },
+  {
+   "canonical": "cognitive load theory",
+   "verdict": "merged",
+   "note": "Both the instructional-design theory of working-memory load."
+  },
+  {
+   "canonical": "cohabitation agreement",
+   "verdict": "merged",
+   "note": "Both legal sense: agreement between unmarried cohabitants, void by public policy."
+  },
+  {
+   "canonical": "context",
+   "verdict": "split-into-two",
+   "note": "Fujisawa and Gazzaniga give surrounding circumstances; Marton uses a prepositional phrase meaning concerning."
+  },
+  {
+   "canonical": "cortex",
+   "verdict": "merged",
+   "note": "All sixteen refer to cerebral cortex anatomy or its regions, never another cortex."
+  },
+  {
+   "canonical": "council of state",
+   "verdict": "merged",
+   "note": "All denote a formal constitutional council of a state, in Ireland and in India."
+  },
+  {
+   "canonical": "cte",
+   "verdict": "merged",
+   "note": "All four expand the same term, chronic traumatic encephalopathy."
+  },
+  {
+   "canonical": "cultural transmission",
+   "verdict": "merged",
+   "note": "Both mean passing culture and language across people and generations."
+  },
+  {
+   "canonical": "davydov",
+   "verdict": "merged",
+   "note": "All three cite V.I. Davydov, theorist of developmental instruction."
+  },
+  {
+   "canonical": "deviation from the mean",
+   "verdict": "merged",
+   "note": "Both statistical: a value minus the mean."
+  },
+  {
+   "canonical": "dewey",
+   "verdict": "merged",
+   "note": "Both cite John Dewey, educational philosopher."
+  },
+  {
+   "canonical": "dlpfc",
+   "verdict": "merged",
+   "note": "All four mean dorsolateral prefrontal cortex."
+  },
+  {
+   "canonical": "dual route model",
+   "verdict": "split",
+   "note": "Reading word-recognition model (Schacter) versus speech-production model (Ward)."
+  },
+  {
+   "canonical": "edouard claparède",
+   "verdict": "merged",
+   "note": "Same person in both: Swiss psychologist Edouard Claparède."
+  },
+  {
+   "canonical": "emotion and health",
+   "verdict": "merged",
+   "note": "Both are chapter titles linking emotional processes to physical health."
+  },
+  {
+   "canonical": "employment",
+   "verdict": "merged",
+   "note": "Both concern having or guaranteeing jobs."
+  },
+  {
+   "canonical": "european court of human right",
+   "verdict": "merged",
+   "note": "All three refer to the same Strasbourg court."
+  },
+  {
+   "canonical": "evidence",
+   "verdict": "merged",
+   "note": "Both mean information supporting a claim: argument evidence and research-based practice."
+  },
+  {
+   "canonical": "existential intelligence",
+   "verdict": "merged",
+   "note": "All three report the same proposed ninth intelligence of Gardner."
+  },
+  {
+   "canonical": "expressed emotion",
+   "verdict": "merged",
+   "note": "Both the family expressed-emotion factor in schizophrenia."
+  },
+  {
+   "canonical": "extrinsic",
+   "verdict": "split-into-two",
+   "note": "Okami: external rewards in motivation; Schacter: external sources of experience guiding knowledge."
+  },
+  {
+   "canonical": "eye tracker",
+   "verdict": "merged",
+   "note": "Both the device measuring eye movements."
+  },
+  {
+   "canonical": "false consciousness",
+   "verdict": "merged",
+   "note": "Both use the Marxist sense: false awareness of social position."
+  },
+  {
+   "canonical": "false discovery rate",
+   "verdict": "merged",
+   "note": "Both the statistical concept controlling multiplicity in testing."
+  },
+  {
+   "canonical": "frontotemporal neurocognitive disorder",
+   "verdict": "merged",
+   "note": "Same clinical diagnosis; the Freberg passage is a contents listing."
+  },
+  {
+   "canonical": "functional magnetic resonance spectroscopy",
+   "verdict": "merged",
+   "note": "Both the fMRS method for imaging brain metabolism."
+  },
+  {
+   "canonical": "george berkeley",
+   "verdict": "merged",
+   "note": "Same philosopher; only the characterization differs."
+  },
+  {
+   "canonical": "gf",
+   "verdict": "merged",
+   "note": "All three are the Cattell-Horn fluid intelligence factor."
+  },
+  {
+   "canonical": "good",
+   "verdict": "split-into-two",
+   "note": "Noun common good (benefit) versus adjective a good example (quality); McDermott passage truncated."
+  },
+  {
+   "canonical": "han asperger",
+   "verdict": "merged",
+   "note": "Same psychiatrist, cited in autism history both times."
+  },
+  {
+   "canonical": "heron",
+   "verdict": "split-into-two",
+   "note": "Heron J the judge (McDermott) versus Heron the editor (Slater)."
+  },
+  {
+   "canonical": "hiebert",
+   "verdict": "merged",
+   "note": "Both James Hiebert, author of The Teaching Gap."
+  },
+  {
+   "canonical": "homozygou",
+   "verdict": "merged",
+   "note": "All four describe having two identical alleles."
+  },
+  {
+   "canonical": "humility",
+   "verdict": "merged",
+   "note": "All mean modesty and absence of pride; Maltby frames it as a personality trait."
+  },
+  {
+   "canonical": "inclusive fitness",
+   "verdict": "merged",
+   "note": "All refer to Hamilton kin-selection concept of indirect fitness through relatives."
+  },
+  {
+   "canonical": "intonation",
+   "verdict": "merged",
+   "note": "Both mean the rise and fall of pitch in speech."
+  },
+  {
+   "canonical": "joint and several liability",
+   "verdict": "merged",
+   "note": "Both refer to the legal doctrine of undivided liability among defendants."
+  },
+  {
+   "canonical": "kellogg",
+   "verdict": "merged",
+   "note": "Both are surnames of cited researchers; no sense difference is evidenced."
+  },
+  {
+   "canonical": "kenneth clark",
+   "verdict": "merged",
+   "note": "Same psychologist: doll studies, Brown v Board witness, Clark and Clark 1947."
+  },
+  {
+   "canonical": "knight",
+   "verdict": "merged",
+   "note": "Author surname in citations in all three books."
+  },
+  {
+   "canonical": "laissez faire",
+   "verdict": "merged",
+   "note": "All mean minimal interference: economic policy, law, and hands-off leadership."
+  },
+  {
+   "canonical": "leborgne",
+   "verdict": "merged",
+   "note": "Both: Phineas Gage colleague Monsieur Leborgne."
+  },
+  {
+   "canonical": "lecturer",
+   "verdict": "merged",
+   "note": "Both use the academic job title for a university teaching post."
+  },
+  {
+   "canonical": "leslie",
+   "verdict": "merged",
+   "note": "All three are surnames in citations or author lists, not common nouns."
+  },
+  {
+   "canonical": "lord templeman",
+   "verdict": "merged",
+   "note": "Both: the judge Templeman, in case citations."
+  },
+  {
+   "canonical": "majority",
+   "verdict": "merged",
+   "note": "Both mean the greater part of a group, as decision rule or acting body."
+  },
+  {
+   "canonical": "mapping",
+   "verdict": "split",
+   "note": "Three: learning activity, journal title Human Brain Mapping, relational representation."
+  },
+  {
+   "canonical": "margin of error",
+   "verdict": "merged",
+   "note": "Both: statistical margin of error, polling as instance."
+  },
+  {
+   "canonical": "metacognitive",
+   "verdict": "merged",
+   "note": "Both: metacognitive level or skill of learning."
+  },
+  {
+   "canonical": "milestone",
+   "verdict": "split-into-two",
+   "note": "Merrienboer: instructional subgoal in task decomposition; Schacter: developmental stage achieved."
+  },
+  {
+   "canonical": "minister for the environment",
+   "verdict": "merged",
+   "note": "Same office title, same case Hanafin."
+  },
+  {
+   "canonical": "modeling",
+   "verdict": "split-into-two",
+   "note": "Two: demonstrating behavior for imitation; building a model of the object."
+  },
+  {
+   "canonical": "monozygotic (identical) twin",
+   "verdict": "merged",
+   "note": "All three refer to genetically identical twins in twin-study contexts."
+  },
+  {
+   "canonical": "moray house test",
+   "verdict": "merged",
+   "note": "Both: the Scottish childrens intelligence test."
+  },
+  {
+   "canonical": "music perception",
+   "verdict": "merged",
+   "note": "Both: perception of music as topic."
+  },
+  {
+   "canonical": "national curriculum",
+   "verdict": "merged",
+   "note": "Both: the national school curriculum framework."
+  },
+  {
+   "canonical": "neophobia",
+   "verdict": "merged",
+   "note": "Both: aversion to the novel or unfamiliar."
+  },
+  {
+   "canonical": "neuropeptide y (npy)",
+   "verdict": "merged",
+   "note": "Both: the orexigenic neuropeptide neurotransmitter."
+  },
+  {
+   "canonical": "neurophysiology",
+   "verdict": "merged",
+   "note": "All: branch of neuroscience on nervous system function."
+  },
+  {
+   "canonical": "numeracy",
+   "verdict": "merged",
+   "note": "All mean ability with numbers and quantitative reasoning, in varied contexts."
+  },
+  {
+   "canonical": "outlier",
+   "verdict": "unclear",
+   "note": "Johnson defines statistical sense; Stockard index fragment shows no context."
+  },
+  {
+   "canonical": "p300",
+   "verdict": "merged",
+   "note": "All: positive ERP component around 300 ms."
+  },
+  {
+   "canonical": "park",
+   "verdict": "split-into-two",
+   "note": "Two: surname in Okami citation; park noun in place names."
+  },
+  {
+   "canonical": "passion",
+   "verdict": "merged",
+   "note": "Mostly strong enthusiasm for something; Ray usage is intense affect. Hogg passage truncated."
+  },
+  {
+   "canonical": "passive smoking",
+   "verdict": "merged",
+   "note": "Both mean second-hand smoke exposure, as health explanation and as legal heading."
+  },
+  {
+   "canonical": "perceptual representation system",
+   "verdict": "unclear",
+   "note": "Both hits are index or figure fragments; the term's context is never shown."
+  },
+  {
+   "canonical": "phosphate",
+   "verdict": "merged",
+   "note": "Kalat: lipid phosphate group; Power-and-Choice: phosphate pollutant. Same chemical referent."
+  },
+  {
+   "canonical": "piagetian",
+   "verdict": "merged",
+   "note": "Both: relating to Piagets theory."
+  },
+  {
+   "canonical": "poverty of speech",
+   "verdict": "merged",
+   "note": "Both books: alogia, reduced speech output in schizophrenia."
+  },
+  {
+   "canonical": "progressive",
+   "verdict": "unclear",
+   "note": "Only progressive taxation legible; Slater key-terms list gives no context."
+  },
+  {
+   "canonical": "recognition",
+   "verdict": "split",
+   "note": "Memory recognition tests, self-recognition, object recognition, and 'gained recognition' (acknowledgement) all occur."
+  },
+  {
+   "canonical": "relational",
+   "verdict": "merged",
+   "note": "Both: pertaining to relations, in different frameworks."
+  },
+  {
+   "canonical": "richard f. thompson",
+   "verdict": "merged",
+   "note": "Same person: Lashley successor, engram researcher."
+  },
+  {
+   "canonical": "right",
+   "verdict": "split",
+   "note": "Three: spatial direction, correct or appropriate, legal entitlement."
+  },
+  {
+   "canonical": "sartre",
+   "verdict": "merged",
+   "note": "Both: Jean-Paul Sartre the philosopher."
+  },
+  {
+   "canonical": "schaffer",
+   "verdict": "merged",
+   "note": "All are the cited researcher surname (including Medin and Schaffer)."
+  },
+  {
+   "canonical": "scottish mental survey",
+   "verdict": "merged",
+   "note": "Both: the 1947 survey of Scottish schoolchildren."
+  },
+  {
+   "canonical": "seanad",
+   "verdict": "merged",
+   "note": "Both: Seanad Eireann, the Irish Senate."
+  },
+  {
+   "canonical": "semantic coding",
+   "verdict": "merged",
+   "note": "Goldstein: coding by meaning; Gross fragment consistent."
+  },
+  {
+   "canonical": "semantic feature",
+   "verdict": "merged",
+   "note": "Both: concept meaning decomposed into constituent features; hierarchical variant is same sense."
+  },
+  {
+   "canonical": "sexual behavior",
+   "verdict": "merged",
+   "note": "All occurrences name the behavior domain, mostly in titles and tables of contents."
+  },
+  {
+   "canonical": "social play",
+   "verdict": "merged",
+   "note": "All three: play involving others, contrasted with solitary play or other play forms."
+  },
+  {
+   "canonical": "social problem",
+   "verdict": "merged",
+   "note": "Both: societal problem, e.g. racism, problems in schools."
+  },
+  {
+   "canonical": "somatosensation",
+   "verdict": "merged",
+   "note": "All: body and skin sense; Ward key-terms definition is broader but same system."
+  },
+  {
+   "canonical": "spatial resolution",
+   "verdict": "merged",
+   "note": "All: precision in localizing a source in space, contrasted with temporal resolution."
+  },
+  {
+   "canonical": "speech and language therapist",
+   "verdict": "merged",
+   "note": "Both refer to the same professional role; no competing sense."
+  },
+  {
+   "canonical": "spelke",
+   "verdict": "merged",
+   "note": "Both are citations of the same researcher, Elizabeth Spelke."
+  },
+  {
+   "canonical": "squire",
+   "verdict": "merged",
+   "note": "Both cite the same memory researcher; name reference only."
+  },
+  {
+   "canonical": "statistical significance",
+   "verdict": "merged",
+   "note": "All: inferential-test notion; practical-significance contrast is a relation, not another sense."
+  },
+  {
+   "canonical": "statute of fraud (ireland) 1695",
+   "verdict": "merged",
+   "note": "Same statute, same referent in both legal texts."
+  },
+  {
+   "canonical": "structural equation model",
+   "verdict": "merged",
+   "note": "Both: the statistical model class, generally and inside a study title."
+  },
+  {
+   "canonical": "subliminally",
+   "verdict": "merged",
+   "note": "Both: stimulus presentation below conscious awareness threshold."
+  },
+  {
+   "canonical": "sudden infant death syndrome",
+   "verdict": "merged",
+   "note": "All: the same clinical syndrome, whether cause, risk, or course."
+  },
+  {
+   "canonical": "supply and demand",
+   "verdict": "merged",
+   "note": "Both economics sense; IngermanKullberg occurrence truncated but curriculum context matches."
+  },
+  {
+   "canonical": "syllable",
+   "verdict": "merged",
+   "note": "Both: phonological unit of speech, in infant discrimination and in fMRI."
+  },
+  {
+   "canonical": "terman",
+   "verdict": "merged",
+   "note": "All four cite Lewis Terman, as IQ formulator or giftedness researcher."
+  },
+  {
+   "canonical": "thematic analysi",
+   "verdict": "merged",
+   "note": "Both: qualitative method for analysing data, listed among analytic approaches."
+  },
+  {
+   "canonical": "topic sentence",
+   "verdict": "merged",
+   "note": "Both: sentence stating the main point of a paragraph."
+  },
+  {
+   "canonical": "tower of london",
+   "verdict": "merged",
+   "note": "Both: the same bead-moving planning task, cited to different sources."
+  },
+  {
+   "canonical": "trevarthen",
+   "verdict": "merged",
+   "note": "Both refer to the same researcher on innate intersubjectivity and meaning."
+  },
+  {
+   "canonical": "vagu nerve stimulation (vns)",
+   "verdict": "merged",
+   "note": "Both: electrical stimulation of the vagus nerve; Freberg passage is a section heading."
+  },
+  {
+   "canonical": "verbal",
+   "verdict": "merged",
+   "note": "Both: word-based, contrasted with nonverbal, and verbal self-report."
+  },
+  {
+   "canonical": "vertex",
+   "verdict": "split-into-two",
+   "note": "Geometry: point where lines meet. Anatomy: top-of-skull landmark."
+  },
+  {
+   "canonical": "visual agnosia",
+   "verdict": "merged",
+   "note": "All: inability to visually recognize objects; Gazzaniga lists subtypes."
+  },
+  {
+   "canonical": "volume transmission",
+   "verdict": "merged",
+   "note": "Both: non-synaptic chemical signalling, complementary to synaptic transmission."
+  },
+  {
+   "canonical": "walter mischel",
+   "verdict": "merged",
+   "note": "All refer to the same personality psychologist."
+  },
+  {
+   "canonical": "wechsler test",
+   "verdict": "merged",
+   "note": "All: Wechsler intelligence test; two name adult versions explicitly."
+  },
+  {
+   "canonical": "werker",
+   "verdict": "merged",
+   "note": "Both cite Janet Werker research on infant speech-sound perception."
+  },
+  {
+   "canonical": "whole",
+   "verdict": "merged",
+   "note": "Both: entire or all sense; Marton label plurals not visible in its passage."
+  }
+ ]
+}
