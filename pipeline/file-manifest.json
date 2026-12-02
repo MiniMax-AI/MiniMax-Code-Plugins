@@ -536,9 +536,9 @@
    "sha256": "58dd6bf1ae37566c04870448ff7d1cf0dc5d23548df2b343e9f353628b32ab63"
   },
   {
-   "bytes": 31008,
+   "bytes": 31823,
    "path": "pipeline/settings/pipeline.json",
-   "sha256": "4e3f066c26348afb4eb9e83cf5339752771081c178628d1ea739594d144b97bd"
+   "sha256": "65933cf9c1c7b21a5b8ff2ce6dbd292cee4f7df5671a6e4a07f4cb0fb2064319"
   },
   {
    "bytes": 0,
@@ -757,7 +757,7 @@
   }
  ],
  "source": "vochic03/book2corpus",
- "source_commit": "d4e7b9da27d0bd3e64c4ab78fee03f7b0ca6152c",
+ "source_commit": "c57e6049167c1e17ec2bb001d869d9a911fde551",
  "source_repository": "https://gitlab.com/vochic03/book2corpus",
  "vendored": "the pipeline and the tests that cover it; the audits of one corpus are not here"
 }
