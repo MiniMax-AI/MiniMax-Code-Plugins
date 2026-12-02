@@ -78,9 +78,9 @@
     "that the concept counts under the two judges are comparable"
    ],
    "registered": "2026-11-30, by the owner, with full consent",
-   "the_argon_model": "the owner named the Argon model on 30 November 2026, the strongest the door then carried, and the door dropped it on 1 December 2026: the judge moved to the strongest the door carries now, the Hydrogen model at its highest effort, and the record says why",
+   "the_argon_model": "the Argon model left the door on 1 December 2026 and the API credit is spent, so the door was measured instead: it has a five-hour window that carries about a hundred calls, and the corpus-wide re-judge is 16,040 calls, so the door cannot judge the corpus either. The judge stays the model that made the answers, and the fixes land in a rebuild that touches only the forms whose question changed.",
    "the_consent": "the owner, 30 November 2026: move it completely to the Gemini Argon High to wrap up, it is fine, full consent",
-   "the_cost": "the name moves, so the cache misses on every form and the whole corpus has to be judged again by the new judge; at the rate the door measured on 30 November (a batch of thirty forms in minutes, one call at a time) that is days of door time, and the Argon model is leaving the door",
+   "the_cost": "the rebuild that applies the two fixes asks only the forms whose question changed, because the cache holds the answers of every other form under the same model and the same question; the whole-corpus re-judge would cost 16,040 calls and about four thousand dollars on the API, and the door cannot serve it",
    "the_reason": "the Claude allowance on the Antigravity door is spent (0 per cent of the weekly limit, RESOURCE_EXHAUSTED, resets in about 139 hours), so the forms a fix touches could not be judged again, and the Argon model is the strongest the door carries",
    "the_strong_judge": "the strong judge moves with it, to gemini-4-carbon-high on the same door, for the same reason",
    "to": "claude-sonnet-5-5, which is where it was and where it stays",
@@ -117,7 +117,7 @@
     "that the two readers agree with each other because the rule is right"
    ],
    "registered": "2026-11-30, before the read was run",
-   "the_door": "the Antigravity CLI, the same door the judge is asked through; the reader is asked as an agent turn with the evidence inline and nothing else, so nothing outside the evidence can reach the answer",
+   "the_door": "the Gemini API, streamed, with the key read from the key store; the cost of every call is printed by the house script",
    "the_draw": {
     "batches": 20,
     "excluded": "the forms the two pending fixes touch, so the read stays valid when the fixes are applied",
@@ -126,6 +126,7 @@
     "strata": "by the number of books a form spans (2, 3, 4 or more), in proportion to their share of the forms, the draw inside a stratum by the seed"
    },
    "the_judge_is_not_a_reader": "the judge is claude-sonnet-5-5 and neither reader is it; a judge scored against itself would be a same-model test-retest and not a blind read, and the consultation would not let that pass",
+   "the_judge_note": "the judge is a Gemini model on the Antigravity door, chosen because the API credit is spent and the Claude allowance on the door does not come back until 6 December: the corpus is judged once under the new judge, so the domain carries one judge, and the whole run costs nothing in API dollars",
    "the_protocol": [
     "You are a blind reader of a corpus of textbooks.",
     "You are not the judge, and you do not judge the corpus: you answer one question per form.",
@@ -136,13 +137,50 @@
    ],
    "the_reader_families": "the readers are the two Gemini models of the door, and the judge moved to the Argon model of the same family on 30 November 2026, so the reader against the judge is a comparison within one family: the independence the earlier instrument bought is not available on this door, and it is said here rather than glossed",
    "the_readers": [
-    "gemini-4-carbon-high",
-    "gemini-4-neon-xhigh"
+    "gemini-4-argon",
+    "gemini-4-carbon"
    ],
-   "the_readers_note": "the two Gemini models the door carries, neither of them the judge: the judge is the Claude family, so the read keeps the cross-family independence it was registered with, and the reader against the reader is a within-family figure, labelled as one",
+   "the_readers_note": "the two strongest models of the Gemini API, at high thinking, asked through the API rather than the Antigravity CLI: the CLI serves one long call at a time and a long silent call dies at about two hundred seconds on this Mac, while the API streams and serves many calls at once. Neither reader is the judge (the Claude family), so the read keeps its cross-family independence",
    "the_rule": "the reader is given the same rule as the judge, read from index.link_rule in this file, and the same evidence: the narrow passage of 300 characters, and the wide window of 1,200 characters either side of the term only for a book that comes back with no sense",
    "the_turn_timeout": "2400 seconds: a turn over thirty forms takes longer than fifteen minutes, and a turn cut short costs the allowance and yields nothing",
    "what": "the two-reader read of the rule of 29 November 2026: the measure the corpus had never had"
+  },
+  "link_read_2026_12_02": {
+   "by": "the agent for the owner",
+   "never_claims": [
+    "a judge error rate or accuracy",
+    "that the concept count is a bound on the shared senses",
+    "that anything in the corpus is verified",
+    "that the two readers agree because the rule is right",
+    "that the readers and the judge were given the same evidence"
+   ],
+   "registered": "2026-12-02, before the read was scored",
+   "the_draw": {
+    "batches": 20,
+    "excluded": "the forms the two pending fixes touch, so the read stays valid when they land",
+    "seed": 20261202,
+    "size": 600,
+    "strata": "by the number of books a form spans (2, 3, 4 or more), in proportion to their share of the forms"
+   },
+   "the_protocol_as_run": "the narrow passage of 300 characters, the rule of 29 November 2026 read from index.link_rule, and the same evidence the judge is given",
+   "the_readers": {
+    "argon": "gemini-4-argon at high thinking, through the Gemini API: all 600 forms read",
+    "carbon": "gemini-4-carbon-high, through the Antigravity CLI: all 600 forms read",
+    "neither_is_the_judge": "the judge is claude-sonnet-5-5 and neither reader is it"
+   },
+   "the_thresholds": {
+    "class_kappa": 0.6,
+    "class_raw": 0.8,
+    "from": "index.link_converge, the thresholds of the earlier read, carried over unchanged",
+    "groups_ari": 0.6
+   },
+   "the_void": {
+    "so": "the read that is scored is the narrow pass for both readers; the wide pass of the Carbon reader is run and published beside it as a separate instrument, and it says what a second pass does to the verdicts of one reader",
+    "what": "the second pass: the wide window of 1,200 characters either side of the term, for the books a reader came back with no sense for",
+    "what_it_means": "the figure is a figure of the narrow pass. The judge was asked again with the wide window on 11,457 of its ledger rows, so a reader read on the narrow pass alone is held to less evidence than the judge was: the disagreement with the judge is a disagreement, and is not a rate of error and not a count of what the judge got wrong",
+    "why": "the Argon reader cannot be asked again on 2 December 2026: the model is on no door that answers (the prepaid credit of the Gemini API is spent, and the CLI does not carry the Argon model), and a second pass for one reader and not the other is not the instrument that was registered"
+   },
+   "what": "the two-reader read of the rule of 29 November 2026, as it could be run: the narrow pass for both readers, and the wide pass of one reader published beside it"
   },
   "link_rule": {
    "by": "the agent for the owner, after the ruling of claude-fable-5-2 on the rule, the window and the read (brief P), and on the clarification of what a different sense is and what makes a placement defensible (brief AI)",
@@ -168,16 +206,48 @@
    "why": "the blind readers read the old rule two ways, and the judge fired it on a third of the corpus: 6,896 books in groups of one, over 3,666 forms, of which 1,617 forms carry no group of two or more at all. The clarification of 29 November answers the read of the old rule: the judge split books that the reader merged in 48 of the 66 rows that disagree, and the rule now says that two books use a term in different senses only if their glosses cannot both describe the same thing, that a placement needs a sentence that says what the term is or does, and that the judge merges when it is unsure",
    "window_note": "the judge is shown the same passage the blind readers are shown, so a read of the judge is a read of the same evidence; the old window was 300 characters from the head of the passage, and the literature that favours a narrow window is about a window centred on the target word, which is a different experiment"
   },
-  "link_strong_judge_route": "antigravity",
+  "link_strong_judge_route": "gemini",
   "link_strong_judge_route_note": "the door the second judge is asked through. It is the Gemini API, which carries the strong model of the corpus; the strong judge is used for the books a passage gives no sense for, and it keeps its own answer file, so a pilot run again does not pay for the same question twice.",
+  "link_workers": 24,
+  "link_workers_note": "the concurrency of the link stage, set by Little's Law on the measured service time of one judge turn: 92 seconds and one turn, so L workers give L calls per 92 seconds and the 16,040 calls of the run take 410 hours divided by L. The calls wait on the model rather than on the machine, so L is set by the door allowance and the memory of the machine, not by the eight cores",
   "max_output_tokens": 1024,
+  "passage_2026_12_02": {
+   "by": "the agent for the owner",
+   "never_claims": [
+    "that the concept count under the new index is comparable with the one the corpus carries now",
+    "that the rebuild has been run: it has not, and it waits for a door that serves the judge"
+   ],
+   "registered": "2026-12-02, before the rebuild that carries it",
+   "the_measure": {
+    "the_entries_with_no_passage_after": 37,
+    "the_entries_with_no_passage_before": 66,
+    "the_escalations": "the judge is asked again with the wide window for a book that shows no sense: the corpus own rate is 11,457 escalations over 48,801 ledger rows, so the rebuild asks a little more than the 175",
+    "the_forms_that_appear_under_another_name": 576,
+    "the_forms_that_are_gone": 581,
+    "the_forms_the_passage_fix_changes": 15,
+    "the_forms_the_rebuild_carries": 9540,
+    "the_forms_unchanged_by_the_rebuild": 8888,
+    "the_forms_where_every_entry_has_no_passage_after": 0,
+    "the_forms_where_every_entry_has_no_passage_before": 9,
+    "the_forms_whose_books_differ": 44,
+    "the_forms_with_a_passage_less_entry_after": 36,
+    "the_forms_with_a_passage_less_entry_before": 51,
+    "the_names_the_books_do_not_carry": "four, and the fix cannot give them a passage: anterior temporal lobe (Brain-Facts-2018), hypnagogic hallucinations (Holt-2023), progressive differentiation (Merrienboer-2024) and superior colliculi (Kalat-2024). The fuzzy path of the verbatim check admits them and the books do not carry them; the admission is where they belong",
+    "the_passages_the_fix_adds": 29,
+    "the_questions_already_paid_for": 9378,
+    "the_questions_the_judge_is_asked_again": 175,
+    "what_the_measure_is": "the questions of the corpus that the two fixes change, counted against the cache the corpus carries: the rebuild asks 175 questions and not the 9,545 of the whole corpus. The two fixes were measured apart: the passage on its own leaves the books of every form as they are and adds 29 passages in 15 forms, and the singulariser on its own files 576 forms under another name and takes 581 away"
+   },
+   "the_rule": "the scan refuses a name whose words stand apart, or whose gap holds a line break, and a name in a contents page or in a key-terms list is spread over its line. The rule says that such a line gives no sense, so the judge leaves the book unplaced; the line is still shown, so that no book entry is left with nothing to read",
+   "what": "a name the scan will not have is shown on the line it stands on"
+  },
   "pilot_cap_usd": 2.0,
   "prose_cap_usd": 8.0,
   "prose_model": "gemini-3.1-flash-lite",
   "prose_preflight_usd": 7.6,
   "reserve_usd": 0.5,
   "strong_max_output_tokens": 8192,
-  "strong_model": "gemini-4-carbon-high",
+  "strong_model": "gemini-3.1-pro-preview",
   "strong_retry_cap_usd": 0.6,
   "terms_cap_usd": 2.0,
   "terms_model": "gemini-3.1-flash-lite",

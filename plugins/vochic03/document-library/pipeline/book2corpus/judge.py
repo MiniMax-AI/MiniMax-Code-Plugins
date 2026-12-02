@@ -98,12 +98,14 @@ ROUTES = {
     "antigravity": {
         "door": "antigravity",
         "models": ("claude-sonnet-5-5", "claude-opus-5-5",
-                   "gemini-4-neon-xhigh", "gemini-4-carbon-high"),
+                   "gemini-4-neon-xhigh", "gemini-4-carbon-high",
+                   "gemini-4-hydrogen-xhigh"),
         "on_the_other_side": {
             "claude-sonnet-5-5": "claude-sonnet-5-5-high",
             "claude-opus-5-5": "claude-opus-5-5-high",
             "gemini-4-neon-xhigh": "gemini-4-neon-xhigh",
             "gemini-4-carbon-high": "gemini-4-carbon-high",
+            "gemini-4-hydrogen-xhigh": "gemini-4-hydrogen-xhigh",
         },
     },
 }

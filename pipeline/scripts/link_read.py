@@ -66,6 +66,42 @@ def read_json(path, default=None):
         return default
 
 
+def parse_json(text, default=None):
+    """The JSON in a string, when the string holds one.
+
+    read_json reads a file; this reads what the door answered with.  The
+    two are not the same thing: a reader that hands the answer text to
+    the file reader reads nothing at all, and reads the refusal of the
+    door as if it were the answer.
+    """
+    try:
+        return json.loads(text)
+    except Exception:
+        return default
+
+
+QUOTA_WORDS = ("quota reached", "resource_exhausted", "insufficient_quota",
+               "payment required", "code 429", "rate limit", "rate_limit",
+               "too many requests")
+
+
+def quota_signal(*texts):
+    """The door says it has no allowance left.
+
+    The words are the ones a refusal carries, and not the bare word
+    quota: the CLI writes its own configuration into its log, and a
+    configuration is not a refusal.
+    """
+    for text in texts:
+        low = (text or "").lower()
+        if not low:
+            continue
+        for word in QUOTA_WORDS:
+            if word in low:
+                return True
+    return False
+
+
 def write_json(path, data):
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=1, ensure_ascii=False, sort_keys=True)
@@ -337,6 +373,37 @@ def problems_of(answers, rows):
     return problems
 
 
+GEMINI_ASK = os.path.expanduser("~/Documents/Mac toolkit/scripts/gemini_ask.py")
+
+
+def call_api(model, prompt, timeout):
+    """One reader turn through the Gemini API, streamed.
+
+    The Antigravity CLI serves one long call at a time and a long silent call
+    dies at about two hundred seconds on this Mac (the IPv6 default routes
+    are blackholes, and the guard is parked).  The API streams, so the
+    connection is kept alive, and it serves many calls at once.  The key is
+    read from the key store by the house script and never printed.
+    """
+    work = tempfile.mkdtemp(prefix="agy-read-")
+    prompt_path = os.path.join(work, "prompt.txt")
+    answer_path = os.path.join(work, "answer.txt")
+    with open(prompt_path, "w", encoding="utf-8") as handle:
+        handle.write(prompt)
+    # the standard tier, not the flex one: flex is best effort and answers
+    # 503 when the demand spikes, and a reader turn that answers nothing is
+    # a turn that has to be asked again
+    cmd = ["python3", GEMINI_ASK, model, prompt_path, answer_path, "high"]
+    proc = subprocess.run(cmd, capture_output=True, timeout=timeout + 180,
+                          cwd=work)
+    text = ""
+    if os.path.exists(answer_path):
+        with open(answer_path, encoding="utf-8") as handle:
+            text = handle.read()
+    return (proc.returncode, text, (proc.stderr or b"").decode("utf-8", "replace"),
+            0, {"the_answer_bytes": len(text)})
+
+
 def call_agy(model, prompt, timeout):
     """One reader turn, isolated, with the log kept and read back.
 
@@ -405,33 +472,38 @@ def cmd_run(args):
         attempts = []
         answers = None
         for attempt in range(2):
-            code, out_text, err_text, seconds, audit = call_agy(args.model, prompt, args.timeout)
+            if args.door == "gemini-api":
+                code, out_text, err_text, seconds, audit = call_api(
+                    args.model, prompt, args.timeout)
+            else:
+                code, out_text, err_text, seconds, audit = call_agy(
+                    args.model, prompt, args.timeout)
             if audit.get("the_log_touched_the_corpus") or audit.get("the_files_left"):
                 attempts.append("the turn touched something outside its directory")
                 answers = None
                 continue
-            envelope = read_json(out_text, None)
-            if not isinstance(envelope, dict):
-                attempts.append("the answer is not an envelope: %s" % err_text[:120])
-                if "quota" in (err_text + out_text).lower():
-                    STOP.append(True)
-                    return
-                continue
-            if envelope.get("status") != "SUCCESS":
-                status = envelope.get("status")
-                error = str(envelope.get("error") or "")
-                attempts.append("the door answered %s" % status)
-                if any(word in error.lower() for word in
-                       ("quota", "429", "resource_exhausted", "rate limit",
-                        "rate_limit", "too many")):
-                    # the door has no allowance left: asking again spends
-                    # nothing and gains nothing, so the run stops and the
-                    # batches already read are kept
-                    STOP.append(True)
-                    return
-                continue
-            answers = extract_json(envelope.get("response") or "")
+            error = err_text
+            if args.door == "agy":
+                # the CLI answers with an envelope: the answer is inside it,
+                # and a refusal is on its error field.  The API answers with
+                # the answer itself, so there is no envelope to open there.
+                envelope = parse_json(out_text, None)
+                if isinstance(envelope, dict) and "status" in envelope:
+                    out_text = envelope.get("response") or ""
+                    status = envelope.get("status")
+                    error = str(envelope.get("error") or "")
+                    if status != "SUCCESS":
+                        attempts.append("the door answered %s" % status)
+                        if quota_signal(error, err_text):
+                            STOP.append(True)
+                            return
+                        continue
+            answers = extract_json(out_text)
             if answers is None:
+                if quota_signal(error, err_text):
+                    attempts.append("the door has no allowance left")
+                    STOP.append(True)
+                    return
                 attempts.append("the answer holds no JSON object")
                 continue
             problems = problems_of(answers, rows)
@@ -464,6 +536,10 @@ def cmd_run(args):
 
     threads = []
     for name in files:
+        if STOP:
+            # the door has no allowance left: the rest of the batches are
+            # asked in the next pass, and not one call is spent on them
+            break
         thread = threading.Thread(target=one, args=(name,))
         thread.start()
         threads.append(thread)
@@ -539,6 +615,9 @@ def main(argv=None):
     parser.add_argument("--wide-batch", type=int, default=8)
     parser.add_argument("--model", default="")
     parser.add_argument("--stage", default="narrow")
+    parser.add_argument("--door", default="agy",
+                        choices=("agy", "gemini-api"),
+                        help="which door the reader is asked through")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--limit", type=int, default=0)

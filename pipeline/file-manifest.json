@@ -6,9 +6,9 @@
    "sha256": "8a7819cdf8adcb9bb25f2ed4342b425e3abafa2a73a527685d04bd697605af57"
   },
   {
-   "bytes": 3544,
+   "bytes": 4208,
    "path": "PROVENANCE.md",
-   "sha256": "ada612ed16ba6d726d251d5b95083d431a23f260107212ed11943f91a5e89d22"
+   "sha256": "218afdcc154accf2339c04953b8de9ea212858948b7ea3fadb02341ae87f5502"
   },
   {
    "bytes": 2777,
@@ -271,14 +271,14 @@
    "sha256": "57428fb586cfc5a9e9b461c158c5cd1f3e2cabe72743cb6b738dd07d7f9c0e5d"
   },
   {
-   "bytes": 5480,
+   "bytes": 5518,
    "path": "pipeline/scripts/agy_corpus.py",
-   "sha256": "3735cd5527fed7948639ab1907573e64cef27ad8b00e9640a85c231da057fc5f"
+   "sha256": "d19421d986a0c1d2e5f4e2a75e27ac4a1fe3393362c8f0c0d5167c89e08f281f"
   },
   {
-   "bytes": 7267,
+   "bytes": 7974,
    "path": "pipeline/scripts/apply_admission.py",
-   "sha256": "aa998d32d8ecbdec80606b0f5285ce2517b6bc86160488980a818e0d239f50b3"
+   "sha256": "92b7b952554bfc11d9eb31aa5dd3ebbcac6737e9d87fc6f120d2eb957c0fb236"
   },
   {
    "bytes": 13257,
@@ -396,9 +396,9 @@
    "sha256": "142a5ab92a2f78a9f90040b0c6a45ed53781dd7cdb7760cff248be70f2ab5a51"
   },
   {
-   "bytes": 23034,
+   "bytes": 26152,
    "path": "pipeline/scripts/link_read.py",
-   "sha256": "2aac3950627fd1c3428a447a74d182fdd4b9ee1fdfac1a8b0171b0ef90198955"
+   "sha256": "05593a1455ac0f0e1849bcdb7d61136a7fba434011b866cd3cd9fa6350cdd648"
   },
   {
    "bytes": 10240,
@@ -486,9 +486,9 @@
    "sha256": "1760b222cd04bd421ef9276dbd26eaba959b61bf76b074dcb0620893f89f56c0"
   },
   {
-   "bytes": 776,
+   "bytes": 798,
    "path": "pipeline/scripts/run_read_wide.sh",
-   "sha256": "94ebe8e00f0def46cd5722d2ba130558f4a9b2f495a7eb3c17335ea9661942c1"
+   "sha256": "3ad60db22e6839b813328bdecea36ace6eb93ab8a480aaede24c0ea5b2b108c2"
   },
   {
    "bytes": 8942,
@@ -536,9 +536,9 @@
    "sha256": "58dd6bf1ae37566c04870448ff7d1cf0dc5d23548df2b343e9f353628b32ab63"
   },
   {
-   "bytes": 24956,
+   "bytes": 31008,
    "path": "pipeline/settings/pipeline.json",
-   "sha256": "218adc281e52a7342138175a971594444b2a0ad3effd4796b32b31b08e6cc8f6"
+   "sha256": "4e3f066c26348afb4eb9e83cf5339752771081c178628d1ea739594d144b97bd"
   },
   {
    "bytes": 0,
@@ -569,6 +569,11 @@
    "bytes": 22116,
    "path": "pipeline/tests/test_admission.py",
    "sha256": "8c6aabd1c64da9985790fea562193f636c5a584b8a660b75a77d22a607d75325"
+  },
+  {
+   "bytes": 4663,
+   "path": "pipeline/tests/test_admission_canonical.py",
+   "sha256": "8b2de285e29f43a398ec39708a9a1280d2dd7548d545968185d94d12c99ed19b"
   },
   {
    "bytes": 4554,
@@ -634,6 +639,11 @@
    "bytes": 1349,
    "path": "pipeline/tests/test_line_occurrence.py",
    "sha256": "65549b7e269e86258c2f70c691503268fe36e444a4d18ce38de817d1d3337754"
+  },
+  {
+   "bytes": 4766,
+   "path": "pipeline/tests/test_link_read_door.py",
+   "sha256": "924b86914e0906d2058a53a703f88ba583ec52a767667da3828413ed06aa150d"
   },
   {
    "bytes": 5563,
@@ -747,7 +757,7 @@
   }
  ],
  "source": "vochic03/book2corpus",
- "source_commit": "216bb4aa4b621f92e4cc484108e2b31cb21cafa8",
+ "source_commit": "d4e7b9da27d0bd3e64c4ab78fee03f7b0ca6152c",
  "source_repository": "https://gitlab.com/vochic03/book2corpus",
  "vendored": "the pipeline and the tests that cover it; the audits of one corpus are not here"
 }

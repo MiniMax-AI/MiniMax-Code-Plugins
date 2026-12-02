@@ -6,7 +6,7 @@ repository `vochic03/book2corpus`, taken at one commit and carried with its hash
 | what | where |
 |---|---|
 | the source | https://gitlab.com/vochic03/book2corpus |
-| the commit | `bdb16c4fd52859437bf7ae1bd7cc9c40f1faec45` (master) |
+| the commit | `d4e7b9da27d0bd3e64c4ab78fee03f7b0ca6152c` (master) |
 | the files and their hashes | `pipeline/file-manifest.json` |
 | what is carried | the pipeline: the scripts, the library, the settings template, the tools, the example, and the tests that cover them. The one-command runner is `pipeline/scripts/rebuild_all.sh`, and `pipeline/tools/scaffold_library.py` writes it into a library as `build.sh`. |
 | what is not carried | the audits of one corpus: the calibration, the gold set, the admission replays, the scores, the shipping helper |
@@ -20,6 +20,16 @@ door that the settings name, the models that door may carry are written down, an
 a model it does not carry is refused before the first call. The antigravity route
 is the same model behind another door, so the answers a library already paid for
 still answer their questions.
+
+The copy taken on 2 December 2026 carries the two repairs of the evidence and the
+one of the reader. A name the scan will not have is shown on the line it stands
+on, so that no book entry is left with nothing to read. A plural is filed under
+its singular, and the admission that writes the terms of a book writes the
+canonical the rules give, so the rule reaches the library and not only the tool
+it came from. And the blind reader reads the answer and not the refusal: the
+envelope the door answers in is opened, a refusal stops the read at once, and
+the batches already read are kept. Each of the three carries its own test, and
+the tests travel with the copy.
 
 ## Why the audits are not here
 

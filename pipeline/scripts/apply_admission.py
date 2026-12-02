@@ -131,9 +131,21 @@ def main(argv=None):
                 # verbatim check, so nothing is lost by accident.
                 verdict = admission.admit(label).get("verdict")
             if verdict == admission.ADMIT or label in admitted[book]:
+                # the canonical is the name under the rules of today: a
+                # plural is filed under its singular, so a name the rules
+                # have moved is written the way the rules write it now.
+                # The term id is the book own name of the term, and it
+                # carries the canonical, so it moves with it.
+                canonical = old_terms.canonical_form(label)
+                if row.get("canonical") != canonical:
+                    row = dict(row)
+                    row["canonical"] = canonical
+                    term_id = row.get("term_id") or ""
+                    if not term_id.startswith("law:"):
+                        row["term_id"] = "%s:%s" % (book, canonical)
                 keep.append(row)
                 seen.add(label)
-                seen_canon.add(old_terms.canonical_form(label))
+                seen_canon.add(canonical)
             else:
                 dropped.append({"term": label,
                                 "reason": "the new rules do not admit it"})

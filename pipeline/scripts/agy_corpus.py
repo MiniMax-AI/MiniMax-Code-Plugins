@@ -22,8 +22,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = HERE
 LOG = os.path.join(HERE, "runs", "agy_corpus", "job-log.jsonl")
 LOCK = os.path.join(HERE, "runs", "agy_corpus", "job.lock")
-ARGON = "gemini-4-carbon-high"
-CARBON = "gemini-4-neon-xhigh"
+ARGON = "gemini-4-argon"
+CARBON = "gemini-4-carbon"
 READ = os.path.join(os.path.expanduser("~"), ".minimax", "sessions",
         "mvs_20afcbb9507247ef9f8b758aa7dfd2a7", "workspace",
         "read-2026-11-30")
@@ -37,13 +37,13 @@ def steps_for(corpus):
          "marker": os.path.join(read, "argon", "narrow", "done"),
          "command": ["python3", os.path.join(TOOL, "scripts", "link_read.py"),
                      "run", "--packets", read, "--out", os.path.join(read, "argon"),
-                     "--model", ARGON, "--stage", "narrow",
+                     "--model", ARGON, "--door", "gemini-api", "--stage", "narrow",
                      "--workers", "1", "--timeout", "2400"]},
         {"name": "read-narrow-carbon",
          "marker": os.path.join(read, "carbon", "narrow", "done"),
          "command": ["python3", os.path.join(TOOL, "scripts", "link_read.py"),
                      "run", "--packets", read, "--out", os.path.join(read, "carbon"),
-                     "--model", CARBON, "--stage", "narrow",
+                     "--model", CARBON, "--door", "gemini-api", "--stage", "narrow",
                      "--workers", "1", "--timeout", "2400"]},
         {"name": "read-wide",
          "marker": os.path.join(read, "wide", "done"),

@@ -98,6 +98,47 @@ def canonical(text):
     return text
 
 
+IRREGULAR_PLURALS = {
+    # the Latin and Greek plurals, and the English families that no suffix
+    # rule can carry.  Every entry is a plural the corpus holds; the
+    # singular is the one the book writes.  The table is checked against
+    # the corpus own labels, and the pairs it closes are counted.
+    "analyses": "analysis", "theses": "thesis", "crises": "crisis",
+    "bases": "basis", "axes": "axis", "hypotheses": "hypothesis",
+    "diagnoses": "diagnosis", "parentheses": "parenthesis",
+    "syntheses": "synthesis", "oases": "oasis", "emphases": "emphasis",
+    "phenomena": "phenomenon", "epiphenomena": "epiphenomenon",
+    "criteria": "criterion", "curricula": "curriculum",
+    "symposia": "symposium", "strata": "stratum", "ganglia": "ganglion",
+    "referenda": "referendum", "ova": "ovum", "dicta": "dictum",
+    "mitochondria": "mitochondrion", "bacteria": "bacterium",
+    "millennia": "millennium", "aquaria": "aquarium",
+    "larvae": "larva", "formulae": "formula", "antennae": "antenna",
+    "papillae": "papilla", "pinnae": "pinna", "lacunae": "lacuna",
+    "vertebrae": "vertebra", "indices": "index", "appendices": "appendix",
+    "matrices": "matrix", "vertices": "vertex", "cortices": "cortex",
+    "apices": "apex", "stimuli": "stimulus", "foci": "focus",
+    "nuclei": "nucleus", "radii": "radius", "cacti": "cactus",
+    "syllabi": "syllabus", "alumni": "alumnus", "thesauri": "thesaurus",
+    "fungi": "fungus", "termini": "terminus", "uteri": "uterus",
+    "genera": "genus", "corpora": "corpus", "opera": "opus",
+    "leaves": "leaf", "knives": "knife", "wives": "wife",
+    "lives": "life", "wolves": "wolf", "shelves": "shelf",
+    "thieves": "thief", "calves": "calf", "selves": "self",
+    "loaves": "loaf", "halves": "half", "elves": "elf",
+    "scarves": "scarf", "hooves": "hoof", "echoes": "echo",
+    "potatoes": "potato", "heroes": "hero", "vetoes": "veto",
+    "volcanoes": "volcano", "tornadoes": "tornado",
+    "torpedoes": "torpedo", "mosquitoes": "mosquito",
+    "tomatoes": "tomato", "cargoes": "cargo", "embargoes": "embargo",
+    "haloes": "halo", "buffaloes": "buffalo", "scrapies": "scrapie",
+    # the "ses" plurals whose stem ends in a single s: the rule would cut
+    # the s and leave "biase" behind, and the corpus holds "bias"
+    "biases": "bias", "gases": "gas", "atlases": "atlas",
+    "viruses": "virus", "atlanta": "atlanta",
+}
+
+
 def singular(word):
     """The plain singular of a word, so plurals are one term.
 
@@ -109,14 +150,33 @@ def singular(word):
     alone, and so is one that ends in "as", because its plural takes an
     "es" ("biases", "atlases").
 
-    The "ses" family needs three rules, not one: "biases" is "bias",
-    "synapses" is "synapse" and "processes" is "process".
+    The "es" family needs a rule for every ending, because one rule
+    cannot carry it: "biases" is "bias", "synapses" is "synapse",
+    "processes" is "process", "approaches" is "approach" and
+    "reflexes" is "reflex".  The plural of a word that ends in s, x, z,
+    ch or sh takes "es"; the plural of a word that ends in e takes "s".
+
+    The irregular plurals are in the table above, and the table is read
+    first: a word in it is not touched by the rules.
     """
+    irregular = IRREGULAR_PLURALS.get(word)
+    if irregular:
+        return irregular
     if len(word) > 4 and word.endswith("ies"):
         return word[:-3] + "y"
-    if len(word) > 4 and word.endswith("ses"):
+    if len(word) > 4 and word.endswith("sses"):
         return word[:-2]
+    if len(word) > 4 and word.endswith("ches"):
+        return word[:-2]
+    if len(word) > 4 and word.endswith("shes"):
+        return word[:-2]
+    if len(word) > 4 and word.endswith("xes"):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("ses"):
+        return word[:-1]
     if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        if word.endswith("is") or word.endswith("us") or word.endswith("as"):
+            return word
         return word[:-1]
     return word
 
