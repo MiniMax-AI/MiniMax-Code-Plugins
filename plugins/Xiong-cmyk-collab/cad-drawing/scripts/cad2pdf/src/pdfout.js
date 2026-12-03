@@ -256,7 +256,8 @@ function drawTitleBlock(sh, meta, viewInfo) {
   sh.line(x + 62, y + 9, x + 62, y + bh, 0.3);
   sh.line(x + 108, y + 9, x + 108, y + bh, 0.3);
   sh.text(meta.name, x + 2, y + 7.5, { size: 4.2 });
-  sh.text(`来源：${meta.source}`, x + 64, y + 7.5, { size: 2.6 });
+  const src = String(meta.source || '').length > 26 ? String(meta.source).slice(0, 24) + '…' : (meta.source || '');
+  sh.text(`来源：${src}`, x + 64, y + 7.5, { size: 2.6 });
   sh.text(`视图：${viewInfo.name}`, x + 2, y + 15.5, { size: 3.2 });
   sh.text(`比例：${viewInfo.scale}`, x + 64, y + 15.5, { size: 3.2 });
   sh.text('投影：第一角（GB）', x + 110, y + 15.5, { size: 2.6 });
@@ -475,8 +476,13 @@ async function renderPDF(opts) {
       drawTitleBlock(sh, meta, { name: v.name + tileNote, scale: '1:1', page: `${pageNo}/${totalPages}` });
 
       const scale = 1;
-      const ox = areaX0 + dimLeft - (tile.x0 - v.bbox.minH) * scale;
-      const oy = areaY0 - (v.bbox.maxV - tile.y1) * scale;
+      // 单块时在可用区域内居中；多块时保持左上对齐，保证各块之间能拼接
+      const areaW = (areaX1 - areaX0) - dimLeft;
+      const areaH = (areaY1 - areaY0) - dimBottom;
+      const extraX = tiles.length > 1 ? 0 : Math.max(0, (areaW - (tile.x1 - tile.x0) * scale) / 2);
+      const extraY = tiles.length > 1 ? 0 : Math.max(0, (areaH - (tile.y1 - tile.y0) * scale) / 2);
+      const ox = areaX0 + dimLeft + extraX - (tile.x0 - v.bbox.minH) * scale;
+      const oy = areaY0 + extraY - (v.bbox.maxV - tile.y1) * scale;
       const place = { ox, oy, scale };
       const clip = { x0: tile.x0, x1: tile.x1, y0: tile.y0, y1: tile.y1 };
 

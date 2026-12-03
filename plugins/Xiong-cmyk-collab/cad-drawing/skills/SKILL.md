@@ -5,11 +5,11 @@ description: "把 3D 工程文件（STL / STEP）转成 1:1 可打印 A4 工程�
 
 # 3D 打印图助手
 
-把 3D 工程文件（.stl / .step / .stp / .iges）转成 **A4 纸 1:1 可打印**的工程图 PDF，并给出**每个孔位的可见性判定**。
+把 3D 工程文件（.stl / .3mf / .step / .stp / .iges）转成 **A4 纸 1:1 可打印**的工程图 PDF，并给出**每个孔位的可见性判定**。
 
 ## 何时用
 
-用户发来 STL / STEP 文件，想要：
+用户发来 STL / STEP / 3MF 文件，想要：
 - 打印出来量尺寸、做样板、核对实物
 - 知道螺丝孔在哪儿、孔距多少
 - 知道哪些孔在常规三视图里**看不到**（底面 / 背面 / 腔体内），需要单独核对
@@ -85,6 +85,7 @@ python scripts/cad2pdf/tools/pdf2png.py <pdf路径> <预览目录> 1.6
 | 现象 | 处理 |
 | --- | --- |
 | `STEP 文件未解析出三角面` | 该 STEP 是纯曲面/线框模型，无实体，需改用 STL |
+| `3MF 包内未找到 .model 文件` | 该 3MF 不是标准切片工程包，用切片软件重新导出 |
 | `cad2pdf engine not found` | 设置环境变量 `CAD2PDF_TOOL_DIR` 指向工具目录 |
 | 孔位 0 个 | 检查 STL 是否只有外形无孔；不编造孔位 |
 | 中文变方块 | 改 `scripts/cad2pdf/src/pdfout.js` 的 `FONT_CANDIDATES` 指向系统已装中文字体 |

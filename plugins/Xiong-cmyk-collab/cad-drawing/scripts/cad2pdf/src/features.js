@@ -230,20 +230,24 @@ function mergeCylinders(list) {
   return merged;
 }
 
-// 沉孔识别：同轴不同径且轴向重叠
+// 沉孔识别：同轴不同径且轴向重叠或首尾相接（台阶孔：沉孔段 + 内孔段）
+// 同轴判定比的是径向距离（垂直于孔轴），不能比三维中心距——同轴孔的中心沿轴线是错开的
 function markCounterbores(list) {
   for (const a of list) {
     for (const b of list) {
       if (a === b) continue;
       if (Math.abs(M.dot(a.axis, b.axis)) < 0.995) continue;
-      if (M.len(M.sub(a.center, b.center)) > 0.2) continue;
+      const delta = M.sub(a.center, b.center);
+      const axis = a.axis;
+      const radial = M.sub(delta, M.mul(axis, M.dot(delta, axis)));
+      if (M.len(radial) > 0.2) continue;
       const big = a.radius > b.radius ? a : b;
       const small = big === a ? b : a;
       const overlap = Math.min(big.t1, small.t1) - Math.max(big.t0, small.t0);
-      if (overlap > 0.05) {
+      if (overlap > -0.06) {
         big.counterbore = true;
-        big.counterboreOf = small.id;
-        small.isCounterborePart = true;
+        big.counterboreOf = small;     // 沉孔段 → 指向内孔段
+        small.counterboreOf = big;     // 内孔段 → 指向上方沉孔段
       }
     }
   }
@@ -288,8 +292,11 @@ function detectFeatures(mesh) {
   const viewRank = { top: 0, front: 1, left: 2 };
   for (const f of holes) {
     f.judge = judgeVisibility(f, tris, diag);
-    if (f.counterbore) f.type = '沉孔/台阶孔';
-    else if (f.isCounterborePart) f.type = '台阶孔内段';
+    if (f.counterbore) {
+      f.type = '沉孔/台阶孔';
+    } else if (f.counterboreOf) {
+      f.type = `${f.type}·带Φ${f.counterboreOf.diameter.toFixed(2)}沉孔`;
+    }
   }
   holes.sort((a, b) => {
     const ra = viewRank[a.judge.view] ?? 9;

@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseSTL } = require('./stl');
+const { parse3MF } = require('./mf3mf');
 const { loadSTEP } = require('./step');
 const { buildMesh } = require('./mesh');
 const { canonicalize } = require('./orient');
@@ -15,8 +16,9 @@ const { renderPDF } = require('./pdfout');
 async function loadModel(input) {
   const ext = path.extname(input).toLowerCase();
   if (ext === '.stl') return parseSTL(fs.readFileSync(input));
+  if (ext === '.3mf') return parse3MF(fs.readFileSync(input));
   if (ext === '.step' || ext === '.stp' || ext === '.iges' || ext === '.igs') return await loadSTEP(input);
-  throw new Error('仅支持 .stl / .step / .stp / .iges / .igs，当前：' + ext);
+  throw new Error('仅支持 .stl / .3mf / .step / .stp / .iges / .igs，当前：' + ext);
 }
 
 // 解析 + 识别 + 判定（不落盘）

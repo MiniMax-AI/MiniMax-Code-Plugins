@@ -1,7 +1,7 @@
 {
   "name": "cad-drawing",
-  "version": "1.0.0",
-  "description": "Convert 3D engineering files (STL/STEP) into 1:1 printable A4 drawings with three orthographic views, hole positions, hole pitches, and a per-hole visibility judgement.",
+  "version": "1.1.0",
+  "description": "Convert 3D engineering files (STL/STEP/3MF) into 1:1 printable A4 drawings with three orthographic views, hole positions, hole pitches, and a per-hole visibility judgement.",
   "author": {
     "name": "Xiong-cmyk-collab",
     "url": "https://github.com/Xiong-cmyk-collab"

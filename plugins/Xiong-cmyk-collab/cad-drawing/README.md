@@ -4,8 +4,9 @@ Turn a 3D engineering file into a **1:1 printable A4 drawing**: top / front / le
 views, overall dimensions, hole positions and pitches, and a per-hole verdict on whether it is
 visible in those three views.
 
-The plugin ships two MCP tools and one Skill. Everything runs locally; the geometry never leaves
-the machine.
+Supported inputs: **STL**, **STEP** (.step/.stp), **IGES** and **3MF** (.3mf) — including
+Bambu Studio, PrusaSlicer and Cura project packages. The plugin ships two MCP tools and one Skill.
+Everything runs locally; the geometry never leaves the machine.
 
 ## The problem it solves
 
@@ -50,7 +51,7 @@ Writes the three output files.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `file_path` | string | yes | Path to a `.stl` / `.step` / `.stp` / `.iges` / `.igs` file |
+| `file_path` | string | yes | Path to a `.stl` / `.3mf` / `.step` / `.stp` / `.iges` / `.igs` file |
 | `output_dir` | string | no | Output directory; defaults to the input file's directory |
 | `name` | string | no | Part name used for file names; defaults to the input file name |
 | `orient` | `auto` \| `none` | no | `auto` (default) puts the thinnest axis on Z and the longest on X, and moves the bounding-box minimum corner to the origin, so drawing coordinates can be measured with calipers |
