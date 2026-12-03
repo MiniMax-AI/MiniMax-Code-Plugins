@@ -61,6 +61,23 @@ class Sheet {
     d.ellipse(this.X(cx), this.Y(cy), this.X(Math.max(rx, 0.01)), this.Y(Math.max(ry, 0.01)), rot).stroke().undash();
     d.restore();
   }
+  // 文本宽度（mm）
+  width(str, size = 3, font) {
+    const d = this.doc;
+    d.save();
+    if (font) d.font(font);
+    d.fontSize(size * MM);
+    const w = d.widthOfString(String(str));
+    d.restore();
+    return w / MM;
+  }
+  // 按列宽裁剪文字，超出时省略号收尾
+  fit(str, maxMm, size = 2.5, font) {
+    let s = String(str);
+    if (this.width(s, size, font) <= maxMm) return s;
+    while (s.length > 1 && this.width(s + '…', size, font) > maxMm) s = s.slice(0, -1);
+    return s + '…';
+  }
   text(str, x, y, opt = {}) {
     const d = this.doc;
     d.save();
@@ -269,14 +286,14 @@ function drawTitleBlock(sh, meta, viewInfo) {
 // ---------- 孔位明细表 ----------
 const TABLE_COLS = [
   { key: 'label', title: '编号', w: 12 },
-  { key: 'type', title: '类型', w: 19 },
+  { key: 'type', title: '类型', w: 26 },      // 需容下「通孔·带Φ5.00沉孔」
   { key: 'dia', title: '直径Φ', w: 15 },
   { key: 'depth', title: '深度', w: 14 },
   { key: 'x', title: 'X坐标', w: 19 },
   { key: 'y', title: 'Y坐标', w: 19 },
   { key: 'z', title: 'Z坐标', w: 19 },
   { key: 'view', title: '归属视图', w: 21 },
-  { key: 'judge', title: '可见性判定', w: 48 },
+  { key: 'judge', title: '可见性判定', w: 38 },
 ];
 
 function drawHoleTable(sh, holes) {
@@ -307,8 +324,9 @@ function drawHoleTable(sh, holes) {
     ];
     cx = x0;
     cells.forEach((v, i) => {
-      sh.text(String(v), cx + 1.5, cy + 4.2, { size: 2.5 });
-      cx += TABLE_COLS[i].w;
+      const col = TABLE_COLS[i];
+      sh.text(sh.fit(v, col.w - 2.5, 2.5), cx + 1.5, cy + 4.2, { size: 2.5 });
+      cx += col.w;
     });
     sh.line(x0, cy, x0 + totalW, cy, 0.2);
     cy += rowH;
