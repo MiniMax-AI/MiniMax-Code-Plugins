@@ -13,6 +13,13 @@ It also covers four things the desktop does not provide on its own:
 - rework triggers, so a task that keeps failing gets escalated instead of retried;
 - a failure fallback, so an unavailable pinned model is not retried blindly.
 
+Before any main-session switch of model, thinking effort, or context window, the Skill runs a cache and
+context gate. The usable window after the switch is `min(current window, target window)` and must be
+stated. The agent cannot read the used context length or the cache state, so it asks the user or uses
+the session's `compressed` flag; when a switch would force a compaction it only advises and lets the
+user choose. The gate applies to the main session only — delegating to a subagent is not affected. The
+switch is stored per session in the plugin's state file as `cacheGuard` (`on` / `off`).
+
 The bundled MiniMax manifest additionally declares four subagents and three hooks; see the
 compatibility note below.
 
@@ -57,12 +64,13 @@ Windows, macOS and Linux. The hook scripts are plain Node.js ESM with no native 
 - No network access and no telemetry.
 - No credentials are read or stored.
 - When the hooks run, they read and write only the plugin's own data directory: a small state file
-  (switch mode and decision ledger) and a per-session prompt counter.
+  (switch mode, cache-gate switch and decision ledger) and a per-session prompt counter.
 
 ## What this Plugin does NOT do
 
 - It does not set the main session's thinking effort, context window, or thinking toggle. There is no
   automation interface for those, so it prints a one-line manual instruction instead.
+- It does not claim a cache hit or a quota saving: it cannot read the cache state.
 - It does not replace the desktop advisor. Use the advisor when a check needs the full conversation.
 - It does not override the desktop Auto rule for built-in subagents; it only advises.
 

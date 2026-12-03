@@ -8,6 +8,10 @@
     "fast": "minimax/MiniMax-M3.1-Flash"
   },
   "effortOptions": ["default", "low", "medium", "high", "xhigh", "max"],
+  "contextWindows": {
+    "deep": { "small": "400K", "large": "1M" },
+    "fast": { "small": "512K", "large": "1M" }
+  },
   "pinnedAgents": {
     "pairing-auto:flash-scout": { "model": "fast", "effort": "low" },
     "pairing-auto:flash-worker": { "model": "fast", "effort": "medium" },

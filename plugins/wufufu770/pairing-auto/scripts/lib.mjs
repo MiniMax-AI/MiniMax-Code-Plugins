@@ -100,6 +100,35 @@ export function isEffortAllowed(policy, effort) {
   return options ? options.indexOf(effort) !== -1 : true;
 }
 
+// 缓存闸门：把模型引用解析成策略里的上下文窗口（small = 默认档，large = 可切的大档）。
+// 只认 policy.models 里已登记的模型；认不出就返回 null，调用方不写窗口行。
+export function resolveWindows(policy, ref) {
+  if (!isPlainObject(policy) || typeof ref !== 'string') return null;
+  const needle = ref.trim().toLowerCase();
+  if (needle === '') return null;
+  const models = isPlainObject(policy.models) ? policy.models : {};
+  const windows = isPlainObject(policy.contextWindows) ? policy.contextWindows : {};
+  for (const key of Object.keys(models)) {
+    const value = models[key];
+    if (typeof value !== 'string') continue;
+    const candidate = value.trim().toLowerCase();
+    if (candidate !== needle && candidate.split('/').pop() !== needle) continue;
+    const entry = windows[key];
+    if (!isPlainObject(entry)) return null;
+    const small = typeof entry.small === 'string' ? entry.small.trim() : '';
+    const large = typeof entry.large === 'string' ? entry.large.trim() : '';
+    return small === '' ? null : { small: small, large: large };
+  }
+  return null;
+}
+
+// 缓存闸门开关：只认 on / off；其它值（含没写）一律当作未选择。
+export function readCacheGuard(session) {
+  if (!isPlainObject(session) || typeof session.cacheGuard !== 'string') return '';
+  const value = session.cacheGuard.trim().toLowerCase();
+  return value === 'on' || value === 'off' ? value : '';
+}
+
 // 阶段判断：统计每个阶段命中的关键词数，返回命中数最多的阶段。
 // 被更长关键词完全覆盖的命中不计，避免「审查」里的「查」把阶段带偏。
 // 命中数相同时取阶段表里靠前的阶段（先摸底/定方案，再实现/审查）。
