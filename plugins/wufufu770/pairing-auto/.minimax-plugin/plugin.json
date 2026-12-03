@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "name": "pairing-auto",
+  "displayName": "搭配自动化",
+  "version": "2.0.1",
+  "description": "按任务阶段自动搭配模型与思考程度：自己判断流程走到哪一段，在阶段边界提示或切换主会话模型；不覆盖桌面端内置子 Agent 的 Auto 省额度规则，不替代桌面顾问，只补足桌面没有的阶段判断、交接说明与决策台账。",
+  "author": "wufufu",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "用搭配自动化判断现在该用哪个模型和思考程度",
+    "这个任务进入实现阶段了，主会话该切到什么模型",
+    "把目前的结论整理成交接说明，我要开新会话",
+    "同一个问题修了两轮还没过，该找谁把关"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": ["skills/model-pairing-router/SKILL.md"],
+  "agents": [
+    "agents/flash-scout.md",
+    "agents/flash-worker.md",
+    "agents/m4-reviewer.md",
+    "agents/m4-second-opinion.md"
+  ],
+  "hooks": ["hooks/hooks.json"]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pairing-auto",
+  "version": "2.0.1",
+  "description": "按任务阶段自动搭配模型与思考程度：自己判断流程走到哪一段，在阶段边界提示或切换主会话模型；不覆盖桌面端内置子 Agent 的 Auto 省额度规则，不替代桌面顾问，只补足桌面没有的阶段判断、交接说明与决策台账。",
+  "author": {
+    "name": "wufufu770",
+    "url": "https://github.com/wufufu770"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "model-pairing",
+    "skill"
+  ]
+}
