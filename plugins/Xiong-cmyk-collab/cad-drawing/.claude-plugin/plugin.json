@@ -1,0 +1,35 @@
+{
+  "name": "cad-drawing",
+  "version": "1.0.0",
+  "description": "Convert 3D engineering files (STL/STEP) into 1:1 printable A4 drawings with three orthographic views, hole positions, hole pitches, and a per-hole visibility judgement.",
+  "author": {
+    "name": "Xiong-cmyk-collab",
+    "url": "https://github.com/Xiong-cmyk-collab"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/Xiong-cmyk-collab/MiniMax-Code-Plugins/tree/main/plugins/Xiong-cmyk-collab/cad-drawing",
+  "repository": "https://github.com/Xiong-cmyk-collab/MiniMax-Code-Plugins.git",
+  "keywords": [
+    "mcode",
+    "cad",
+    "stl",
+    "step",
+    "technical-drawing",
+    "hole-detection",
+    "mcp"
+  ],
+  "icon": "icon.png",
+  "skills": [
+    "./skills/cad-drawing/SKILL.md"
+  ],
+  "mcpServers": {
+    "cad-drawing": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./mcp/server.js"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

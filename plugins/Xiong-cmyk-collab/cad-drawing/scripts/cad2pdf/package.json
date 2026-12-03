@@ -1,0 +1,15 @@
+{
+  "name": "cad2pdf-core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Geometry engine behind the cad-drawing Plugin: parses STL/STEP, detects holes, and writes 1:1 printable A4 drawings.",
+  "main": "src/lib.js",
+  "scripts": {
+    "convert": "node src/cli.js",
+    "test": "node --test test"
+  },
+  "dependencies": {
+    "pdfkit": "^0.15.0",
+    "occt-import-js": "^0.0.23"
+  }
+}
