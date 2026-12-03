@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "minimax-aerospace-design",
+  "version": "1.0.0",
+  "description": "非武器用途的航空航天科研与工程设计插件：内置 minimax_aerospace_design_prompt 提示词生成工具（MCP）、编辑器上方的设计提示词面板，并配套总体设计、三维建模、几何分析、结果可视化流程技能与独立几何审查子代理。",
+  "author": {
+    "name": "eritan561006-png",
+    "url": "https://github.com/eritan561006-png"
+  },
+  "homepage": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/eritan561006-png/minimax-aerospace-design",
+  "repository": "https://github.com/eritan561006-png/MiniMax-Code-Plugins.git",
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "mcp",
+    "aerospace",
+    "cad",
+    "cfd",
+    "aerodynamics",
+    "engineering"
+  ]
+}
