@@ -1,0 +1,8 @@
+{
+  "protocol": "mavis.widget.v1",
+  "mode": "forked",
+  "forkedFrom": "minimax/genui-widget@mavis.widget.v1",
+  "sourceDigest": "sha256:9fbae3fff641ff6e5e4e74e01a3f8843b799c87817d2852d3d45b30b273b101f",
+  "derivedFrom": "minimax-aerospace-design/aerospace-3d-modeling@1.0.0",
+  "ownership": "user-owned"
+}
