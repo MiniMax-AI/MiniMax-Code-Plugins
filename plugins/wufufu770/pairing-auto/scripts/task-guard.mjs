@@ -55,10 +55,18 @@ if (pinnedEntry) {
     }
     const bad = problems(policy, currentModel, currentEffort);
     if (bad.length > 0) {
-      output(null, note + '本次委派按你指定的值执行，但有问题：' + bad.join('；') + '。');
+      output(null, note + '本次委派指定的值有问题：' + bad.join('；') + '。未改写，请修正后重新委派。');
       process.exit(0);
     }
-    output(null, note + '本次委派按你指定的 ' + (currentModel !== '' ? currentModel : '默认模型') + ' · ' + (currentEffort !== '' ? currentEffort : '默认档') + ' 执行，未改写。');
+    let detail;
+    if (currentModel !== '' && currentEffort !== '') {
+      detail = '本次委派按你指定的 ' + currentModel + ' · ' + currentEffort + ' 执行，未改写。';
+    } else if (currentModel !== '') {
+      detail = '本次委派指定了 model=' + currentModel + '，未指定思考程度，沿用其默认固定配置里的 ' + effort + '；未改写。';
+    } else {
+      detail = '本次委派指定了 effort=' + currentEffort + '，未指定模型，沿用其默认固定配置里的 ' + modelKey + '；未改写。';
+    }
+    output(null, note + detail);
     process.exit(0);
   }
   if (currentModel === '' && currentEffort === '') {

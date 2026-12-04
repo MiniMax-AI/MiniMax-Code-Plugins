@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "pairing-auto",
   "displayName": "搭配自动化",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "按任务阶段自动搭配模型与思考程度：自己判断流程走到哪一段，在阶段边界提示或切换主会话模型；不覆盖桌面端内置子 Agent 的 Auto 省额度规则，不替代桌面顾问，只补足桌面没有的阶段判断、交接说明与决策台账；切换前按缓存与上下文闸门提示代价（窗口取两者较小，只管主会话）；本插件子 Agent 的模型与思考程度可按需指定，也可按需新建专用子 Agent。",
   "author": "wufufu",
   "icon": "icon.png",
