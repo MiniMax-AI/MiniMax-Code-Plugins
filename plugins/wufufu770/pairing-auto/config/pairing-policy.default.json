@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
-  "pinnedEnforcement": "enforce",
+  "pinnedEnforcement": "advise",
+  "agentPrefix": "pairing-auto:",
   "builtinAdvisory": true,
   "fullReminderEvery": 6,
   "models": {

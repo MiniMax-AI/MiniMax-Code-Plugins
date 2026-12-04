@@ -122,6 +122,16 @@ export function resolveWindows(policy, ref) {
   return null;
 }
 
+// 本插件自己的子 Agent：名字以 agentPrefix 开头（默认 pairing-auto:）。
+// 这类子 Agent 允许在委派里按需指定 model / effort，不套用桌面 Auto 的建议。
+export function isPluginAgent(policy, agentName) {
+  if (typeof agentName !== 'string' || agentName === '') return false;
+  const prefix = isPlainObject(policy) && typeof policy.agentPrefix === 'string' && policy.agentPrefix.trim() !== ''
+    ? policy.agentPrefix.trim().toLowerCase()
+    : 'pairing-auto:';
+  return agentName.trim().toLowerCase().indexOf(prefix) === 0;
+}
+
 // 缓存闸门开关：只认 on / off；其它值（含没写）一律当作未选择。
 export function readCacheGuard(session) {
   if (!isPlainObject(session) || typeof session.cacheGuard !== 'string') return '';

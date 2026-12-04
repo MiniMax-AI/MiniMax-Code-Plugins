@@ -20,6 +20,13 @@ the session's `compressed` flag; when a switch would force a compaction it only 
 user choose. The gate applies to the main session only — delegating to a subagent is not affected. The
 switch is stored per session in the plugin's state file as `cacheGuard` (`on` / `off`).
 
+The four bundled subagents carry a default model and thinking effort in their definitions, and a
+delegation may override `model` and `effort` per task; the hook then only states the default and does
+not rewrite the delegation. When no existing role fits, the agent can add a specialized subagent to the
+package (a new `agents/<name>.md`, listed in the manifest) with the model and effort the task needs.
+Built-in subagents and other custom agents are never given an explicit model, so the desktop Auto rule
+keeps working.
+
 The bundled MiniMax manifest additionally declares four subagents and three hooks; see the
 compatibility note below.
 
