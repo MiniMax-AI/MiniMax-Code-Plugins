@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本机 FRP 管理</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1>本机 FRP 管理</h1>
+      <p id="subtitle" class="muted">frpc 配置与服务</p>
+    </div>
+    <div class="topbar-actions">
+      <label class="field small" for="instance-select">
+        <span>实例</span>
+        <select id="instance-select"></select>
+      </label>
+      <span id="service-pill" class="pill" data-state="unknown" role="status">读取中…</span>
+      <button type="button" id="refresh-btn" class="btn">刷新</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" role="alert" hidden></p>
+
+    <nav class="tabs" role="tablist" aria-label="视图">
+      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">概览</button>
+      <button type="button" role="tab" id="tab-config" aria-controls="panel-config" aria-selected="false" data-tab="config" tabindex="-1">配置</button>
+      <button type="button" role="tab" id="tab-service" aria-controls="panel-service" aria-selected="false" data-tab="service" tabindex="-1">服务</button>
+      <button type="button" role="tab" id="tab-logs" aria-controls="panel-logs" aria-selected="false" data-tab="logs" tabindex="-1">日志</button>
+      <button type="button" role="tab" id="tab-instances" aria-controls="panel-instances" aria-selected="false" data-tab="instances" tabindex="-1">实例</button>
+    </nav>
+
+    <section id="panel-overview" class="panel" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="card warn">
+        <h2>这条隧道是远程访问入口</h2>
+        <p>停止服务，或改错服务端地址、Token、隧道密钥，都会断开公网访问。保存前会先校验并自动备份。</p>
+      </div>
+
+      <div class="card">
+        <h2>服务状态</h2>
+        <dl id="status-grid" class="grid"></dl>
+      </div>
+
+      <div class="card">
+        <h2>隧道</h2>
+        <div id="proxy-table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>连通性自检</h2>
+        <p class="muted">检查本地端口是否在监听、frps 是否连得上、公网入口是否正常。</p>
+        <div class="row">
+          <label class="field grow">
+            <span>公网入口</span>
+            <input type="url" id="public-url" placeholder="https://example.com/login" spellcheck="false">
+          </label>
+          <button type="button" id="save-url-btn" class="btn ghost">记住地址</button>
+          <button type="button" id="check-btn" class="btn primary">开始检测</button>
+        </div>
+        <div id="check-result" class="result" role="status"></div>
+      </div>
+    </section>
+
+    <section id="panel-config" class="panel" role="tabpanel" aria-labelledby="tab-config" hidden>
+      <div id="config-blocked" class="card warn" hidden></div>
+
+      <form id="config-form" class="stack" novalidate>
+        <fieldset class="card" id="fs-server">
+          <legend>服务端</legend>
+          <div class="row">
+            <label class="field grow">
+              <span>服务端地址</span>
+              <input type="text" id="f-serverAddr" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field small">
+              <span>端口</span>
+              <input type="number" id="f-serverPort" min="1" max="65535" inputmode="numeric">
+            </label>
+          </div>
+          <div class="row">
+            <div class="field small">
+              <label for="f-authMethod">鉴权方式</label>
+              <select id="f-authMethod">
+                <option value="token">token</option>
+                <option value="oidc">oidc</option>
+              </select>
+            </div>
+            <div class="field grow">
+              <label for="f-authToken">鉴权 Token</label>
+              <span class="secret">
+                <input type="password" id="f-authToken" autocomplete="off" spellcheck="false">
+                <button type="button" class="btn ghost" id="reveal-authToken">显示</button>
+              </span>
+            </div>
+            <div class="field small">
+              <label for="f-logLevel">日志级别</label>
+              <select id="f-logLevel"></select>
+            </div>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="f-tlsEnable">
+            <span>开启 TLS</span>
+          </label>
+          <p class="muted" id="f-tlsEnable-hint"></p>
+        </fieldset>
+
+        <fieldset class="card" id="fs-proxies">
+          <legend>隧道</legend>
+          <div id="proxy-editor" class="stack"></div>
+          <div class="row">
+            <button type="button" id="add-proxy-btn" class="btn ghost">添加隧道</button>
+          </div>
+        </fieldset>
+
+        <div class="card">
+          <div class="row">
+            <button type="button" id="validate-btn" class="btn">校验配置</button>
+            <button type="button" id="save-btn" class="btn primary">备份并保存</button>
+            <button type="button" id="save-restart-btn" class="btn danger">保存并重启服务</button>
+            <span id="dirty-flag" class="muted"></span>
+          </div>
+          <div id="config-result" class="result" role="status"></div>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2>配置原文</h2>
+        <div class="row">
+          <button type="button" id="raw-toggle-btn" class="btn ghost">显示明文</button>
+          <span class="muted" id="raw-note">默认脱敏显示，密钥以占位符代替。</span>
+        </div>
+        <pre id="raw-view" class="code" tabindex="0"></pre>
+      </div>
+
+      <div class="card">
+        <h2>备份</h2>
+        <p class="muted">每次保存或恢复前都会自动备份。备份存在本应用的数据目录里，内容包含密钥。</p>
+        <div id="backup-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-service" class="panel" role="tabpanel" aria-labelledby="tab-service" hidden>
+      <div class="card">
+        <h2>服务控制</h2>
+        <p class="muted" id="service-summary"></p>
+        <div class="row">
+          <button type="button" id="start-btn" class="btn primary">启动</button>
+          <button type="button" id="restart-btn" class="btn">重启</button>
+          <button type="button" id="stop-btn" class="btn danger">停止</button>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="autostart-toggle">
+          <span>登录 macOS 时自动启动</span>
+        </label>
+        <p class="muted" id="autostart-note"></p>
+      </div>
+
+      <div class="card">
+        <h2>最近一次操作</h2>
+        <div id="action-result" class="result" role="status"></div>
+        <pre id="action-output" class="code" hidden></pre>
+      </div>
+
+      <div class="card">
+        <h2>位置</h2>
+        <dl id="paths-grid" class="grid"></dl>
+      </div>
+    </section>
+
+    <section id="panel-logs" class="panel" role="tabpanel" aria-labelledby="tab-logs" hidden>
+      <div class="card">
+        <div class="row">
+          <h2 class="grow">frpc 日志</h2>
+          <label class="field small">
+            <span>行数</span>
+            <select id="log-lines">
+              <option value="100">100</option>
+              <option value="200" selected>200</option>
+              <option value="500">500</option>
+              <option value="1000">1000</option>
+            </select>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="log-auto">
+            <span>每 5 秒刷新</span>
+          </label>
+          <button type="button" id="log-refresh-btn" class="btn">刷新</button>
+        </div>
+        <p class="muted" id="log-meta"></p>
+        <pre id="log-view" class="code log" tabindex="0"></pre>
+      </div>
+    </section>
+    <section id="panel-instances" class="panel" role="tabpanel" aria-labelledby="tab-instances" hidden>
+      <div class="card">
+        <h2>当前实例</h2>
+        <p class="muted">一个实例就是一个 frp 服务端在本机的对应物：自己的 LaunchAgent、frpc.toml、日志和备份目录。</p>
+        <dl id="instance-grid" class="grid"></dl>
+      </div>
+
+      <div class="card">
+        <h2>已登记的实例</h2>
+        <div id="instance-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>本机发现的 frpc 服务</h2>
+        <p class="muted">扫描 ~/Library/LaunchAgents 里跑 frpc 的作业。添加后就能分别管理它们的配置与服务。</p>
+        <div id="instance-discovered"></div>
+      </div>
+
+      <div class="card">
+        <h2>手动添加实例</h2>
+        <p class="muted">没有 LaunchAgent、或者不想让它登录自启时，直接登记一份配置路径。配置文件必须已经存在：表单只改现有配置，不会替你新建。</p>
+        <div class="row">
+          <label class="field grow" for="new-instance-label">
+            <span>服务标签</span>
+            <input type="text" id="new-instance-label" spellcheck="false" autocomplete="off" placeholder="例如 local.multica.frpc2">
+          </label>
+          <label class="field grow" for="new-instance-config">
+            <span>配置文件路径</span>
+            <input type="text" id="new-instance-config" spellcheck="false" autocomplete="off" placeholder="…/frpc.toml">
+          </label>
+        </div>
+        <div class="row">
+          <label class="field grow" for="new-instance-binary">
+            <span>frpc 可执行文件（可不填）</span>
+            <input type="text" id="new-instance-binary" spellcheck="false" autocomplete="off" placeholder="留空则沿用已有实例的 frpc">
+          </label>
+          <label class="field grow" for="new-instance-log">
+            <span>日志文件（可不填）</span>
+            <input type="text" id="new-instance-log" spellcheck="false" autocomplete="off" placeholder="留空则取配置同目录的 frpc.log">
+          </label>
+        </div>
+        <div class="row">
+          <button type="button" id="add-instance-btn" class="btn primary">添加实例</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" class="dialog">
+    <div class="stack">
+      <h2 id="confirm-title">请确认</h2>
+      <p id="confirm-text"></p>
+      <label class="check" id="confirm-ack-wrap" hidden>
+        <input type="checkbox" id="confirm-ack">
+        <span id="confirm-ack-text"></span>
+      </label>
+      <div class="row end">
+        <button type="button" id="confirm-cancel" class="btn ghost">取消</button>
+        <button type="button" id="confirm-ok" class="btn danger">确认</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

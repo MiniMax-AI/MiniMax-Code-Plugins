@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "frp-manager",
+  "version": "1.3.0",
+  "description": "管理本机 frpc 配置与 frp 服务，支持多个 frp 服务端实例：查看状态、编辑隧道、校验并备份后保存、启停重启、查看日志与连通性；也可以把状态与改动风险渲染成聊天卡片。",
+  "author": {
+    "name": "zhugeyuanEr",
+    "url": "https://github.com/zhugeyuanEr"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "frp",
+    "frpc",
+    "tunnel",
+    "launchd",
+    "minimax-code",
+    "plugin"
+  ]
+}
