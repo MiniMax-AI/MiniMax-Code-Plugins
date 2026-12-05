@@ -9,42 +9,43 @@
 //
 // 这是一条保险，不是主渠道。主渠道是 skill-forge 技能。
 
-import { readStdinAsync, field, emitContext, emitPass } from "../lib/io.mjs";
+import { readStdinAsync, field, emitContext, emitPass, emitFailOpen } from "../lib/io.mjs";
 import { resolveSkillTarget } from "../lib/project.mjs";
 
-const payload = await readStdinAsync();
-const eventName = field(payload, "hook_event_name", "hookEventName");
+// 整段包在 try/catch 里：库函数意外抛错时退化为放行（空输出 + exit 0），不再以非 0 退出码
+// 丢掉当次注入。兜底走 emitFailOpen —— 遥测里记成 fail_open 并带错误摘要。
+try {
+  const payload = await readStdinAsync();
+  const eventName = field(payload, "hook_event_name", "hookEventName");
 
-if (eventName !== "SessionStart") {
-  emitPass();
+  if (eventName !== "SessionStart") {
+    emitPass();
+  }
+
+  // 落点按当前工作区现算 —— 插件全局安装，规则注入时必须指向「本项目」而非全局库。
+  // isUserLevel（工作区就是 home）时没有项目级落点，退回用户级目录，语义上无歧义。
+  const target = resolveSkillTarget(field(payload, "cwd"));
+  const skillDir = target.isUserLevel
+    ? "用户级 skills 目录"
+    : target.skillsDir.replace(/\\/g, "/");
+
+  emitContext(
+    "SessionStart",
+    [
+      "[skill-forge] 上下文已被压缩，重新载入 skill 沉淀规则：",
+      "",
+      "1. 做完就沉淀 —— 本轮若走过 5+ 步的试错流程、绕过非显然的坑、或定下会重复用的口径，",
+      "   收尾前写入 `" + skillDir + "/<kebab-name>/SKILL.md`（本项目专属，不要写用户级全局库）。不要问「要不要存」。",
+      "   frontmatter 至少写 name / description；description 必须写清「什么时候用」，触发条件放最前面。",
+      "",
+      "2. 用过就复检 —— 本轮调用过任何 skill，收尾前回读一遍，发现过时命令/错工具名/缺步骤就同轮改掉。",
+      "",
+      "3. 读到错就修 —— 读任何 SKILL.md 时发现错字或失效路径，当场改，不要只报告。",
+      "",
+      "不值得沉淀的情况：一次性问答、纯查询、没有新方法论。不要为凑数写。",
+      "每条 skill 都占每轮技能清单的预算，装多了会让自动触发率骤降。",
+    ].join("\n")
+  );
+} catch (err) {
+  emitFailOpen(err); // fail-open：注入失败绝不阻塞会话；遥测里留一笔
 }
-
-// 落点按当前工作区现算 —— 插件全局安装，规则注入时必须指向「本项目」而非全局库。
-// isUserLevel（工作区就是 home）时没有项目级落点，退回用户级目录，语义上无歧义。
-const target = resolveSkillTarget(field(payload, "cwd"));
-const skillDir = target.isUserLevel
-  ? "the user-level skills directory"
-  : target.skillsDir.replace(/\\/g, "/");
-
-emitContext(
-  "SessionStart",
-  [
-    "[skill-forge] Context was compacted — reloading the skill-distillation rules:",
-    "",
-    "1. Distill when you are done — if this turn took 5+ exploratory steps, worked around a",
-    "   non-obvious pitfall, or settled on a convention that will be reused, write it before",
-    "   you finish: `" + skillDir + "/<kebab-name>/SKILL.md` (this project only — never the",
-    "   user-level global library). Do not ask whether to save it.",
-    "   The frontmatter needs at least name / description; the description must state WHEN to",
-    "   use it, with the trigger conditions first.",
-    "",
-    "2. Re-read what you used — if this turn called any skill, read it once more before you",
-    "   finish and fix outdated commands, wrong tool names, or missing steps in the same turn.",
-    "",
-    "3. Fix what you find wrong — while reading any SKILL.md, correct typos and dead paths on",
-    "   the spot instead of only reporting them.",
-    "",
-    "Not worth distilling: one-off questions, pure lookups, no new method. Do not write filler.",
-    "Every skill costs budget in the per-turn skill list; too many and automatic triggering drops.",
-  ].join("\n")
-);

@@ -4,7 +4,7 @@ Distill what a hard-won multi-step task just taught you into a **project-level**
 
 The gap this fills: an agent can solve a tricky problem once and then lose the method. Skills are the only place that method can survive. Skill Forge gives the agent the **timing** (when to distill) and the **audit** (when the library has rotted), on top of the authoring mechanics a generic skill-creator already teaches.
 
-Version **1.0.0** · MIT · two Skills plus two Hooks. Fully local: no network, no accounts, no telemetry beyond an opt-out local counter.
+Version **1.1.0** · MIT · two Skills plus two Hooks. Fully local: no network, no accounts, no telemetry beyond an opt-out local counter.
 
 ## Try it
 
@@ -42,6 +42,20 @@ plugins/benntqoo/skill-forge/
 2. **Re-read what you used** — if the session invoked a skill, read it again before finishing and fix stale commands, wrong tool names, or missing steps in the same turn.
 3. **Fix what you read** — if a `SKILL.md` has a typo or a dead path, fix it on the spot instead of only reporting it.
 
+### What changed in 1.1.0
+
+- **`skill-audit` now checks the MiniMax Skill contract**: `description` at most **1024
+  characters**, counted in characters and not in bytes (`wc -c` misreports Chinese text as three
+  bytes per character), and the forbidden frontmatter keys `license` / `model` / `allowed-tools`.
+- **The project root is resolved the way the Hooks resolve it** — the nearest marker wins
+  (`.git`, `.minimax` and `.agents` carry equal weight) — instead of `git rev-parse
+  --show-toplevel`, which can point at a different directory.
+- **The "over budget → names only" cliff is labelled as an upstream ZCode observation**, not as a
+  verified MiniMax behaviour.
+- **A Hook that hits an unexpected error fails open**: it prints nothing and exits 0 instead of
+  dropping the current turn's output, and the error summary is recorded as a `fail_open` line in
+  the local telemetry file.
+
 ### Hooks
 
 | Event | Script | What it does |
@@ -61,7 +75,7 @@ The Stop nudge is deliberately conservative and throttled to **one push per sess
 
 - **No network access.** The plugin never opens a socket.
 - **No credentials, no accounts, no paid services.**
-- **No telemetry is sent anywhere.** Each Hook appends one line to `${PLUGIN_DATA}/telemetry.jsonl` (512 KB / 2000 lines, auto-rotated) so a silent failure is still diagnosable on your own machine. Set `PLUGIN_TELEMETRY=off` to disable it.
+- **No telemetry is sent anywhere.** Each Hook appends one line to `${PLUGIN_DATA}/telemetry.jsonl` (512 KB / 2000 lines, auto-rotated) so a silent failure is still diagnosable on your own machine. A Hook that hits an unexpected error fails open and is recorded as a `fail_open` line with a short error summary. Set `PLUGIN_TELEMETRY=off` to disable it.
 - **Files it reads or writes:**
   - reads the current conversation's last assistant message and working directory;
   - writes only inside `<repo>/.minimax/skills/` (the skill you asked it to create) and `${PLUGIN_DATA}`;
