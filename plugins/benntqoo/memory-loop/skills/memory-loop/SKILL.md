@@ -38,8 +38,10 @@ Plus one extra line **only when the inbox is not empty**:
 ```
 
 **Take both absolute paths from that block** (plugin root → where the CLI lives, `memoryDir` → where
-the memory lives). Do not assume a location and do not assemble one: a repository may relocate the
-memory directory through `memory.dir` in `guardrails.json`, and the CLI resolves it the same way.
+the memory lives). The block's wording follows the Hook script's own language; the two absolute
+paths inside it are the part that matters. Do not assume a location and do not assemble one: a
+repository may relocate the memory directory through `memory.dir` in `guardrails.json`, and the CLI
+resolves it the same way.
 
 The only source of truth for the paths is the CLI — always call it:
 

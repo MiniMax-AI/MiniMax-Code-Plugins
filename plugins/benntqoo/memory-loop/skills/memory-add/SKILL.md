@@ -44,6 +44,8 @@ The plugin root comes from the **`[memory-loop]` block injected at session start
 The CLI's location depends on where the plugin was installed, so writing an absolute path into this
 document is neither portable nor safe — it leaks a local path into the repository.
 **Take the plugin root from the injected block**; do not assume it and do not assemble it.
+The block's wording follows the Hook script's own language — the path inside it is the part that
+matters.
 
 If the injected block carries no plugin root (an older session, a truncated injection) → check the
 current session context for the path of this Skill file (it looks like
