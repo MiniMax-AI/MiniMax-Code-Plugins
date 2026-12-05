@@ -57,8 +57,10 @@ The native tool names in MiniMax Code are **lowercase**: `bash`, `read`, `write`
 `"Bash"` also matches (both sides are lower-cased before comparison), but write the native name.
 
 The matched text: `bash` matches `command`; file-writing tools match `file_path` and the content
-fields; when neither is available it falls back to the whole `tool_input` JSON. Matching is capped
-at 20000 characters per call.
+fields; when none is available it falls back to the whole `tool_input` JSON. Each known field is
+matched **on its own**, and a hit in any one of them counts — anchors bind to that field, so a
+pattern like `\.env$` fires on the `file_path` of a write that also carries content. A pattern that
+spans two fields never matches. The **total** matched text is capped at 20000 characters per call.
 
 ## `entrypoints[]` — the session-start index
 

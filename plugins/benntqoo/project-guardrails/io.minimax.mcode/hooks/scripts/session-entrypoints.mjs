@@ -9,8 +9,10 @@
 // 于是「新会话只说一句继续」时，模型看不到待办账本。而 SessionStart 注入是**确定性**的。
 //
 // 只读、fail-open、有长度上限 —— 细则见 lib/entrypoints.mjs 顶部注释。
+// 顶层 catch 里的兜底走 emitFailOpen 而不是 emitPass：遥测里记成 fail_open 并带错误摘要，
+// 否则它与「真放行」分不出来。
 
-import { readStdinAsync, field, emitContext, emitPass } from "../lib/io.mjs";
+import { readStdinAsync, field, emitContext, emitPass, emitFailOpen } from "../lib/io.mjs";
 import { resolveProject } from "../lib/project.mjs";
 import { loadEntrypoints, buildEntrypointBlocks } from "../lib/entrypoints.mjs";
 
@@ -32,6 +34,6 @@ try {
   if (blocks.length === 0) emitPass(); // 无可注入内容 → 不输出空块
 
   emitContext("SessionStart", blocks.join("\n"));
-} catch {
-  emitPass(); // fail-open：注入失败绝不阻塞会话
+} catch (err) {
+  emitFailOpen(err); // fail-open：注入失败绝不阻塞会话；遥测里留一笔
 }

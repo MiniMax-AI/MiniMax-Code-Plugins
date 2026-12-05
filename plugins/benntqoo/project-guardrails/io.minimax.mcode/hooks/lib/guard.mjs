@@ -106,7 +106,7 @@ export function loadGuardrails(root) {
         reason:
           typeof r.reason === "string" && r.reason.trim()
             ? r.reason.trim()
-            : `Project rule matched: ${pattern}`,
+            : `命中项目规则 ${pattern}`,
       });
     }
   }
@@ -114,12 +114,21 @@ export function loadGuardrails(root) {
   return { version: parsed.version ?? 1, context, rules, path };
 }
 
-// 单次匹配的文本上限。超长内容既拖慢正则，也给 ReDoS 留了空间。
+// 单次匹配的文本**总量**上限。超长内容既拖慢正则，也给 ReDoS 留了空间。
 const MAX_MATCH_CHARS = 20000;
 
-/** 从 tool_input 里拼出「用来匹配规则的文本」。 */
-export function matchText(toolName, input) {
-  if (!input || typeof input !== "object") return "";
+/**
+ * 从 tool_input 里抽出「用来匹配规则的文本」，一个字段一项。
+ *
+ * 每个字段单独参与匹配，不拼接。拼成一整段时 `^` / `$` 只锚在整段的开头结尾，`\.env$` 这样的规则
+ * 就只在排在最后的那个字段上成立 —— 带 `content` 的写入永远命中不了，而且不报错。分开之后锚点
+ * 落在每个字段自己的开头结尾，与「路径以 .env 结尾」的直觉一致；代价是横跨两个字段的模式不再命中，
+ * 那本来就不是一种写法。
+ *
+ * 总量上限不因字段变多而放大：按 KEYS 的顺序取，取满为止。
+ */
+export function matchFields(input) {
+  if (!input || typeof input !== "object") return [];
   const KEYS = [
     "command",
     "file_path",
@@ -136,19 +145,24 @@ export function matchText(toolName, input) {
     "prompt",
     "description",
   ];
-  const parts = [];
+  const fields = [];
+  let budget = MAX_MATCH_CHARS;
   for (const k of KEYS) {
     const v = input[k];
-    if (typeof v === "string" && v) parts.push(v);
+    if (typeof v !== "string" || !v) continue;
+    const take = v.slice(0, budget);
+    budget -= take.length;
+    fields.push(take);
+    if (budget <= 0) break;
   }
-  if (parts.length === 0) {
+  if (fields.length === 0) {
     try {
-      parts.push(JSON.stringify(input));
+      fields.push(JSON.stringify(input).slice(0, MAX_MATCH_CHARS));
     } catch {
       // 循环引用等，忽略
     }
   }
-  return parts.join("\n").slice(0, MAX_MATCH_CHARS);
+  return fields;
 }
 
 /** 工具名匹配：大小写不敏感；`*` 匹配全部，也支持 `Bash|Write`。 */
@@ -165,16 +179,18 @@ function toolMatches(ruleTool, toolName) {
 
 /**
  * 评估规则，返回命中的**最严**一条：deny > ask。
- * 单条正则运行期出错不影响其它条。
+ * `fields` 是 matchFields 的结果：规则对每个字段各试一次，任一字段命中即命中。
+ * 单个字符串也算一项（只有一个字段的调用方不必包成数组）。单条正则运行期出错不影响其它条。
  */
-export function evaluate(guardrails, toolName, text) {
+export function evaluate(guardrails, toolName, fields) {
   if (!guardrails || !guardrails.rules || guardrails.rules.length === 0) return null;
+  const list = typeof fields === "string" ? [fields] : (fields ?? []);
   let askHit = null;
   for (const rule of guardrails.rules) {
     if (!toolMatches(rule.tool, toolName)) continue;
     let matched = false;
     try {
-      matched = rule.re.test(text);
+      matched = list.some((text) => rule.re.test(text));
     } catch {
       matched = false;
     }

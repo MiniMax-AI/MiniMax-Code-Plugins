@@ -4,7 +4,7 @@ Let a **repository** declare its own rules — conventions, tool restrictions, a
 
 The gap this fills: project-level Hooks have to be switched on per repository, and editing them switches them off again. So "this repository brings its own constraints" is expensive to maintain, `AGENTS.md` can only hold static prose, and a new conversation that only says "continue" never sees the repository's todo ledger. Project Guardrails reads the repository's declaration for you and injects it deterministically.
 
-Version **1.0.0** · MIT · one Skill plus three Hooks. Fully local: no network, no accounts, no data leaving the machine.
+Version **1.1.0** · MIT · one Skill plus three Hooks. Fully local: no network, no accounts, no data leaving the machine.
 
 ## Try it
 
@@ -70,6 +70,27 @@ the built-in `entrypoints` convention set still works.
 > After writing, check `git check-ignore -v .agents/guardrails.json` — **it must print nothing**, or
 > the declaration is lost on the next machine.
 
+### What changed in 1.1.0
+
+- **Rule matching is now per field** (behaviour change). Each known field of `tool_input` — the
+  `command` of `bash`, the `file_path` and the content fields of the writing tools — is matched
+  **on its own**, and a hit in any one of them counts as a hit. Previously all fields were joined
+  with newlines and matched as one blob, so `^` and `$` only anchored at the edges of that blob and
+  a pattern like `\.env$` never fired on a write that also carried content. Anchors now bind to
+  each field, and **a pattern that spans two fields no longer matches**.
+- **`SessionStart` also fires on `fork`**, so a forked conversation gets the conventions and the
+  ledger index as well.
+- **The ledger index got more tolerant at its edges**: the `from` bound accepts ISO dates and
+  `MM-DD` (each candidate is tried in turn), a regular-expression `from` ends at the heading the
+  matched line actually sits under, `documents` entries merge by `id`, and the derived sections
+  follow the handoff document instead of a hard-coded path. An explicit `from` that matches nothing
+  yields an empty ledger area instead of an error.
+- **A ledger row counts as completed when the whole row contains `~~`** — after inline-code spans
+  are stripped — so a `~~` in any cell counts, while a `~~` inside a code span does not.
+- **`context[]` injection has a hard 20000-character cap.** Without it, a very long set of
+  conventions makes the whole injection disappear silently, because the host kills the process once
+  the Hook writes more than 64 KiB to stdout.
+
 ## Requirements
 
 - Node.js **22 or newer**, available as `node` on the host's `PATH`. The Hooks are plain `.mjs`
@@ -106,9 +127,15 @@ the built-in `entrypoints` convention set still works.
 - **This is a guardrail against slips, not a security boundary.** Deleting the file, or using a tool
   the rule does not cover, bypasses it. Do not rely on it for secrets or permissions.
 - **Regular expressions have no sandbox.** A pathological user pattern can be slow; the only
-  mitigation is the 20000-character cap on the matched text.
+  mitigation is the 20000-character cap on the **total** matched text.
 - **The `PreToolUse` Hook starts a process per tool call.** With dozens of calls per turn that adds
-  up; narrow the matcher to `"bash|write|edit"` if it bothers you.
+  up; narrow the matcher to `"bash|write|edit"` if it bothers you — but remember that rules are
+  declared per `tool`: narrowing it **silently disables** the rules written for the other tools
+  (`task`, `web_fetch`, `read`, …). Narrow it only when your rules really target those three tools.
+- **The `context[]` injection is capped at 20000 characters**, whole lines at a time; the overflow is
+  reported on the last line instead of being silently dropped. The host kills a Hook that writes more
+  than 64 KiB to stdout, so without this cap a long set of conventions would make the entire
+  injection disappear.
 - **When the working directory is the user's home directory the rules are skipped**, so a rule can
   never leak into every project at once.
 

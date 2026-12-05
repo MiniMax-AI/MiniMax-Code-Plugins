@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "project-guardrails",
-  "version": "1.0.0",
-  "description": "Let a repository declare its own rules: project conventions and a todo-ledger index are injected at session start, and tool calls are checked against the repository's deny/ask rules before they run. Zero configuration when the repository has a ledger carrier.",
+  "version": "1.1.0",
+  "description": "Let a repository declare its own rules: project conventions and a todo-ledger index are injected at session start, and tool calls are checked against the repository's deny/ask rules — each known field of the tool input is matched on its own — before they run. Zero configuration when the repository has a ledger carrier.",
   "author": {
     "name": "benntqoo",
     "url": "https://github.com/benntqoo"

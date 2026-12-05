@@ -15,9 +15,10 @@
 // BUDGET_DEFAULTS（值须与该脚本 DEFAULTS 相等，否则两处会漂移）。
 //
 // **零配置开箱即用**（v1.1.1）：仓库**不写** `entrypoints[]` 时，回退到内置约定集
-// （`defaultSpecs`）—— 只要仓库里有账本载体文件（默认 `.agents/HANDOFF.md`，2026-11-28 起；
-// 老仓库用 `doc-budget.json` 的 `ledger.path` 声明自己的位置），开场就自动注入
-// 「待办账本索引 + 体量摘要」。要改或要关，才需要写配置：
+// （`defaultSpecs`）—— 只要仓库里有账本载体文件（默认 `.agents/HANDOFF.md`，2026-11-28 起），
+// 开场就自动注入「待办账本索引 + 体量摘要」。载体的位置跟随交接文档：`doc-budget.json` 里 `documents`
+// 的 handoff 条目挪到哪，它就跟到哪；`ledger.path` 显式写了才另指文件（见 resolveDerivedPaths）。
+// 要改或要关，才需要写配置：
 //   - 显式写 `entrypoints: [...]` → 完全听配置；
 //   - 显式写 `entrypoints: []`    → 明确关掉（「没写」≠「写空」）。
 //
@@ -38,7 +39,10 @@ export const BUDGET_DEFAULTS = {
     { id: "instructions", path: "AGENTS.md", maxBytes: 61440, maxInstructions: 150 },
   ],
   ledger: {
-    path: ".agents/HANDOFF.md",
+    // null = 跟随交接文档（documents 里 id 为 handoff 的那条），由 resolveDerivedPaths 在 loadBudgetConfig
+    // 末尾解析 —— 与体量闸脚本的 `_resolve_derived_paths` 同语义（python 侧同值写作 None）。
+    // 显式写字符串才另指文件：交接文档的路径全文件只在 documents 里写一次。
+    path: null,
     // 与 python DEFAULTS 同值：from=null 表示「从第一个二级标题起」，
     // to 是**正则**（第一个日期段标题之前止）。
     // 2026-11-28 统一约定：交接文档集中 .agents/HANDOFF.md（可入库、跨 agent），与 python 同步改。
@@ -119,7 +123,7 @@ function posInt(v, dflt, min, max) {
 function overLabel(actual, limit) {
   if (!limit || actual <= limit) return null;
   const r = actual / limit;
-  return r >= 2 ? `over ${Math.round(r)}x` : "over";
+  return r >= 2 ? `超 ${Math.round(r)}×` : "超";
 }
 
 const fmtSize = (bytes) => (bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 1024)} KB`);
@@ -128,29 +132,81 @@ const fmtSize = (bytes) => (bytes < 1024 ? `${bytes} B` : `${Math.round(bytes / 
 // 配置读取
 // ---------------------------------------------------------------------------
 
+// 派生节：检查对象就是交接文档本身（账本表 / 段头 / 补记都写在它里面），path 缺省 null = 跟随交接文档。
+// 与体量闸脚本的 `_resolve_derived_paths` 同语义；钩子只消费 ledger，三节都写是为了两侧对得上。
+const isPath = (v) => typeof v === "string" && v.trim() !== "";
+
+/** 交接文档的路径：documents 里 id 为 handoff 的那条。条目缺失或路径非法 → null。 */
+function handoffPath(cfg) {
+  for (const doc of Array.isArray(cfg.documents) ? cfg.documents : []) {
+    if (doc && typeof doc === "object" && doc.id === "handoff") return isPath(doc.path) ? doc.path : null;
+  }
+  return null;
+}
+
+/**
+ * 派生三节里未显式指定 path 的，改成交接文档的路径。返回新对象，不改入参。
+ *
+ * 为什么用 null 作哨兵、而不是在 BUDGET_DEFAULTS 里写死路径再「合并后比较」：合并后的配置分不清
+ * 「默认值」和「用户显式写的同一个值」，而这两者在该不该跟随上是相反的。null 只可能来自缺省，
+ * 字符串只可能来自用户。连交接文档条目都没有时退回通用默认位置（与「仓库没配置」时行为一致）。
+ */
+function resolveDerivedPaths(cfg) {
+  const handoff = handoffPath(cfg) ?? handoffPath(BUDGET_DEFAULTS);
+  const out = { ...cfg };
+  for (const key of ["ledger", "addenda", "segmentHeader"]) {
+    const sec = out[key];
+    if (sec && typeof sec === "object" && !Array.isArray(sec) && !isPath(sec.path)) {
+      out[key] = { ...sec, path: handoff };
+    }
+  }
+  return out;
+}
+
 /**
  * 读 <repo>/doc-budget.json（阈值单一真源，与 python 脚本 `--config` 共用）。
  * 缺文件 / JSON 坏 / 形态非法 → 一律退回 BUDGET_DEFAULTS（fail-open）。
+ * 返回的 ledger.path 总是解析后的有效路径：没显式写就跟交接文档（见 resolveDerivedPaths），
+ * 所以调用方不必（也不能）拿 BUDGET_DEFAULTS.ledger.path 当路径用。
  */
 export function loadBudgetConfig(root, rel = "doc-budget.json") {
   const text = readText(resolveInside(root, rel));
-  if (text == null) return BUDGET_DEFAULTS;
 
-  let parsed;
-  try {
-    // 剥掉 BOM：PowerShell 5.1 的 `Set-Content -Encoding UTF8` 会写 BOM，
-    // 带 BOM 的 JSON.parse 会抛错 → 阈值静默回退默认值，用户看不出哪里不对。
-    parsed = JSON.parse(text.replace(/^\uFEFF/, ""));
-  } catch {
-    return BUDGET_DEFAULTS;
+  let parsed = {};
+  if (text != null) {
+    try {
+      // 剥掉 BOM：PowerShell 5.1 的 `Set-Content -Encoding UTF8` 会写 BOM，
+      // 带 BOM 的 JSON.parse 会抛错 → 阈值静默回退默认值，用户看不出哪里不对。
+      const v = JSON.parse(text.replace(/^\uFEFF/, ""));
+      if (v && typeof v === "object" && !Array.isArray(v)) parsed = v;
+    } catch {
+      parsed = {}; // JSON 坏 → 当没配置
+    }
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return BUDGET_DEFAULTS;
 
   const out = { ...BUDGET_DEFAULTS, ...parsed };
   if (!Array.isArray(out.documents) || out.documents.length === 0) out.documents = BUDGET_DEFAULTS.documents;
-  if (!out.ledger || typeof out.ledger !== "object") out.ledger = BUDGET_DEFAULTS.ledger;
+  else out.documents = mergeDocuments(out.documents, BUDGET_DEFAULTS.documents);
+  if (!out.ledger || typeof out.ledger !== "object" || Array.isArray(out.ledger)) out.ledger = BUDGET_DEFAULTS.ledger;
   else out.ledger = { ...BUDGET_DEFAULTS.ledger, ...out.ledger };
-  return out;
+  return resolveDerivedPaths(out);
+}
+
+/**
+ * 仓库写的 documents 是完整清单（没写的 id 不检查）；清单里带 id 的条目与默认里同 id 的条目做
+ * 字段合并：默认为底、仓库覆盖。返回新数组与新对象，不改入参。
+ *
+ * 为什么合并：此前是整列表替换。仓库只写 `[{ "id": "handoff", "path": "docs/HANDOFF.md" }]`
+ * 挪一下交接文档的位置，maxLines / maxBytes / required 就全丢了 —— 体量检查与「缺席 = 红」被静默关掉，
+ * 闸 exit 0 而什么都没检。与体量闸脚本的 `_merge_documents` 同语义。
+ */
+export function mergeDocuments(list, defaults) {
+  const base = Array.isArray(defaults) ? defaults : [];
+  return list.map((entry) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return entry;
+    const d = entry.id === undefined ? null : base.find((x) => x && typeof x === "object" && x.id === entry.id);
+    return d ? { ...d, ...entry } : { ...entry };
+  });
 }
 
 /**
@@ -176,7 +232,7 @@ function defaultSpecs(root) {
     {
       id: "handoff-ledger",
       kind: "markdown-table",
-      label: "Todo ledger",
+      label: "待办账本",
       file: safeRelPath(led.path),
       from: typeof led.from === "string" && led.from ? led.from : null,
       to: typeof led.to === "string" && led.to ? led.to : null,
@@ -185,7 +241,7 @@ function defaultSpecs(root) {
       maxChars: DEFAULT_MAX_CHARS,
       source: "convention",
     },
-    { id: "budget", kind: "budget", label: "Document size", config: "doc-budget.json", source: "convention" },
+    { id: "budget", kind: "budget", label: "体量", config: "doc-budget.json", source: "convention" },
   ];
 }
 
@@ -291,9 +347,13 @@ function headingLevel(s) {
 /**
  * 切区间。
  *
- * 语义必须与 check-doc-budget.py 的 `_ledger_region` 一致（否则 A14 立刻红）：
- *   - 配了 `to` → **只用 `to` 终止**（python 不再看标题）；
- *   - 没配 `to` → 遇到**同级或更高级**的标题行止；
+ * 与 check-doc-budget.py 的 `_ledger_region` 的对应关系：
+ *   - 配了 `to` → **只用 `to` 终止**（python 不再看标题）—— 两侧一致；默认值恒带 `to`，
+ *     真实仓库走的都是这条；
+ *   - 没配 `to` → 本函数遇到**同级或更高级**的标题行止，**python 却是一直读到文件末尾** ——
+ *     这里两侧**不一致**，是已知分叉：只有 `doc-budget.json` 显式写 `"to": null` 的仓库会踩到，
+ *     届时钩子算出的账本区比闸短。没有对齐是因为先得定「`to` 为空」的语义（到文件末尾，
+ *     还是到下一个同级标题）；定了再改任一侧。
  *   - `from` 缺失 → 账本写法取**第一个二级标题**，entrypoints 写法取第 0 行（见 opts）。
  *
  * ⚠️ 「同级或更高级」不是「任意标题」：真实账本的表格常挂在 `### 子分组` 之下
@@ -306,15 +366,26 @@ function sliceRegion(lines, spec, opts = {}) {
   const matchTo = makeMatcher(spec.to);
 
   let start = 0;
+  let fromHit = false; // `from` 真的命中了一行；找不到时的 start = 0 只是退化，不算
   if (matchFrom) {
     const idx = lines.findIndex((l) => matchFrom(l));
     start = idx >= 0 ? idx : 0; // 找不到 → 从文件头（§4.2）
+    fromHit = idx >= 0;
   } else if (opts.fromIsSecondLevelHeading) {
     const idx = lines.findIndex((l) => H2_RE.test(l));
     start = idx >= 0 ? idx : 0;
   }
 
-  const lvl = headingLevel(spec.from);
+  // 显式写了 from 却一行都没命中：按调用方的约定处理。表格块沿用「从文件头读」的退化；
+  // 账本区（opts.emptyWhenFromMisses）要的是**空区间** —— 协议里「不采用账本表的仓库用 from / to 圈定空区间」
+  // 说的就是这种写法，而此前 from 不到从头算、to 不到到文件尾，两侧都退化成全文区间。
+  // 与 python 的 `_ledger_region` 同语义。
+  if (opts.emptyWhenFromMisses && matchFrom && !fromHit) return { start, end: start };
+
+  // 终止层级取自 `from` 自身：字面量标题看 pattern。`from` 写成正则时 pattern 里没有 `## `，
+  // 改看**命中的那一行** —— 否则层级取不到，会退化成「任意标题即止」，挂在 `###` 子分组下的
+  // 表格整个读不到。没命中、或命中的不是标题行时维持「任意标题即止」。
+  const lvl = headingLevel(spec.from) ?? (matchFrom && fromHit ? headingLevel(lines[start]) : null);
   const stopRe = lvl ? new RegExp(`^#{1,${lvl}}\\s`) : HEADING_RE;
 
   let end = lines.length;
@@ -391,14 +462,39 @@ function titleOf(cells) {
   return b.length > a.length ? b : a;
 }
 
-/** ⏳ 日期抓 MM-DD 补本年度；早于今天 → 过期天数。年份是推断（末句已声明）。 */
+/**
+ * ⏳ 行的日期 → 过期天数（早于今天才算）。两种写法都认：
+ *   - `YYYY-MM-DD` —— 年份明确，按它算；
+ *   - `MM-DD` —— 补本年度（年份是推断，末句已声明）。
+ * MM-DD 要**逐个候选试**：没被上一支接住的 `2026-11-01`（或只写了 `2026-11` 的）先撞上的是
+ * 非法的 `26-11`，跳过继续找，不能一见非法片段就判「没有日期」。
+ */
 function overdueDays(text, today) {
-  const m = /(\d{2})-(\d{2})/.exec(text || "");
-  if (!m) return 0;
-  const mm = Number(m[1]);
-  const dd = Number(m[2]);
+  const s = text || "";
+  let year = null;
+  let mm = 0;
+  let dd = 0;
+
+  const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (iso) {
+    year = Number(iso[1]);
+    mm = Number(iso[2]);
+    dd = Number(iso[3]);
+  } else {
+    const re = /(\d{2})-(\d{2})/g;
+    for (let hit = re.exec(s); hit; hit = re.exec(s)) {
+      const a = Number(hit[1]);
+      const b = Number(hit[2]);
+      if (a >= 1 && a <= 12 && b >= 1 && b <= 31) {
+        mm = a;
+        dd = b;
+        break;
+      }
+    }
+  }
+
   if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return 0;
-  const d = new Date(today.getFullYear(), mm - 1, dd);
+  const d = new Date(year ?? today.getFullYear(), mm - 1, dd);
   if (d.getMonth() !== mm - 1 || d.getDate() !== dd) return 0; // 非法日期如 02-30
   const diff = Math.floor((today - d) / 86400000);
   return diff > 0 ? diff : 0;
@@ -411,10 +507,10 @@ function rankOf(item) {
   return 3;
 }
 
-const SUMMARY_NOTE = "Read the body with the file-reading tool. This block is an index, not the source of truth; the year is inferred — the body wins.";
+const SUMMARY_NOTE = "读取正文用 Read 工具。本块是索引，不是真值；年份为推断，以正文为准。";
 
 // 约定默认集额外声明来源 + 出口 —— 否则用户看到凭空出现的块会不知道从哪来的、也不知道怎么关。
-const CONVENTION_NOTE = `${SUMMARY_NOTE} (Built-in convention; override it or switch it off with entrypoints[] in guardrails.json.)`;
+const CONVENTION_NOTE = `${SUMMARY_NOTE}（内置约定；可用 guardrails.json 的 entrypoints[] 覆盖或关掉。）`;
 
 function buildTableBlock(root, spec) {
   const abs = resolveInside(root, spec.file);
@@ -477,19 +573,19 @@ function buildTableBlock(root, spec) {
   let used = 0;
   for (const it of items) {
     if (kept.length >= spec.maxRows) break;
-    const tag = it.mark === "⏳" && it.overdue > 0 ? `⏳ overdue ${it.overdue}d` : it.mark;
+    const tag = it.mark === "⏳" && it.overdue > 0 ? `⏳过期 ${it.overdue} 天` : it.mark;
     const lineText = `- [${tag}] ${it.title}`;
     if (used + lineText.length > spec.maxChars) break; // 整行丢弃，不切半行
     kept.push(lineText);
     used += lineText.length + 1;
   }
 
-  const out = [`[entrypoints] ${spec.label} (${spec.file}:${start + 1}-${end}) — ${items.length} open item(s):`];
+  const out = [`[entrypoints] ${spec.label}（${spec.file}:${start + 1}-${end} 行）待办 ${items.length} 项：`];
   out.push(...kept);
 
   if (kept.length < items.length || noStatus > 0) {
-    const extra = noStatus > 0 ? `; ${noStatus} row(s) without a status symbol are not listed` : "";
-    out.push(`(${total} row(s) total, ${kept.length} shown${extra})`);
+    const extra = noStatus > 0 ? `；另有 ${noStatus} 行无状态符号未列出` : "";
+    out.push(`（共 ${total} 行，已显示 ${kept.length} 行${extra}）`);
   }
   out.push(spec.source === "convention" ? CONVENTION_NOTE : SUMMARY_NOTE);
   return out.join("\n");
@@ -510,7 +606,7 @@ function buildBudgetBlock(root, spec) {
     const lineCount = text ? text.split(/\r?\n/).length : 0;
 
     // 只在确实设了行数阈值时才显示行数（AGENTS.md 无 maxLines ⇒ 只报字节）
-    const head = doc.maxLines ? `${name} ${lineCount} lines/${fmtSize(bytes)}` : `${name} ${fmtSize(bytes)}`;
+    const head = doc.maxLines ? `${name} ${lineCount} 行/${fmtSize(bytes)}` : `${name} ${fmtSize(bytes)}`;
     const flags = new Set(); // 去重：行数与字节都超时不该出现「(超, 超)」
     const byBytes = overLabel(bytes, doc.maxBytes);
     if (byBytes) flags.add(byBytes);
@@ -529,7 +625,10 @@ function buildBudgetBlock(root, spec) {
       const { start, end } = sliceRegion(
         lines,
         { from: led.from ?? null, to: led.to ?? null },
-        { fromIsSecondLevelHeading: true }, // 账本：from 缺省 = 第一个二级标题（与脚本一致）
+        {
+          fromIsSecondLevelHeading: true, // 账本：from 缺省 = 第一个二级标题（与脚本一致）
+          emptyWhenFromMisses: true, // 显式 from 一行都没命中 = 空区间（协议「用 from / to 圈定空区间」）
+        },
       );
       let dead = 0;
       let regionBytes = 0;
@@ -540,17 +639,20 @@ function buildBudgetBlock(root, spec) {
         const line = lines[i];
         if (ROW_RE.test(line) && !SEP_RE.test(line) && isCompletedRow(line)) dead += 1;
       }
-      // 死行是**硬违规**，不能因为「没超字节预算」就不报 —— 它单独出现时也要显示。
-      const tail = [];
-      const over = overLabel(regionBytes, led.maxBytes);
-      if (over) tail.push(over);
-      if (dead > 0) tail.push(`${dead} dead rows`);
-      parts.push(`live ledger ${fmtSize(regionBytes)}${tail.length ? `(${tail.join(", ")})` : ""}`);
+      // 账本区为空（仓库显式不要账本表）就不列这一项；此前这里会把整份文件当成账本报出来
+      if (end > start) {
+        // 死行是**硬违规**，不能因为「没超字节预算」就不报 —— 它单独出现时也要显示。
+        const tail = [];
+        const over = overLabel(regionBytes, led.maxBytes);
+        if (over) tail.push(over);
+        if (dead > 0) tail.push(`${dead} 死行`);
+        parts.push(`活账本 ${fmtSize(regionBytes)}${tail.length ? `(${tail.join(", ")})` : ""}`);
+      }
     }
   }
 
   if (parts.length === 0) return null;
-  return `[entrypoints] Document size: ${parts.join(" · ")}`;
+  return `[entrypoints] 体量：${parts.join(" · ")}`;
 }
 
 // ---------------------------------------------------------------------------
