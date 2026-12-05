@@ -1,7 +1,7 @@
 {
   "name": "memory-loop",
-  "version": "1.0.0",
-  "description": "Close the memory loop: a Stop hook collects memory candidates per project, a Skill distills them into MEMORY.md, and SessionStart injects that memory into every new conversation. Fully local and version-controlled with the repository.",
+  "version": "1.1.0",
+  "description": "Close the memory loop: the agent writes durable facts into a per-project candidate inbox with the memory-add Skill, the memory-loop Skill distils them into MEMORY.md, and SessionStart injects that memory into every new conversation. Fully local and version-controlled with the repository.",
   "author": {
     "name": "benntqoo",
     "url": "https://github.com/benntqoo"
@@ -17,27 +17,13 @@
     "workflow"
   ],
   "skills": [
+    "./skills/memory-add/SKILL.md",
     "./skills/memory-loop/SKILL.md"
   ],
   "hooks": {
-    "Stop": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${PLUGIN_ROOT}/io.minimax.mcode/hooks/scripts/collect-candidate.mjs"
-            ],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
+        "matcher": "startup|resume|clear|compact|fork",
         "hooks": [
           {
             "type": "command",

@@ -1,76 +1,147 @@
-// 候选记录的读写与去重。全部同步 IO —— 钩子在 process.exit 前必须已经写完。
+// 事实候选收件箱的读写。全部同步 IO —— 技能调用的 CLI 退出前必须已经写完。
+//
+// 形态：一条事实一个文件，放在 <memoryDir>/inbox/<内容指纹>.json。
+//
+// 为什么不是追加式 jsonl：收件箱要随仓库在多台设备之间同步（私人仓入库）。两台设备
+// 各自往同一个文件尾追加，合并时必冲突；各写各的文件永不冲突。
+// 文件名 = 类型 + 事实正文的指纹：同一条事实写两次落在同一个文件上，天然去重
+// （重复写入不覆盖已有记录，只补它缺的来源 —— 见 addFact）。
+//
+// 移植自 zcode-plugin 的同名文件（MIT）；语义照搬，见上游提交 b74ab1d。
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-/** 字段分隔符：用 NUL 而不是空格，避免 ("a","b c") 与 ("a b","c") 撞指纹。 */
-const SEP = String.fromCharCode(0);
+/** 事实类型。 */
+export const FACT_TYPES = ["convention", "pitfall", "fact", "preference", "pointer"];
+export const FACT_MAX_CHARS = 600;
+export const EVIDENCE_MAX_CHARS = 300;
+export const FILE_MAX_CHARS = 200;
 
-/**
- * 记录指纹，用于跨次运行去重。
- *
- * 用 signals + summary 前 200 字做哈希：candidates 里的 ts/session_id 每次都不同，
- * 但它们不是区分「内容」的字段，所以不能进指纹（否则永远去不了重）。
- */
-export function fingerprint(rec) {
-  const s = `${rec?.signals || ""}${SEP}${String(rec?.summary || "").slice(0, 200)}`;
-  return createHash("sha1").update(s).digest("hex");
+const INBOX_DIR = "inbox";
+
+/** 内容指纹：只取类型与事实正文，首尾空白不计。 */
+export function factId(type, fact) {
+  return createHash("sha256").update(`${type}\u0000${String(fact).trim()}`).digest("hex").slice(0, 16);
 }
 
-/** 读 jsonl。文件不存在返回 []，坏行跳过 —— 永不抛错。 */
-export function readJsonl(path) {
-  if (!existsSync(path)) return [];
-  let raw = "";
-  try {
-    raw = readFileSync(path, "utf-8");
-  } catch {
-    return [];
+/** 校验并规整一条事实。成功返回 { record }，否则 { error }（绝不抛错）。 */
+export function normalizeFact({ type, fact, evidence, files } = {}) {
+  if (!FACT_TYPES.includes(type)) {
+    return { error: `未知类型「${type}」—— 只认 ${FACT_TYPES.join(" / ")}` };
   }
+  const text = typeof fact === "string" ? fact.split(/\r?\n/).map((l) => l.trim()).join("\n").trim() : "";
+  if (!text) return { error: "事实正文为空" };
+  if (text.length > FACT_MAX_CHARS) {
+    return { error: `事实正文 ${text.length} 字符，超过上限 ${FACT_MAX_CHARS} —— 收成一句话，细节留给来源说明` };
+  }
+  const record = { type, fact: text };
+  if (typeof evidence === "string" && evidence.trim()) {
+    if (evidence.trim().length > EVIDENCE_MAX_CHARS) {
+      return { error: `来源说明超过上限 ${EVIDENCE_MAX_CHARS} 字符` };
+    }
+    record.evidence = evidence.trim();
+  }
+  if (Array.isArray(files)) {
+    const list = [...new Set(files
+      .filter((f) => typeof f === "string" && f.trim())
+      .map((f) => f.trim().replace(/\\/g, "/"))
+      .filter((f) => f.length <= FILE_MAX_CHARS))];
+    if (list.length) record.files = list;
+  }
+  return { record };
+}
+
+export function inboxDir(ctx) {
+  return join(ctx.memoryDir, INBOX_DIR);
+}
+
+/** 收件箱里的有效候选及其文件名（按写入时间排序）。坏文件、非 .json 一律跳过。 */
+function readInbox(ctx) {
+  const dir = inboxDir(ctx);
+  if (!existsSync(dir)) return [];
   const out = [];
-  for (const line of raw.split("\n")) {
-    const t = line.trim();
-    if (!t) continue;
+  for (const name of readdirSync(dir).sort()) {
+    if (!name.endsWith(".json")) continue;
     try {
-      const v = JSON.parse(t);
-      if (v && typeof v === "object" && !Array.isArray(v)) out.push(v); // 数组行也算坏行
+      const v = JSON.parse(readFileSync(join(dir, name), "utf-8"));
+      if (v && typeof v === "object" && typeof v.fact === "string" && v.fact) out.push({ name, record: v });
     } catch {
-      // 坏行跳过
+      // 坏文件跳过
     }
   }
-  return out;
+  return out.sort((a, b) => String(a.record.ts).localeCompare(String(b.record.ts)));
 }
 
-/** 追加写 jsonl（自动建目录）。返回实际写入条数，失败返回 0。 */
-export function appendJsonl(path, records) {
-  if (!records || records.length === 0) return 0;
+/** 待蒸馏的候选（按写入时间排序）。 */
+export function listInbox(ctx) {
+  return readInbox(ctx).map((e) => e.record);
+}
+
+/** 读一个候选文件；不存在、坏文件、形状不对 → null。 */
+function readRecord(file) {
+  if (!existsSync(file)) return null;
   try {
-    mkdirSync(dirname(path), { recursive: true });
-    appendFileSync(path, records.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf-8");
-    return records.length;
+    const v = JSON.parse(readFileSync(file, "utf-8"));
+    return v && typeof v === "object" && typeof v.fact === "string" && v.fact ? v : null;
   } catch {
-    return 0;
+    return null;
   }
 }
 
-/** 读小状态文件；不存在或损坏返回 fallback。 */
-export function readState(path, fallback = {}) {
+/**
+ * 写入一条候选。同指纹已存在时不覆盖：保留先写的那份（原时间戳），
+ * 只把它缺的来源说明 / 文件补上 —— 去重不能以丢信息为代价。
+ * 先写临时文件再改名 —— 原子落盘，不会留下半截文件被当成候选读到。
+ */
+export function addFact(ctx, input) {
+  const n = normalizeFact(input);
+  if (n.error) return { error: n.error };
+  const id = factId(n.record.type, n.record.fact);
+  const dir = inboxDir(ctx);
+  const file = join(dir, `${id}.json`);
   try {
-    if (!existsSync(path)) return fallback;
-    const v = JSON.parse(readFileSync(path, "utf-8"));
-    return v && typeof v === "object" && !Array.isArray(v) ? v : fallback;
-  } catch {
-    return fallback;
+    mkdirSync(dir, { recursive: true });
+    const existing = readRecord(file);
+    let record = { id, ts: new Date().toISOString(), ...n.record };
+    if (existing) {
+      record = { ...existing };
+      if (!record.evidence && n.record.evidence) record.evidence = n.record.evidence;
+      if (!record.files && n.record.files) record.files = n.record.files;
+      if (JSON.stringify(record) === JSON.stringify(existing)) {
+        return { added: false, id, duplicate: true, pending: listInbox(ctx).length }; // 没有新信息，不写
+      }
+    }
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`, "utf-8");
+    renameSync(tmp, file);
+    return { added: true, id, duplicate: !!existing, pending: listInbox(ctx).length };
+  } catch (e) {
+    return { error: `写入收件箱失败：${String(e?.message ?? e)}` };
   }
 }
 
-/** 写小状态文件（自动建目录）。失败静默 —— 状态丢了可以从零重建。 */
-export function writeState(path, obj) {
-  try {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify(obj), "utf-8");
-    return true;
-  } catch {
-    return false;
+/**
+ * 清空收件箱（蒸馏完成后调用）。只清有效候选；坏文件与其它文件原样留着，
+ * 所以目录清不空时也不删目录。返回清掉的条数。
+ */
+export function clearInbox(ctx) {
+  const dir = inboxDir(ctx);
+  if (!existsSync(dir)) return { cleared: 0, pending: 0 };
+  let cleared = 0;
+  for (const { name } of readInbox(ctx)) {
+    try {
+      rmSync(join(dir, name));
+      cleared += 1;
+    } catch {
+      // 单个删不掉不影响其余；留到下次
+    }
   }
+  try {
+    rmdirSync(dir); // 只能删空目录；抛错说明里面还有别的文件，留着
+  } catch {
+    // 目录非空：保留
+  }
+  return { cleared, pending: listInbox(ctx).length };
 }

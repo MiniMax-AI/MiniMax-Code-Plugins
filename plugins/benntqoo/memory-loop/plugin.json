@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "memory-loop",
-  "version": "1.0.0",
-  "description": "Close the memory loop: a Stop hook collects memory candidates per project, a Skill distills them into MEMORY.md, and SessionStart injects that memory into every new conversation. Fully local and version-controlled with the repository.",
+  "version": "1.1.0",
+  "description": "Close the memory loop: the agent writes durable facts into a per-project candidate inbox with the memory-add Skill, the memory-loop Skill distils them into MEMORY.md, and SessionStart injects that memory into every new conversation. Fully local and version-controlled with the repository.",
   "author": {
     "name": "benntqoo",
     "url": "https://github.com/benntqoo"
