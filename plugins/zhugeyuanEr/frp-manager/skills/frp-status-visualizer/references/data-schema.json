@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "frp-status 采集结果",
+  "description": "frp-status/scripts/frp-snapshot.mjs 的输出形状。Widget 只消费这里列出的字段。",
+  "type": "object",
+  "required": ["generatedAt", "instance", "instances", "service", "config", "tunnels"],
+  "properties": {
+    "generatedAt": { "type": "string", "format": "date-time", "description": "采集时间；卡片要显示它，提醒这是快照不是实时" },
+    "instance": {
+      "type": "object",
+      "description": "本次详查的那个实例",
+      "properties": {
+        "id": { "type": "string", "description": "实例标识，--instance 用它" },
+        "name": { "type": "string", "description": "实例显示名，卡片上用它说明这是哪个服务端" },
+        "label": { "type": "string", "description": "launchd 服务标签" }
+      }
+    },
+    "instances": {
+      "type": "array",
+      "description": "所有实例的概要；一个实例就是一个 frp 服务端在本机的对应物",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "label": { "type": "string" },
+          "configPath": { "type": "string", "description": "绝对路径，不要放进卡片" },
+          "state": { "type": "string", "description": "running / not running / unloaded" },
+          "loaded": { "type": "boolean" },
+          "pid": { "type": ["integer", "null"] },
+          "active": { "type": "boolean", "description": "是否是面板里当前选中的实例" }
+        }
+      }
+    },
+    "activeInstance": { "type": "string", "description": "面板当前选中的实例 id" },
+    "backups": {
+      "type": "object",
+      "description": "该实例已有的备份",
+      "properties": {
+        "count": { "type": "integer" },
+        "latest": { "type": ["object", "null"], "properties": { "id": { "type": "string" }, "size": { "type": "integer" }, "mtime": { "type": "string" } } },
+        "items": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "service": {
+      "type": "object",
+      "required": ["loaded", "state"],
+      "properties": {
+        "loaded": { "type": "boolean", "description": "launchd 里有没有这个作业" },
+        "state": { "type": "string", "description": "运行中 / 未运行 / 未加载" },
+        "pid": { "type": ["integer", "null"], "description": "frpc 进程号" },
+        "uptimeText": { "type": "string", "description": "运行时长，已格式化成中文" },
+        "version": { "type": "string", "description": "frpc 版本号" },
+        "autostart": {
+          "type": "object",
+          "properties": {
+            "configured": { "type": "boolean", "description": "有没有配自启" },
+            "runAtLoad": { "type": "boolean", "description": "登录时是否自动拉起" },
+            "disabled": { "type": "boolean", "description": "被 launchd 禁用；为 true 时启停会失败" }
+          }
+        },
+        "configPendingRestart": { "type": ["boolean", "null"], "description": "配置改了但服务还在跑旧配置" },
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "exists": { "type": "boolean" },
+        "editable": { "type": "boolean", "description": "false 表示配置里有表单处理不了的写法" },
+        "problems": { "type": "array", "items": { "type": "object" }, "description": "无法识别的行" },
+        "mtime": { "type": ["string", "null"] },
+        "summary": {
+          "type": ["object", "null"],
+          "description": "脱敏后的服务端配置",
+          "properties": {
+            "serverAddr": { "type": "string" },
+            "serverPort": { "type": "integer" },
+            "authMethod": { "type": "string" },
+            "authTokenSet": { "type": "boolean", "description": "只给是否已配置，不给明文" },
+            "tlsEnable": { "type": ["boolean", "null"] },
+            "logLevel": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "tunnels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "localIP": { "type": "string" },
+          "localPort": { "type": ["integer", "null"] },
+          "useEncryption": { "type": ["boolean", "null"] },
+          "secretKeySet": { "type": "boolean", "description": "只给是否已配置，不给明文" }
+        }
+      }
+    },
+    "connectivity": {
+      "type": ["object", "null"],
+      "description": "null 表示没跑自检；卡片要显示「未检测」，不要伪造结果",
+      "properties": {
+        "checkedAt": { "type": "string" },
+        "frps": {
+          "type": ["object", "null"],
+          "properties": {
+            "target": { "type": "string" },
+            "ok": { "type": ["boolean", "null"] },
+            "ms": { "type": "number" },
+            "error": { "type": ["string", "null"] }
+          }
+        },
+        "proxies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "target": { "type": "string" },
+              "ok": { "type": ["boolean", "null"] },
+              "ms": { "type": "number" },
+              "error": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "public": {
+          "type": ["object", "null"],
+          "properties": {
+            "url": { "type": "string" },
+            "ok": { "type": ["boolean", "null"] },
+            "status": { "type": ["integer", "null"], "description": "HTTP 状态码" },
+            "ms": { "type": "number" },
+            "error": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "review": {
+      "type": ["object", "null"],
+      "description": "只有传了 --changes 才有",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": { "type": "string", "description": "改了什么" },
+              "risk": { "type": "string", "enum": ["local", "cloud"], "description": "cloud 表示必须同步改云端，否则隧道断" }
+            },
+            "required": ["text"]
+          }
+        },
+        "errors": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "verify": { "type": ["object", "null"], "properties": { "ok": { "type": "boolean" }, "message": { "type": "string" } } },
+        "saved": { "type": "boolean", "description": "恒为 false：卡片不写配置" }
+      }
+    }
+  }
+}
