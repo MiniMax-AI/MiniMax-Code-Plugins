@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "quota": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./quota-server.mjs"],
+      "env": {},
+      "description": "Reads the MiniMax Coding Plan / M Plan quota: 5-hour window and weekly window.",
+      "timeout": 30000
+    }
+  }
+}

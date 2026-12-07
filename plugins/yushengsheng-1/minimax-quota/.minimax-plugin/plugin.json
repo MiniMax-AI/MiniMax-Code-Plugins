@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "minimax-quota",
+  "displayName": "MiniMax 用量",
+  "version": "0.1.0",
+  "description": "在输入框上方常驻显示 MiniMax Coding Plan / M Plan 的 5 小时额度与周额度，并提供详情面板与刷新按钮",
+  "author": "yushengsheng-1",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "我的 MiniMax 5 小时额度和周额度还剩多少？"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "quota.mcp.json"
+  ],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}

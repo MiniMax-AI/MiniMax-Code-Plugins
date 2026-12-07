@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "minimax-quota",
+  "version": "0.1.0",
+  "description": "在输入框上方常驻显示 MiniMax Coding Plan / M Plan 的 5 小时额度与周额度，并提供详情面板与刷新按钮",
+  "author": {
+    "name": "yushengsheng-1",
+    "url": "https://github.com/yushengsheng-1"
+  },
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/yushengsheng-1/minimax-quota",
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "quota",
+    "usage",
+    "minimax"
+  ]
+}
