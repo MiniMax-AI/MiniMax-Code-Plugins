@@ -14,7 +14,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createSpecifierResolver, formatImporters, traceImporters } from './importers.mjs';
+import {
+  createSpecifierResolver,
+  escapeRegExp,
+  formatImporters,
+  stripTrailingSlashes,
+  traceImporters,
+} from './importers.mjs';
 import { parseSourceFile } from './parser.mjs';
 import { EXT_TO_LANG } from './scanner.mjs';
 
@@ -479,10 +485,10 @@ export function ensureGitExclude(repoRoot, wikiDir) {
     const infoDir = path.join(gitDir, 'info');
     const excludeFile = path.join(infoDir, 'exclude');
     mkdirSync(infoDir, { recursive: true });
-    const pattern = `${rel.replace(/\/+$/u, '')}/`;
+    const pattern = `${stripTrailingSlashes(rel)}/`;
     const cur = existsSync(excludeFile) ? readFileSync(excludeFile, 'utf8') : '';
     const lines = cur.split(/\r?\n/u).map((l) => l.trim());
-    if (lines.includes(pattern) || lines.includes(rel.replace(/\/+$/u, ''))) {
+    if (lines.includes(pattern) || lines.includes(stripTrailingSlashes(rel))) {
       return { excluded: true, alreadyExcluded: true, excludeFile, pattern };
     }
     const prefix = cur.length > 0 && !cur.endsWith('\n') ? '\n' : '';
@@ -1083,7 +1089,7 @@ export function findSymbolUsagesRepoWide(repoRoot, symbol) {
   }
 
   if (!usedGit) {
-    const word = new RegExp(`(^|[^\\w$])${symbol.replace(/\$/gu, '\\$')}([^\\w$]|$)`, 'u');
+    const word = new RegExp(`(^|[^\\w$])${escapeRegExp(symbol)}([^\\w$]|$)`, 'u');
     const exts = new Set(CODE_PATHSPECS.map((p) => p.slice(1)));
     const walk = (dir, depth) => {
       if (depth > 24) return;
@@ -1571,7 +1577,7 @@ export function inspectFileSymbolsFast(repoRoot, wikiDir, relFile, symbolName = 
     throw new Error(`File not found: ${cleanRel}`);
   }
   if (statSync(absFile).isDirectory()) {
-    const dir = cleanRel.replace(/\/+$/u, '');
+    const dir = stripTrailingSlashes(cleanRel);
     const def = symbolName ? findDefinitionIn(absRepo, dir, String(symbolName).trim()) : null;
     if (def) return inspectFileSymbolsFast(repoRoot, wikiDir, def, symbolName);
     return describeDirectory(absRepo, dir);

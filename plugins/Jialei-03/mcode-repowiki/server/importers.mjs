@@ -11,6 +11,18 @@ const IGNORED_DIR_RE = /(^|\/)(node_modules|\.git|\.repowiki|dist|build|out|cove
 const TEST_RE = /(^|\/)(test|tests|__tests__|spec)(\/|$)|\.(test|spec)\.[a-z]+$/iu;
 const ESM_RE = /\b(import|export)\s+(type\s+)?(?:([\w$]+\s*,?\s*)?(\*\s*(?:as\s+[\w$]+)?|\{[^}]*\})?\s*from\s+)?['"]([^'"\n]+)['"]/gu;
 
+/** Escape every RegExp metacharacter so a name can be embedded in `new RegExp(...)` literally. */
+export function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&');
+}
+
+/** Drop trailing `/` characters without a regex (avoids polynomial backtracking on long runs). */
+export function stripTrailingSlashes(s) {
+  let out = String(s);
+  while (out.endsWith('/')) out = out.slice(0, -1);
+  return out;
+}
+
 function gitLines(repoRoot, args) {
   try {
     return execFileSync('git', ['-C', repoRoot, ...args], {
@@ -248,12 +260,12 @@ export function traceImporters(repoRoot, defRel, symbols) {
         if (imp.star) for (const [n, o] of provided) used.set(n, o);
         for (const { imported, local } of imp.names) if (provided.has(imported)) used.set(local, provided.get(imported));
         if (imp.namespace) {
-          for (const [n, o] of provided) if (new RegExp(`\\b${imp.namespace}\\.${n.replace(/\$/gu, '\\$')}\\b`, 'u').test(text)) used.set(n, o);
+          for (const [n, o] of provided) if (new RegExp(`\\b${escapeRegExp(imp.namespace)}\\.${escapeRegExp(n)}\\b`, 'u').test(text)) used.set(n, o);
         }
         if (used.size === 0) continue;
         // Point at the line naming the symbol inside a multi-line import, not the `import` keyword.
         const firstName = [...used.keys()][0];
-        const at = imp.raw.search(new RegExp(`\\b${firstName.replace(/\$/gu, '\\$')}\\b`, 'u'));
+        const at = imp.raw.search(new RegExp(`\\b${escapeRegExp(firstName)}\\b`, 'u'));
         const line = at > 0 ? imp.line + (imp.raw.slice(0, at).match(/\n/gu)?.length ?? 0) : imp.line;
         const rec = records.get(rel) ?? {
           relPath: rel,

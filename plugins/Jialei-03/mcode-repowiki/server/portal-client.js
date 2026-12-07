@@ -426,7 +426,7 @@
     const normalized = String(rawCode).replace(/\t/g, '  ');
     if (!lang || lang === 'text' || lang === 'plaintext') return esc(normalized);
     const tokRe =
-      /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`])*`)|\b(import|export|from|const|let|var|function|async|await|return|class|interface|type|extends|implements|new|if|else|for|while|switch|case|try|catch|throw|def|self|None|True|False|pub|fn|struct|enum|impl|trait|func|package|readonly|private|protected|public)\b|\b(\d+(?:\.\d+)?)\b/g;
+      /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(import|export|from|const|let|var|function|async|await|return|class|interface|type|extends|implements|new|if|else|for|while|switch|case|try|catch|throw|def|self|None|True|False|pub|fn|struct|enum|impl|trait|func|package|readonly|private|protected|public)\b|\b(\d+(?:\.\d+)?)\b/g;
     let last = 0;
     let out = '';
     let m;

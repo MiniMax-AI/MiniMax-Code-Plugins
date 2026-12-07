@@ -228,12 +228,18 @@ function listFilesViaWalk(repoRoot, maxFiles = 10000) {
   return results;
 }
 
+function trimTrailingSlashes(s) {
+  let out = s;
+  while (out.endsWith('/')) out = out.slice(0, -1);
+  return out;
+}
+
 export function discoverWorkspace(repoRoot, options = {}) {
   const absRoot = path.resolve(repoRoot);
   const includeTests = options.includeTests !== false;
   const maxFiles = options.maxFiles ?? 6000;
   const scopePrefix = options.scope
-    ? normalizeRelPath(options.scope).replace(/\/+$/u, '')
+    ? trimTrailingSlashes(normalizeRelPath(options.scope))
     : '';
 
   const rawFiles = listFilesViaGit(absRoot) ?? listFilesViaWalk(absRoot, maxFiles * 2);

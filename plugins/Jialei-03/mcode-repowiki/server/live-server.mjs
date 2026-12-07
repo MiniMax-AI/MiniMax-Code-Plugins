@@ -292,8 +292,10 @@ export async function startLiveWikiServer(options = {}) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not Found');
     } catch (err) {
+      // Keep details in the server log; the browser only gets a fixed message.
+      process.stderr.write(`repowiki live-server error: ${err instanceof Error ? err.message : String(err)}\n`);
       res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+      res.end(JSON.stringify({ error: 'Internal server error' }));
     }
   });
 
