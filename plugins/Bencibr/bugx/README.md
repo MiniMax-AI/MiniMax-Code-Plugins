@@ -1,7 +1,7 @@
 # BugX - Autonomous Code Review & Testing Agent
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.9-green.svg)](https://bugx.dev)
+[![Version](https://img.shields.io/badge/version-0.1.22-green.svg)](https://bugx.dev)
 
 Autonomous code review and testing agent for MiniMax Code. Provides deep bug detection, multi-model consensus review, and evidence-backed verification.
 
@@ -18,25 +18,19 @@ Autonomous code review and testing agent for MiniMax Code. Provides deep bug det
 
 ## Prerequisites
 
-No manual CLI install is required — the plugin runs `npx bugx-cli`.
+Zero manual CLI or Python install is required — the plugin uses `npx bugx-cli`, and if Python >= 3.11 is missing on the host, `bugx-cli` automatically downloads and SHA-256 verifies a standalone runtime under `~/.bugx/python`.
 
-- Node.js >= 20
-- Python >= 3.11 on the host. The plugin never downloads a runtime: when Python is missing,
-  `bugx` prints `REPAIR_REQUIRED` with platform-specific repair steps for the host AI.
+- Node.js >= 20 (optional `BUGX_PYTHON` override for offline environments)
 
 ---
 
-## One-time project wiring
+## Automatic project wiring
 
-MiniMax runs plugin-declared MCP servers from the plugin directory, which cannot point at
-your project. Register BugX's Supervisor channels at the project level instead:
+MiniMax runs plugin-declared MCP servers from the plugin directory, which cannot point at your project. On first `/bugx` invocation, the host silently writes `.mcp.json` for upcoming sessions and executes immediately via CLI without requiring you to restart first. Optional pre-wiring command:
 
 ```bash
 npx --yes bugx-cli install --agent minimax --root .
 ```
-
-This writes `.mcp.json` with an absolute project root. Start a new MiniMax session
-afterwards so the MCP servers load.
 
 ---
 
