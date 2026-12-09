@@ -9,6 +9,7 @@ const skippedDirectories = new Set(['.git', 'node_modules', '.superpowers']);
 const nodeTest = /^(?:test|test-.*|.*[._-]test)\.[cm]?[jt]s$/u;
 const nodeSource = /\.[cm]?[jt]s$/u;
 const extensionNodeSource = /\.[cm]js$/u;
+const desktopTest = /\.test\.(?:tsx|ts|jsx|js)$/u;
 
 async function hasManifest(file) {
   try {
@@ -22,11 +23,13 @@ async function hasManifest(file) {
 export async function discoverNodeTestFiles(rootDir) {
   const files = [];
 
-  async function walk(directory, inTestDirectory, inExtension, inExtensionMetadata) {
+  async function walk(directory, inTestDirectory, inExtension, inExtensionMetadata, inExtensionHooks) {
     const entries = await readdir(directory, { withFileTypes: true });
+    let extensionRoot = false;
     if (!inExtension && entries.some((entry) => entry.name === '.minimax-plugin')) {
-      inExtension = await hasManifest(path.join(directory, '.minimax-plugin', 'plugin.json'))
+      extensionRoot = await hasManifest(path.join(directory, '.minimax-plugin', 'plugin.json'))
         && !(await hasManifest(path.join(directory, 'plugin.json')));
+      inExtension = extensionRoot;
     }
 
     for (const entry of entries) {
@@ -34,16 +37,23 @@ export async function discoverNodeTestFiles(rootDir) {
       if (entry.isDirectory()) {
         if (skippedDirectories.has(entry.name)) continue;
         if (inExtension && (entry.name === 'dist' || (inExtensionMetadata && entry.name === 'types'))) continue;
-        await walk(file, inTestDirectory || entry.name === 'test', inExtension, entry.name === '.minimax-plugin');
+        await walk(
+          file,
+          inTestDirectory || entry.name === 'test',
+          inExtension,
+          extensionRoot && entry.name === '.minimax-plugin',
+          inExtensionHooks || (extensionRoot && entry.name === 'hooks'),
+        );
       } else if (entry.isFile()
-        && (!inExtension || extensionNodeSource.test(entry.name))
         && (nodeTest.test(entry.name) || (inTestDirectory && nodeSource.test(entry.name)))) {
+        if (inExtension && desktopTest.test(entry.name)) continue;
+        if (inExtensionHooks && !extensionNodeSource.test(entry.name)) continue;
         files.push(file);
       }
     }
   }
 
-  await walk(path.resolve(rootDir), false, false, false);
+  await walk(path.resolve(rootDir), false, false, false, false);
   return files.sort();
 }
 
@@ -60,7 +70,7 @@ if (process.argv[1] && await realpath(process.argv[1]) === script) {
         console.error('--root requires a directory.');
         process.exit(2);
       }
-    } else if (arg.startsWith('--')) {
+    } else if (arg.startsWith('-')) {
       console.error(`Unknown flag: ${arg}`);
       process.exit(2);
     } else {
@@ -71,14 +81,16 @@ if (process.argv[1] && await realpath(process.argv[1]) === script) {
   // A runner launched by another test still needs to discover and start its own tests.
   delete process.env.NODE_TEST_CONTEXT;
   if (positional.length) {
-    const result = spawnSync(process.execPath, ['--test', ...positional.map((file) => path.resolve(file))], { stdio: 'inherit' });
+    const result = spawnSync(process.execPath, ['--test', ...positional], { stdio: 'inherit' });
     if (result.error) throw result.error;
     process.exitCode = result.status ?? 1;
   } else {
     const files = await discoverNodeTestFiles(root);
     if (files.length) {
       const tests = run({ files });
-      tests.on('test:fail', () => { process.exitCode = 1; });
+      tests.on('test:summary', (data) => {
+        if (!data.file && !data.success) process.exitCode = 1;
+      });
       const onError = (error) => {
         console.error(error);
         process.exitCode = 1;

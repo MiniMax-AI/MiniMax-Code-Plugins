@@ -70,7 +70,7 @@ test('targeted runner discovers Node tests and isolates Desktop tests', async (c
     [`${extension}/tests/server.test.mjs`]: passing('extension server'),
   };
   for (const relativePath of ['hooks/register.test.tsx', 'hooks/helper.test.ts', 'hooks/view.test.jsx',
-    'tests/register.test.js', 'tests/test-register.mts', 'tests/register_test.cts']) {
+    'hooks/nested/test-register.mts', 'hooks/register_test.cts', 'tests/register.test.js']) {
     files[`${extension}/${relativePath}`] = "import '@minimax/mcode-plugin-extension/testing';";
   }
   for (const relativePath of ['dist/test.mjs', '.minimax-plugin/types/test.mjs', 'node_modules/test.mjs']) {
@@ -88,6 +88,53 @@ test('targeted runner discovers Node tests and isolates Desktop tests', async (c
   const empty = await fixture(context);
   await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('wrong root');");
   assert.equal((await cli('run-tests.mjs', workspace, '--root', empty)).stdout, '');
+});
+
+test('Extension scaffold keeps the example license verbatim', async (context) => {
+  const workspace = await fixture(context);
+  await cli('create-plugin.mjs', workspace, '--extension', 'alice/license-check');
+  const license = await readFile(path.join(workspace, 'plugins/alice/license-check/LICENSE'), 'utf8');
+  assert.match(license, /^Copyright \(c\) 2026 MiniMax Code contributors$/mu);
+  assert.equal(license, await readFile(path.join(repositoryRoot, 'examples/hello-mcode-extension/LICENSE'), 'utf8'));
+});
+
+test('Extension scaffold rejects unknown short flags', async (context) => {
+  const workspace = await fixture(context);
+  await assert.rejects(cli('create-plugin.mjs', workspace, 'alice/flag-check', '--extension', '-q'), /Unknown flag: -q/u);
+});
+
+test('targeted runner rejects unknown short flags', async (context) => {
+  const workspace = await fixture(context);
+  await assert.rejects(cli('run-tests.mjs', workspace, '-q'), { code: 2, stderr: 'Unknown flag: -q\n' });
+});
+
+test('targeted runner forwards relative positional files from a bracketed cwd', async (context) => {
+  const workspace = path.join(await fixture(context), '[bracketed]');
+  await mkdir(workspace);
+  await writeFile(path.join(workspace, 'one.test.mjs'), "throw new Error('explicit bracketed test ran');");
+  await assert.rejects(cli('run-tests.mjs', workspace, 'one.test.mjs'), { code: 1, stdout: /explicit bracketed test ran/u });
+});
+
+test('targeted discovery runs eligible JavaScript and TypeScript inside Extension tests', async (context) => {
+  const workspace = await fixture(context);
+  const extension = path.join(workspace, 'plugins/bob/ext');
+  await mkdir(path.join(extension, '.minimax-plugin'), { recursive: true });
+  await mkdir(path.join(extension, 'tests'));
+  await writeFile(path.join(extension, '.minimax-plugin/plugin.json'), '{}');
+  await writeFile(path.join(extension, 'tests/test-parser.js'), "throw new Error('ordinary discovery failure');");
+  await writeFile(path.join(extension, 'tests/helper.test.mts'), "console.log('typed Extension test ran');");
+  await assert.rejects(cli('run-tests.mjs', workspace, '--root', workspace), {
+    code: 1,
+    stdout: /(?=[\s\S]*ordinary discovery failure)(?=[\s\S]*typed Extension test ran)/u,
+  });
+});
+
+test('targeted discovery exits successfully for a failing TODO test', async (context) => {
+  const workspace = await fixture(context);
+  await writeFile(path.join(workspace, 'todo.test.mjs'), `import test from 'node:test';
+test('expected TODO failure', { todo: true }, () => { throw new Error('expected'); });`);
+  const { stdout } = await cli('run-tests.mjs', workspace, '--root', workspace);
+  assert.match(stdout, /expected TODO failure/u);
 });
 
 test('targeted runner validates flags and forwards exact positional files and status', async (context) => {

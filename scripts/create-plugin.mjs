@@ -17,7 +17,7 @@ for (let index = 0; index < args.length; index += 1) {
   } else if (arg === '--root') {
     root = args[++index];
     if (!root || root.startsWith('-')) throw new Error('--root requires a directory.');
-  } else if (arg.startsWith('--')) {
+  } else if (arg.startsWith('-')) {
     throw new Error(`Unknown flag: ${arg}`);
   } else if (contribution) {
     throw new Error(`Unexpected argument: ${arg}`);
@@ -63,10 +63,7 @@ if (extension) {
     }, null, 2)}\n`),
     write('README.md', `# ${title}\n\nTODO: Describe this Extension and how to try it.\n\n## Requirements\n\n- MiniMax Code Desktop with Plugin Extension support.\n`),
     ...['hooks/hooks.json', 'hooks/state.ts', 'hooks/register.tsx', 'hooks/register.test.tsx', 'icon.png', 'LICENSE']
-      .map(async (file) => {
-        const contents = await readFile(path.join(example, file));
-        await write(file, file === 'LICENSE' ? contents.toString('utf8').replace('MiniMax Code contributors', owner) : contents);
-      }),
+      .map(async (file) => write(file, await readFile(path.join(example, file)))),
   ]);
 } else {
   await mkdir(skillRoot, { recursive: true });
