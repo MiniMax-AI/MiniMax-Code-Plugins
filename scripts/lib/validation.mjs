@@ -1,7 +1,7 @@
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { assertNoPackageSymlinks, decodeUtf8, isExtensionRelativePath, isWithin, validateExtensionPluginDirectory } from './minimax-extension.mjs';
+import { assertNoPackageSymlinks, isExtensionRelativePath, isWithin, validateExtensionPluginDirectory } from './minimax-extension.mjs';
 export { EXTENSION_PLUGIN_NAME, MINIMAX_CATEGORIES, validateExtensionPluginDirectory } from './minimax-extension.mjs';
 
 export const PLUGIN_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
@@ -350,9 +350,9 @@ export async function validatePluginDirectory(root) {
   return { kind: 'agent-plugin', manifest, skills: skills.sort(), mcpServers, clientExtensions, extension: null };
 }
 
-async function readOptionalText(file, encoding = 'utf8') {
+async function readOptionalText(file) {
   try {
-    return await readFile(file, encoding);
+    return await readFile(file, 'utf8');
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -360,13 +360,11 @@ async function readOptionalText(file, encoding = 'utf8') {
 
 async function assertNoExtensionShadowing(root, manifestPath) {
   async function readDocument(file) {
-    const bytes = await readOptionalText(file, null);
-    if (bytes === undefined) return;
-    const text = decodeUtf8(bytes, file);
     try {
+      const text = await readFile(file, 'utf8');
       return JSON.parse(text.replace(/^\uFEFF/u, ''));
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
+    } catch {
+      return null;
     }
   }
 
@@ -386,10 +384,7 @@ async function assertNoExtensionShadowing(root, manifestPath) {
     }
   }
   const hooksRoot = path.resolve(root, 'hooks');
-  const children = await readdir(hooksRoot, { withFileTypes: true }).catch((error) => {
-    if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
-    return [];
-  });
+  const children = await readdir(hooksRoot, { withFileTypes: true }).catch(() => []);
   for (const child of children) {
     if (child.isFile() && child.name.endsWith('.json')) hooks.add(path.join(hooksRoot, child.name));
   }

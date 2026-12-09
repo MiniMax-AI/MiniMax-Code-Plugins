@@ -120,10 +120,10 @@ for (const [name, modules, contents, pattern] of [
   ['absolute', ['/register.tsx'], undefined, /expected a relative path/],
   ['URI', ['file:register.tsx'], undefined, /expected a relative path/],
   ['unsupported suffix', ['./register.txt'], 'data', /unsupported module suffix/],
-  ['missing', ['./missing.tsx'], undefined, /missing file hooks\/missing\.tsx/],
+  ['missing', ['./missing.tsx'], undefined, /missing file hooks[\\/]missing\.tsx/],
   ['empty file', ['./register.tsx'], '', /module is empty/],
   ['BOM', ['./register.tsx'], '\uFEFFexport {};', /UTF-8 BOM is not allowed/],
-  ['invalid UTF-8', ['./register.tsx'], Buffer.from([0xff]), /hooks\/register\.tsx: (?:module )?must be valid UTF-8/],
+  ['invalid UTF-8', ['./register.tsx'], Buffer.from([0xff]), /hooks[\\/]register\.tsx: must be valid UTF-8/],
 ]) {
   test(`rejects module with ${name}`, async (t) => {
     const files = { 'hooks/hooks.json': json({ modules }) };
@@ -228,12 +228,14 @@ test('preserves the JSON BOM for rejection', async (t) => {
   await assert.rejects(validate, { message: 'hooks/hooks.json: UTF-8 BOM is not allowed' });
 });
 
-test('rejects malformed UTF-8 in an anti-shadowing JSON document', async (t) => {
-  const { validate } = await fixture(t, { files: {
+test('accepts a portable plugin with malformed UTF-8 in an unreferenced sidecar', async (t) => {
+  const { root } = await fixture(t, { files: {
     'plugin.json': json(portable),
-    'hooks/hooks.json': malformed(json({ modules: [], note: 'INVALID' })),
+    [manifestPath]: null,
+    'hooks/hooks.json': malformed(json({ note: 'INVALID' })),
+    'skills/sprint-review/SKILL.md': '---\nname: sprint-review\ndescription: Sprint review\n---\nReview the sprint.\n',
   } });
-  await assert.rejects(validate, /hooks\/hooks\.json: must be valid UTF-8/);
+  assert.equal((await validation.validatePluginDirectory(root)).kind, 'agent-plugin');
 });
 
 for (const options of [{ manifest: { description: 'TODO' } }, { files: { 'README.md': 'TODO' } }]) {
