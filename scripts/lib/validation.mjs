@@ -1,6 +1,9 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { isExtensionRelativePath, isWithin, validateExtensionPluginDirectory } from './minimax-extension.mjs';
+export { EXTENSION_PLUGIN_NAME, MINIMAX_CATEGORIES, validateExtensionPluginDirectory } from './minimax-extension.mjs';
+
 export const PLUGIN_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 export const MCP_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json';
 // Pinned by the proposal at proposals/hooks-detailed-spec.md. The
@@ -308,7 +311,14 @@ export async function validateClientExtensions(root) {
 
 export async function validatePluginDirectory(root) {
   const manifestPath = path.join(root, 'plugin.json');
-  const manifest = validatePluginManifest(parseJson(await readFile(manifestPath, 'utf8'), manifestPath), manifestPath);
+  const extensionManifestPath = path.join(root, '.minimax-plugin', 'plugin.json');
+  const text = await readOptionalText(manifestPath);
+  if (text === undefined) {
+    assert(await readOptionalText(extensionManifestPath) !== undefined, `${root}: expected plugin.json or .minimax-plugin/plugin.json for Plugin Extensions`);
+    return validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl });
+  }
+  await assertNoExtensionShadowing(root, extensionManifestPath);
+  const manifest = validatePluginManifest(parseJson(text, manifestPath), manifestPath);
   const skills = [];
   const skillsRoot = path.join(root, 'skills');
   let children = [];
@@ -332,7 +342,49 @@ export async function validatePluginDirectory(root) {
   }
   const clientExtensions = await validateClientExtensions(root);
   assert(skills.length + mcpServers.length > 0, `${root}: plugin must expose at least one Skill or MCP server`);
-  return { manifest, skills: skills.sort(), mcpServers, clientExtensions };
+  return { kind: 'agent-plugin', manifest, skills: skills.sort(), mcpServers, clientExtensions, extension: null };
+}
+
+async function readOptionalText(file) {
+  try {
+    return await readFile(file, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
+async function assertNoExtensionShadowing(root, manifestPath) {
+  async function readDocument(file) {
+    const text = await readOptionalText(file);
+    if (text === undefined) return;
+    try {
+      return JSON.parse(text.replace(/^\uFEFF/u, ''));
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+  }
+
+  const manifest = await readDocument(manifestPath);
+  const hooks = new Set();
+  if (Array.isArray(manifest?.hooks)) {
+    for (const entry of manifest.hooks) {
+      if (!isExtensionRelativePath(entry)) continue;
+      const file = path.resolve(root, entry);
+      if (isWithin(root, file) && file.endsWith('.json')) hooks.add(file);
+    }
+  }
+  const hooksRoot = path.resolve(root, 'hooks');
+  const children = await readdir(hooksRoot, { withFileTypes: true }).catch((error) => {
+    if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
+    return [];
+  });
+  for (const child of children) {
+    if (child.isFile() && child.name.endsWith('.json')) hooks.add(path.join(hooksRoot, child.name));
+  }
+  for (const file of hooks) {
+    const doc = await readDocument(file);
+    assert(!isRecord(doc) || !Object.hasOwn(doc, 'modules'), `${file}: remove root plugin.json for Plugin Extensions because MiniMax Code Desktop prioritizes it and shadows .minimax-plugin/plugin.json`);
+  }
 }
 
 export async function validateHostedPluginDirectory(root, { owner, pluginName }) {
@@ -341,12 +393,18 @@ export async function validateHostedPluginDirectory(root, { owner, pluginName })
   await assertNoSymlinks(root);
   const result = await validatePluginDirectory(root);
   assert(result.manifest.name === pluginName, `${root}: plugin.json name must equal directory name ${pluginName}`);
-  assert(typeof result.manifest.license === 'string' && result.manifest.license.length > 0, `${root}: plugin.json must declare a license`);
+  if (result.kind === 'agent-plugin') {
+    assert(typeof result.manifest.license === 'string' && result.manifest.license.length > 0, `${root}: plugin.json must declare a license`);
+  }
   for (const file of ['README.md', 'LICENSE']) {
     const contents = await readFile(path.join(root, file), 'utf8');
     assert(contents.trim().length > 0, `${root}: ${file} must not be empty`);
   }
-  for (const file of await listTextContractFiles(root)) {
+  const contractFiles = await listTextContractFiles(root, result.kind);
+  if (result.kind === 'minimax-extension') {
+    for (const hook of result.hooks) contractFiles.add(path.join(root, hook));
+  }
+  for (const file of contractFiles) {
     const contents = await readFile(file, 'utf8');
     assert(!/\bTODO\b/u.test(contents), `${file}: replace every TODO before submission`);
   }
@@ -361,12 +419,21 @@ async function assertNoSymlinks(root) {
   }
 }
 
-async function listTextContractFiles(root) {
-  const files = [];
-  for (const child of await readdir(root, { withFileTypes: true })) {
-    const file = path.join(root, child.name);
-    if (child.isDirectory()) files.push(...await listTextContractFiles(file));
-    else if (child.isFile() && (child.name.endsWith('.md') || ['plugin.json', 'mcp.json'].includes(child.name))) files.push(file);
+async function listTextContractFiles(root, kind) {
+  const files = new Set();
+  async function walk(directory) {
+    for (const child of await readdir(directory, { withFileTypes: true })) {
+      const file = path.join(directory, child.name);
+      if (child.isDirectory()) await walk(file);
+      else if (child.isFile() && (
+        child.name.endsWith('.md') || ['plugin.json', 'mcp.json'].includes(child.name)
+        || (kind === 'minimax-extension' && (
+          /\.(?:mcp|app)\.json$/u.test(child.name)
+          || (directory === path.join(root, 'hooks') && child.name.endsWith('.json'))
+        ))
+      )) files.add(file);
+    }
   }
+  await walk(root);
   return files;
 }
