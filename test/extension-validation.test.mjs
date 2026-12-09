@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -228,15 +228,45 @@ test('preserves the JSON BOM for rejection', async (t) => {
   await assert.rejects(validate, { message: 'hooks/hooks.json: UTF-8 BOM is not allowed' });
 });
 
-test('accepts a portable plugin with malformed UTF-8 in an unreferenced sidecar', async (t) => {
-  const { root } = await fixture(t, { files: {
+function portableFixture(t, files = {}) {
+  return fixture(t, { files: {
     'plugin.json': json(portable),
     [manifestPath]: null,
-    'hooks/hooks.json': malformed(json({ note: 'INVALID' })),
     'skills/sprint-review/SKILL.md': '---\nname: sprint-review\ndescription: Sprint review\n---\nReview the sprint.\n',
+    ...files,
   } });
-  assert.equal((await validation.validatePluginDirectory(root)).kind, 'agent-plugin');
+}
+
+for (const [label, content] of [
+  ['malformed UTF-8', malformed(json({ note: 'INVALID' }))],
+  ['invalid JSON', '{"note":'],
+]) {
+  test(`accepts a portable plugin with ${label} in an unreferenced sidecar`, async (t) => {
+    const { root } = await portableFixture(t, { 'hooks/hooks.json': content });
+    assert.equal((await validation.validatePluginDirectory(root)).kind, 'agent-plugin');
+  });
+}
+
+test('propagates an error when a declared hook document is a directory', async (t) => {
+  const { root } = await portableFixture(t, { [manifestPath]: json({ hooks: ['hooks/bad.json'] }) });
+  await mkdir(path.join(root, 'hooks', 'bad.json'));
+  await assert.rejects(() => validation.validatePluginDirectory(root), { code: 'EISDIR' });
 });
+
+for (const [entry, mode] of [['hooks/hooks.json', 0o644], ['hooks', 0o755]]) {
+  test(`propagates EACCES for ${entry}`, {
+    skip: !(process.platform !== 'win32' && process.getuid?.() !== 0),
+  }, async (t) => {
+    const { root } = await portableFixture(t);
+    const target = path.join(root, entry);
+    await chmod(target, 0);
+    try {
+      await assert.rejects(() => validation.validatePluginDirectory(root), { code: 'EACCES' });
+    } finally {
+      await chmod(target, mode);
+    }
+  });
+}
 
 for (const options of [{ manifest: { description: 'TODO' } }, { files: { 'README.md': 'TODO' } }]) {
   test(`rejects TODO in ${options.manifest ? manifestPath : 'README.md'}`, async (t) => {

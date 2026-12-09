@@ -360,11 +360,18 @@ async function readOptionalText(file) {
 
 async function assertNoExtensionShadowing(root, manifestPath) {
   async function readDocument(file) {
+    let text;
     try {
-      const text = await readFile(file, 'utf8');
+      text = await readFile(file, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+      throw error;
+    }
+    try {
       return JSON.parse(text.replace(/^\uFEFF/u, ''));
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof SyntaxError) return null;
+      throw error;
     }
   }
 
@@ -384,7 +391,10 @@ async function assertNoExtensionShadowing(root, manifestPath) {
     }
   }
   const hooksRoot = path.resolve(root, 'hooks');
-  const children = await readdir(hooksRoot, { withFileTypes: true }).catch(() => []);
+  const children = await readdir(hooksRoot, { withFileTypes: true }).catch((error) => {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return [];
+    throw error;
+  });
   for (const child of children) {
     if (child.isFile() && child.name.endsWith('.json')) hooks.add(path.join(hooksRoot, child.name));
   }
