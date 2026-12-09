@@ -320,6 +320,14 @@ function portableFixture(t, files = {}) {
   } });
 }
 
+test('rejects a symlinked portable manifest before attempting to read its target', async (t) => {
+  const { root, workspace } = await portableFixture(t, { 'plugin.json': null });
+  const outside = path.join(workspace, 'outside');
+  await mkdir(outside);
+  await symlink(outside, path.join(root, 'plugin.json'), 'dir');
+  await assert.rejects(() => validation.validatePluginDirectory(root), /symlinks are not allowed/u);
+});
+
 for (const [label, content] of [
   ['malformed UTF-8', malformed(json({ note: 'INVALID' }))],
   ['invalid JSON', '{"note":'],

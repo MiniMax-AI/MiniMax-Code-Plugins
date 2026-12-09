@@ -4,6 +4,7 @@ import path from 'node:path';
 import { run } from 'node:test';
 import { spec } from 'node:test/reporters';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { isExtensionRelativePath, isWithin } from './lib/minimax-extension.mjs';
 
@@ -11,6 +12,18 @@ const nodeTest = /^(?:test|test-.*|.*[._-]test)\.[cm]?[jt]s$/u;
 const nodeSource = /\.[cm]?[jt]s$/u;
 const extensionNodeSource = /\.[cm]js$/u;
 const desktopTest = /\.test\.(?:tsx|ts|jsx|js)$/u;
+const NODE_VALUE_OPTIONS = {
+  ...Object.fromEntries([
+    'test-name-pattern', 'test-skip-pattern', 'test-reporter', 'test-reporter-destination',
+    'test-concurrency', 'test-timeout', 'test-shard', 'test-global-setup', 'test-isolation',
+    'test-rerun-failures', 'import', 'loader', 'experimental-loader', 'env-file',
+    'env-file-if-exists', 'input-type', 'watch-path',
+  ].map((name) => [name, { type: 'string' }])),
+  conditions: { type: 'string', short: 'C' },
+  require: { type: 'string', short: 'r' },
+  eval: { type: 'string', short: 'e' },
+  print: { type: 'string', short: 'p' },
+};
 
 async function hasManifest(file) {
   try {
@@ -58,7 +71,7 @@ export async function discoverNodeTestFiles(rootDir) {
       if (extensionRoot) {
         const moduleFile = await discoverExtensionModule(directory, manifest);
         extension = { moduleFile, sourceDirs: [path.join(directory, 'hooks')] };
-        if (moduleFile) extension.sourceDirs.push(path.dirname(moduleFile));
+        if (moduleFile && path.dirname(moduleFile) !== directory) extension.sourceDirs.push(path.dirname(moduleFile));
       }
     }
 
@@ -104,9 +117,12 @@ if (process.argv[1] && await realpath(process.argv[1]) === script) {
       console.error(extra.startsWith('-') ? `Unknown flag: ${extra}` : '--root cannot be combined with positional files.');
       process.exit(2);
     }
-  } else if (args.length && !(options.some((arg) => !arg.startsWith('-')) || (separator !== -1 && separator < args.length - 1))) {
-    console.error(`Unknown flag: ${args[0]}`);
-    process.exit(2);
+  } else if (args.length) {
+    const { positionals } = parseArgs({ args, strict: false, allowPositionals: true, options: NODE_VALUE_OPTIONS });
+    if (!positionals.length) {
+      console.error(`Unknown flag: ${args[0]}`);
+      process.exit(2);
+    }
   }
 
   // A runner launched by another test still needs to discover and start its own tests.

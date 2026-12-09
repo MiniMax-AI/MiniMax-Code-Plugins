@@ -312,8 +312,10 @@ export async function validateClientExtensions(root) {
 export async function validatePluginDirectory(root) {
   const manifestPath = path.join(root, 'plugin.json');
   const extensionManifestPath = path.join(root, '.minimax-plugin', 'plugin.json');
-  const text = await readOptionalText(manifestPath);
-  if (text === undefined) {
+  const portableManifest = await lstat(manifestPath).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (!portableManifest) {
     try {
       await lstat(extensionManifestPath);
     } catch (error) {
@@ -323,6 +325,7 @@ export async function validatePluginDirectory(root) {
     return validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl });
   }
   await assertNoPackageSymlinks(root, assert);
+  const text = await readFile(manifestPath, 'utf8');
   await assertNoExtensionShadowing(root, extensionManifestPath);
   const manifest = validatePluginManifest(parseJson(text, manifestPath), manifestPath);
   const skills = [];
@@ -349,14 +352,6 @@ export async function validatePluginDirectory(root) {
   const clientExtensions = await validateClientExtensions(root);
   assert(skills.length + mcpServers.length > 0, `${root}: plugin must expose at least one Skill or MCP server`);
   return { kind: 'agent-plugin', manifest, skills: skills.sort(), mcpServers, clientExtensions, extension: null };
-}
-
-async function readOptionalText(file) {
-  try {
-    return await readFile(file, 'utf8');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
 }
 
 async function assertNoExtensionShadowing(root, manifestPath) {

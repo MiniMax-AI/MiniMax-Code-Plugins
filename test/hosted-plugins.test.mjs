@@ -177,13 +177,37 @@ test('targeted runner skips a custom Desktop module and its TypeScript helpers',
   assert.match(stdout, /outside Node test ran/u);
 });
 
+test('targeted runner preserves eligible Node tests beside a root-level Desktop module', async (context) => {
+  const workspace = await fixture(context);
+  await mkdir(path.join(workspace, '.minimax-plugin'));
+  await mkdir(path.join(workspace, 'tests'));
+  await writeFile(path.join(workspace, '.minimax-plugin/plugin.json'), '{"hooks":["hooks.json"]}');
+  await writeFile(path.join(workspace, 'hooks.json'), '{"modules":["./register.tsx"]}');
+  await writeFile(path.join(workspace, 'register.tsx'), "throw new Error('Desktop entry ran');");
+  await writeFile(path.join(workspace, 'tests/test-parser.js'), "console.log('parser test ran');");
+  const { stdout } = await cli('run-tests.mjs', workspace, '--root', workspace);
+  assert.match(stdout, /parser test ran/u);
+});
+
+test('targeted runner rejects reporter options without explicit files', async (context) => {
+  const workspace = await fixture(context);
+  await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('unexpected native discovery');");
+  for (const args of [['--test-reporter=spec'], ['--test-reporter', 'spec']]) {
+    await assert.rejects(cli('run-tests.mjs', workspace, ...args), {
+      code: 2, stdout: '', stderr: `Unknown flag: ${args[0]}\n`,
+    });
+  }
+});
+
 test('targeted runner forwards a native test filter with an explicit file', async (context) => {
   const workspace = await fixture(context);
   await writeFile(path.join(workspace, 'one.test.mjs'), `import test from 'node:test';
 test('target', () => console.log('target ran'));
 test('other', () => { throw new Error('filter did not apply'); });`);
-  const { stdout } = await cli('run-tests.mjs', workspace, '--test-name-pattern=target', 'one.test.mjs');
-  assert.match(stdout, /target ran/u);
+  for (const args of [['--test-name-pattern=target'], ['--test-name-pattern', 'target']]) {
+    const { stdout } = await cli('run-tests.mjs', workspace, ...args, 'one.test.mjs');
+    assert.match(stdout, /target ran/u);
+  }
 });
 
 test('targeted runner forwards relative positional files from a bracketed cwd', async (context) => {
