@@ -5,7 +5,6 @@ import { run } from 'node:test';
 import { spec } from 'node:test/reporters';
 import { fileURLToPath } from 'node:url';
 
-const skippedDirectories = new Set(['.git', 'node_modules', '.superpowers']);
 const nodeTest = /^(?:test|test-.*|.*[._-]test)\.[cm]?[jt]s$/u;
 const nodeSource = /\.[cm]?[jt]s$/u;
 const extensionNodeSource = /\.[cm]js$/u;
@@ -23,7 +22,7 @@ async function hasManifest(file) {
 export async function discoverNodeTestFiles(rootDir) {
   const files = [];
 
-  async function walk(directory, inTestDirectory, inExtension, inExtensionMetadata, inExtensionHooks) {
+  async function walk(directory, inTestDirectory, inExtension, inExtensionHooks) {
     const entries = await readdir(directory, { withFileTypes: true });
     let extensionRoot = false;
     if (!inExtension && entries.some((entry) => entry.name === '.minimax-plugin')) {
@@ -33,15 +32,14 @@ export async function discoverNodeTestFiles(rootDir) {
     }
 
     for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue;
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) {
-        if (skippedDirectories.has(entry.name)) continue;
-        if (inExtension && (entry.name === 'dist' || (inExtensionMetadata && entry.name === 'types'))) continue;
+        if (entry.name === 'node_modules' || (extensionRoot && entry.name === 'dist')) continue;
         await walk(
           file,
           inTestDirectory || entry.name === 'test',
           inExtension,
-          extensionRoot && entry.name === '.minimax-plugin',
           inExtensionHooks || (extensionRoot && entry.name === 'hooks'),
         );
       } else if (entry.isFile()
@@ -53,7 +51,7 @@ export async function discoverNodeTestFiles(rootDir) {
     }
   }
 
-  await walk(path.resolve(rootDir), false, false, false, false);
+  await walk(path.resolve(rootDir), false, false, false);
   return files.sort();
 }
 

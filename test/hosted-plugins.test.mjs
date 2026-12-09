@@ -115,6 +115,29 @@ test('targeted runner discovers Node tests and isolates Desktop tests', async (c
   assert.equal((await cli('run-tests.mjs', workspace, '--root', empty)).stdout, '');
 });
 
+test('Extension discovery matches native Node for hidden entries and nested dist', async (context) => {
+  const workspace = await fixture(context);
+  const files = {
+    '.minimax-plugin/plugin.json': '{}',
+    'hooks/nested/dist/legacy.test.cjs': "console.log('nested dist ran');",
+    '.hidden/helper.test.mjs': "console.log('hidden directory ran');",
+    'test/.helper.test.mjs': "console.log('hidden file ran');",
+  };
+  for (const [relativePath, contents] of Object.entries(files)) {
+    const file = path.join(workspace, relativePath);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, contents);
+  }
+  const options = { cwd: workspace, env: { ...process.env } };
+  delete options.env.NODE_TEST_CONTEXT;
+  const native = await execFileAsync(process.execPath, ['--test'], options);
+  const targeted = await cli('run-tests.mjs', workspace, '--root', workspace);
+  for (const { stdout } of [native, targeted]) {
+    assert.match(stdout, /nested dist ran/u);
+    assert.doesNotMatch(stdout, /hidden (?:directory|file) ran/u);
+  }
+});
+
 test('Extension scaffold keeps the example license verbatim', async (context) => {
   const workspace = await fixture(context);
   await cli('create-plugin.mjs', workspace, '--extension', 'alice/license-check');

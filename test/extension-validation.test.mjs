@@ -63,7 +63,12 @@ const mcp = (servers) => json({ schemaVersion: 1, mcpServers: servers });
 
 test('accepts todo-panel, including source with literal TODO and tsconfig', async (t) => {
   const { validate } = await fixture(t, { name: 'todo-panel', manifest: { category: 'Tools', mcpServers: ['todo-panel.mcp.json'] }, files: {
-    'todo-panel.mcp.json': mcp({ 'todo-panel': stdio }),
+    'todo-panel.mcp.json': mcp({ 'todo-panel': {
+      ...stdio,
+      env: {},
+      description: "The agent's tools for the todo panel. todo_list reads the list the extension stored; todo_add, todo_done and todo_update are carried out by the extension, and the server answers with the receipt the extension leaves.",
+      timeout: 30000,
+    } }),
     'todo-server.mjs': 'export {};',
     'tsconfig.json': '{}',
     'hooks/register.tsx': 'export const empty = "No TODO items";',
@@ -76,18 +81,82 @@ test('accepts todo-panel, including source with literal TODO and tsconfig', asyn
 test('accepts hybrid Extensions', async (t) => {
   const { validate } = await fixture(t, { manifest: {
     skills: ['skills/sprint-review/SKILL.md'], apps: ['linear.app.json'], mcpServers: ['remote.mcp.json'],
-    icon: 'icon.jpeg', darkIcon: 'dark.webp',
+    icon: 'icon.jpeg', darkIcon: 'assets/icon-dark.webp',
   }, files: {
     'skills/sprint-review/SKILL.md': '---\nname: sprint-review\ndescription: Sprint review\n---\nReview the sprint.\n',
     'linear.app.json': json({ schemaVersion: 1, provider: 'linear' }),
     'remote.mcp.json': mcp({ remote_server: { type: 'streamable-http', url: 'https://example.com/mcp' } }),
     'icon.jpeg': Buffer.from('ffd8ff', 'hex'),
-    'dark.webp': 'RIFF0000WEBP',
+    'assets/icon-dark.webp': 'RIFF0000WEBP',
   } });
   const result = await validate();
   assert.deepEqual(result.skills, ['sprint-review']);
   assert.deepEqual(result.mcpServers, ['remote_server']);
 });
+
+test('accepts MCP v1 wrapper schema and metadata for each transport', async (t) => {
+  const metadata = { description: 'Server', timeout: 1000, tools: [
+    { name: 'List_items.v1', description: 'List items', inputSchema: { type: 'object' } },
+  ] };
+  const { validate } = await fixture(t, {
+    manifest: { mcpServers: ['server.mcp.json'] },
+    files: { 'server.mcp.json': json({
+      $schema: 'https://example.com/mcp-v1.schema.json',
+      schemaVersion: 1,
+      mcpServers: {
+        local: { type: 'stdio', command: 'node', ...metadata },
+        remote: { type: 'streamable-http', url: 'https://example.com/mcp', ...metadata },
+        events: { type: 'sse', url: 'https://example.com/events', ...metadata },
+      },
+    }) },
+  });
+  assert.deepEqual((await validate()).mcpServers, ['events', 'local', 'remote']);
+});
+
+const local = { type: 'stdio', command: 'node' };
+for (const [label, document, pattern] of [
+  ['empty servers', mcp({}), /at least one MCP server/],
+  ['unknown wrapper field', json({ schemaVersion: 1, mcpServers: { local }, unknown: true }), /unsupported field/],
+  ['non-string schema', json({ $schema: 1, schemaVersion: 1, mcpServers: { local } }), /\$schema must be a string/],
+  ...['0server', 'server..one', 'server_', 'a'.repeat(81)].map((name) =>
+    [`server name ${name}`, mcp({ [name]: local }), /invalid MCP server/]),
+  ...[
+    ['zero timeout', { timeout: 0 }, /timeout must be a positive integer/],
+    ['fractional timeout', { timeout: 1.5 }, /timeout must be a positive integer/],
+    ['blank description', { description: ' ' }, /description must be a non-blank string/],
+    ['duplicate tool names', { tools: [{ name: 'list' }, { name: 'list' }] }, /duplicate tool name/],
+    ['invalid tool name', { tools: [{ name: 'list items' }] }, /invalid tool name/],
+    ['invalid tool schema', { tools: [{ name: 'list', inputSchema: [] }] }, /inputSchema must be an object/],
+    ['unknown tool field', { tools: [{ name: 'list', unknown: true }] }, /unsupported field/],
+    ['unknown server field', { unknown: true }, /unsupported field/],
+  ].map(([label, fields, pattern]) => [label, mcp({ local: { ...local, ...fields } }), pattern]),
+]) {
+  test(`rejects MCP v1 ${label}`, async (t) => {
+    const { validate } = await fixture(t, {
+      manifest: { mcpServers: ['server.mcp.json'] },
+      files: { 'server.mcp.json': document },
+    });
+    await assert.rejects(validate, pattern);
+  });
+}
+
+for (const [field, file] of [
+  ['icon', 'my icon.png'],
+  ['icon', './icon.png'],
+  ['hooks', 'hooks/my hooks.json'],
+  ['hooks', 'hooks/con.json'],
+]) {
+  test(`rejects non-portable manifest ${field} path ${file}`, async (t) => {
+    const { validate } = await fixture(t, field === 'icon' ? {
+      manifest: { icon: file },
+      files: { [file]: Buffer.from('89504e470d0a1a0a', 'hex') },
+    } : {
+      manifest: { hooks: [file] },
+      files: file === 'hooks/con.json' && process.platform === 'win32' ? {} : { [file]: json({ modules: ['./register.tsx'] }) },
+    });
+    await assert.rejects(validate, /expected a portable path/);
+  });
+}
 
 for (const [name, options] of Object.entries({
   'manifest-declared hook': {
@@ -119,6 +188,8 @@ for (const [name, modules, contents, pattern] of [
   ['backslash', ['.\\register.tsx'], undefined, /expected a relative path/],
   ['absolute', ['/register.tsx'], undefined, /expected a relative path/],
   ['URI', ['file:register.tsx'], undefined, /expected a relative path/],
+  ['spaces', ['./my register.tsx'], 'export {};', /expected a portable path/],
+  ['reserved name', ['./nul.tsx'], 'export {};', /expected a portable path/],
   ['unsupported suffix', ['./register.txt'], 'data', /unsupported module suffix/],
   ['missing', ['./missing.tsx'], undefined, /missing file hooks[\\/]missing\.tsx/],
   ['empty file', ['./register.tsx'], '', /module is empty/],
@@ -127,7 +198,9 @@ for (const [name, modules, contents, pattern] of [
 ]) {
   test(`rejects module with ${name}`, async (t) => {
     const files = { 'hooks/hooks.json': json({ modules }) };
-    if (contents !== undefined) files[path.join('hooks', modules[0])] = contents;
+    if (contents !== undefined && !(name === 'reserved name' && process.platform === 'win32')) {
+      files[path.join('hooks', modules[0])] = contents;
+    }
     const { validate } = await fixture(t, { files });
     await assert.rejects(validate, pattern);
   });

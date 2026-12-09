@@ -9,6 +9,8 @@ const REQUIRED = ['schemaVersion', 'name', 'version', 'description', 'author', '
 const OPTIONAL = ['$schema', 'displayName', 'darkIcon', 'hostBindings'];
 const PROHIBITED = ['.minimax-plugin/types', 'node_modules', 'dist', 'package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'miniapp', 'liveboard', '.claude-plugin', '.codex-plugin'];
 const MODULE_SUFFIX = /\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/u;
+const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu;
+const MCP_METADATA = ['description', 'timeout', 'tools'];
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 const JPEG = Buffer.from('ffd8ff', 'hex');
 const nonblank = (value) => typeof value === 'string' && value.trim().length > 0;
@@ -48,6 +50,15 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   root = await realpath(root);
   const manifestPath = '.minimax-plugin/plugin.json';
 
+  function assertPortablePath(relativePath, label) {
+    const message = `${label}: expected a portable path`;
+    assert(isExtensionRelativePath(relativePath) && relativePath.length <= 512 && /^[\x20-\x7e]+$/u.test(relativePath), message);
+    const segments = relativePath.split('/');
+    assert(segments.length <= 16 && segments.every((segment) =>
+      segment.length <= 128 && /^[A-Za-z0-9._-]+$/u.test(segment)
+      && !segment.endsWith('.') && !WINDOWS_RESERVED.test(segment.split('.', 1)[0])), message);
+  }
+
   function resolve(value, label, base = root) {
     assert(isExtensionRelativePath(value), `${label}: expected a relative path`);
     const target = path.resolve(base, value);
@@ -73,14 +84,13 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   function paths(field, pattern) {
     const values = manifest[field];
     assert(Array.isArray(values), `${manifestPath}: ${field} must be an array`);
-    const normalized = values.map((value) => {
+    for (const value of values) {
       const label = `${manifestPath}: ${field} entry ${String(value)}`;
-      const file = path.relative(root, resolve(value, label)).split(path.sep).join('/');
-      assert(pattern.test(file), `${label}: invalid file pattern`);
-      return file;
-    });
-    assert(new Set(normalized).size === normalized.length, `${manifestPath}: ${field} paths must be unique`);
-    return normalized;
+      assertPortablePath(value, label);
+      assert(pattern.test(value), `${label}: invalid file pattern`);
+    }
+    assert(new Set(values).size === values.length, `${manifestPath}: ${field} paths must be unique`);
+    return values;
   }
 
   const manifest = await readJson(manifestPath);
@@ -110,6 +120,7 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   for (const key of ['icon', 'darkIcon']) {
     if (!Object.hasOwn(manifest, key)) continue;
     const label = `${manifestPath}: ${key}`;
+    assertPortablePath(manifest[key], label);
     const target = resolve(manifest[key], label);
     const suffix = path.extname(target).toLowerCase();
     assert(['.png', '.jpg', '.jpeg', '.webp'].includes(suffix), `${label}: unsupported image extension`);
@@ -136,11 +147,14 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   for (const file of paths('mcpServers', /\.mcp\.json$/u)) {
     const doc = await readJson(file);
     assert(isRecord(doc) && doc.schemaVersion === 1 && isRecord(doc.mcpServers), `${file}: expected schemaVersion 1 and an mcpServers object`);
+    assert(Object.keys(doc).every((key) => ['$schema', 'schemaVersion', 'mcpServers'].includes(key)), `${file}: unsupported field`);
+    assert(doc.$schema === undefined || typeof doc.$schema === 'string', `${file}: $schema must be a string`);
     const entries = Object.entries(doc.mcpServers);
+    assert(entries.length >= 1, `${file}: expected at least one MCP server`);
     assert(mcpServers.length + entries.length <= 8, `${file}: MiniMax Code supports at most 8 MCP servers per plugin`);
     for (const [name, server] of entries) {
       const label = `${file}: ${name}`;
-      assert(/^[a-z0-9][a-z0-9._-]*$/u.test(name) && isRecord(server), `${label}: invalid MCP server`);
+      assert(name.length <= 80 && /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/u.test(name) && isRecord(server), `${label}: invalid MCP server`);
       if (server.type === 'stdio') {
         assert(nonblank(server.command) && !/[\\/\s:\0]/u.test(server.command) && !['.', '..'].includes(server.command), `${label}: command must be a bare executable`);
         assert(server.args === undefined || (Array.isArray(server.args) && server.args.every((arg) => typeof arg === 'string')), `${label}.args must be strings`);
@@ -149,13 +163,26 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
           if (arg.startsWith('./')) await regularFile(resolve(arg, `${label}.args`), `${label}.args`);
         }
         assert(server.env === undefined || (stringMap(server.env, isRecord) && !['PLUGIN_ROOT', 'PLUGIN_DATA'].some((key) => Object.hasOwn(server.env, key))), `${label}.env is invalid`);
-        assert(Object.keys(server).every((key) => ['type', 'command', 'args', 'env'].includes(key)), `${label}: unsupported fields`);
+        assert(Object.keys(server).every((key) => ['type', 'command', 'args', 'env', ...MCP_METADATA].includes(key)), `${label}: unsupported fields`);
       } else if (server.type === 'streamable-http' || server.type === 'sse') {
         assert(typeof server.url === 'string' && isSafeRemoteUrl(server.url), `${label}.url must be HTTPS or loopback HTTP without credentials or fragment`);
         assert(server.headers === undefined || stringMap(server.headers, isRecord), `${label}.headers must contain strings`);
-        assert(Object.keys(server).every((key) => ['type', 'url', 'headers'].includes(key)), `${label}: unsupported fields`);
+        assert(Object.keys(server).every((key) => ['type', 'url', 'headers', ...MCP_METADATA].includes(key)), `${label}: unsupported fields`);
       } else {
         throw new Error(`${label}: unsupported MCP transport ${String(server.type)}`);
+      }
+      assert(server.description === undefined || nonblank(server.description), `${label}: description must be a non-blank string`);
+      assert(server.timeout === undefined || (Number.isInteger(server.timeout) && server.timeout >= 1), `${label}: timeout must be a positive integer`);
+      assert(server.tools === undefined || Array.isArray(server.tools), `${label}: tools must be an array`);
+      const toolNames = new Set();
+      for (const tool of server.tools ?? []) {
+        assert(isRecord(tool), `${label}: tool must be an object`);
+        assert(Object.keys(tool).every((key) => ['name', 'description', 'inputSchema'].includes(key)), `${label}: unsupported field in tool`);
+        assert(typeof tool.name === 'string' && tool.name.length <= 80 && /^[A-Za-z0-9_.-]+$/u.test(tool.name), `${label}: invalid tool name`);
+        assert(!toolNames.has(tool.name), `${label}: duplicate tool name ${tool.name}`);
+        toolNames.add(tool.name);
+        assert(tool.description === undefined || nonblank(tool.description), `${label}: tool description must be a non-blank string`);
+        assert(tool.inputSchema === undefined || isRecord(tool.inputSchema), `${label}: tool inputSchema must be an object`);
       }
       mcpServers.push(name);
     }
@@ -185,6 +212,7 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   assert(Array.isArray(modules) && modules.length === 1, `${hooksPath}: modules must contain exactly one path`);
   const target = resolve(modules[0], `${hooksPath}: modules`, path.dirname(path.join(root, hooksPath)));
   const modulePath = path.relative(root, target).split(path.sep).join('/');
+  assertPortablePath(modulePath, `${hooksPath}: modules`);
   assert(MODULE_SUFFIX.test(modulePath), `${hooksPath}: unsupported module suffix`);
   assert(!/\.(?:test|spec)\./u.test(path.basename(modulePath)), `${hooksPath}: module cannot be a test or spec file`);
   const moduleText = decodeUtf8(await readFile(await regularFile(target, modulePath)), modulePath);
