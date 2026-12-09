@@ -12,17 +12,23 @@ const nodeTest = /^(?:test|test-.*|.*[._-]test)\.[cm]?[jt]s$/u;
 const nodeSource = /\.[cm]?[jt]s$/u;
 const extensionNodeSource = /\.[cm]js$/u;
 const desktopTest = /\.test\.(?:tsx|ts|jsx|js)$/u;
-const NODE_VALUE_OPTIONS = {
+const KNOWN_NODE_TEST_OPTIONS = {
   ...Object.fromEntries([
     'test-name-pattern', 'test-skip-pattern', 'test-reporter', 'test-reporter-destination',
     'test-concurrency', 'test-timeout', 'test-shard', 'test-global-setup', 'test-isolation',
-    'test-rerun-failures', 'import', 'loader', 'experimental-loader', 'env-file',
-    'env-file-if-exists', 'input-type', 'watch-path',
-  ].map((name) => [name, { type: 'string' }])),
-  conditions: { type: 'string', short: 'C' },
-  require: { type: 'string', short: 'r' },
-  eval: { type: 'string', short: 'e' },
-  print: { type: 'string', short: 'p' },
+    'test-rerun-failures', 'test-coverage-include', 'test-coverage-exclude',
+    'test-coverage-branches', 'test-coverage-functions', 'test-coverage-lines',
+    'import', 'loader', 'experimental-loader', 'env-file', 'env-file-if-exists',
+    'input-type', 'watch-path', 'redirect-warnings',
+  ].map((name) => [name, { type: 'string', multiple: true }])),
+  ...Object.fromEntries([
+    'test-only', 'test-force-exit', 'test-update-snapshots', 'experimental-test-coverage',
+    'experimental-test-module-mocks', 'experimental-test-snapshots', 'watch',
+    'watch-preserve-output', 'no-warnings', 'trace-warnings', 'expose-gc',
+    'preserve-symlinks', 'preserve-symlinks-main',
+  ].map((name) => [name, { type: 'boolean', multiple: true }])),
+  conditions: { type: 'string', multiple: true, short: 'C' },
+  require: { type: 'string', multiple: true, short: 'r' },
 };
 
 async function hasManifest(file) {
@@ -117,8 +123,20 @@ if (process.argv[1] && await realpath(process.argv[1]) === script) {
       console.error(extra.startsWith('-') ? `Unknown flag: ${extra}` : '--root cannot be combined with positional files.');
       process.exit(2);
     }
+  } else if (separator !== -1) {
+    if (separator === args.length - 1) {
+      console.error('Expected at least one test file after --.');
+      process.exit(2);
+    }
   } else if (args.length) {
-    const { positionals } = parseArgs({ args, strict: false, allowPositionals: true, options: NODE_VALUE_OPTIONS });
+    let positionals;
+    try {
+      ({ positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: KNOWN_NODE_TEST_OPTIONS }));
+    } catch {
+      const flag = args.find((arg) => arg.startsWith('-')) ?? args[0];
+      console.error(`Unknown flag: ${flag}`);
+      process.exit(2);
+    }
     if (!positionals.length) {
       console.error(`Unknown flag: ${args[0]}`);
       process.exit(2);

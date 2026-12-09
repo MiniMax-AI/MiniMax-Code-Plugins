@@ -210,6 +210,26 @@ test('other', () => { throw new Error('filter did not apply'); });`);
   }
 });
 
+for (const args of [
+  ['--test-coverage-include', '*.js'], ['--test-coverage-include=*.js'],
+  ['--test-coverage-lines', '90'], ['--test-coverage-lines=90'],
+  ['--unlisted-flag', 'value'], ['--'],
+]) {
+  test(`targeted runner rejects ${args.join(' ')} without explicit files`, async (context) => {
+    const workspace = await fixture(context);
+    await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('unexpected native discovery');");
+    await assert.rejects(cli('run-tests.mjs', workspace, ...args), { code: 2, stdout: '' });
+  });
+}
+
+test('targeted runner forwards an unlisted Node option before --', async (context) => {
+  const workspace = await fixture(context);
+  await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('unexpected native discovery');");
+  await writeFile(path.join(workspace, 'one.test.mjs'), "console.log('explicit test ran');");
+  const { stdout } = await cli('run-tests.mjs', workspace, '--experimental-vm-modules', '--', 'one.test.mjs');
+  assert.match(stdout, /explicit test ran/u);
+});
+
 test('targeted runner forwards relative positional files from a bracketed cwd', async (context) => {
   const workspace = path.join(await fixture(context), '[bracketed]');
   await mkdir(workspace);
