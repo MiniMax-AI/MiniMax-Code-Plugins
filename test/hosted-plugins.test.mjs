@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -11,6 +11,113 @@ import { validateHostedPluginDirectory } from '../scripts/lib/validation.mjs';
 
 const execFileAsync = promisify(execFile);
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+async function fixture(context) {
+  const cwd = await mkdtemp(path.join(os.tmpdir(), 'minimax-extension-test-'));
+  context.after(() => rm(cwd, { recursive: true, force: true }));
+  return cwd;
+}
+
+function cli(script, cwd, ...args) {
+  return execFileAsync(process.execPath, [path.join(repositoryRoot, 'scripts', script), ...args], { cwd });
+}
+
+test('Extension scaffold generates a Desktop starter ready for contributor edits', async (context) => {
+  const workspace = await fixture(context);
+  await cli('create-plugin.mjs', workspace, 'alice/status-counter', '--extension');
+  const root = path.join(workspace, 'plugins/alice/status-counter');
+  const contract = { owner: 'alice', pluginName: 'status-counter' };
+  const manifest = '.minimax-plugin/plugin.json';
+  for (const file of [manifest, 'hooks/hooks.json', 'hooks/state.ts', 'hooks/register.tsx',
+    'hooks/register.test.tsx', 'README.md', 'LICENSE']) {
+    assert.ok((await readFile(path.join(root, file))).length, file);
+  }
+  const png = await readFile(path.join(root, 'icon.png'));
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  for (const chunk of ['IHDR', 'IDAT', 'IEND']) assert.ok(png.includes(chunk));
+  await assert.rejects(readFile(path.join(root, 'plugin.json')), { code: 'ENOENT' });
+  for (const file of [manifest, 'README.md']) {
+    await assert.rejects(validateHostedPluginDirectory(root, contract), (error) =>
+      error.message.includes(file.split('/').join(path.sep)) && /replace every TODO/u.test(error.message));
+    const target = path.join(root, file);
+    await writeFile(target, (await readFile(target, 'utf8')).replaceAll('TODO:', 'Starter:'));
+  }
+  assert.equal((await validateHostedPluginDirectory(root, contract)).id, 'alice/status-counter');
+  assert.match((await cli('validate.mjs', workspace, '--root', workspace)).stdout, /OK   plugin alice\/status-counter/u);
+  await cli('create-plugin.mjs', workspace, '--extension', 'alice/other-ext');
+  assert.equal(JSON.parse(await readFile(path.join(workspace, 'plugins/alice/other-ext', manifest))).name, 'other-ext');
+  await assert.rejects(cli('create-plugin.mjs', workspace, '--extension', 'alice/status-counter'), /already exists/u);
+});
+
+test('Extension scaffold rejects invalid names and unknown flags', async (context) => {
+  const workspace = await fixture(context);
+  for (const name of ['alice/0-digit', 'alice/bad_underscore']) {
+    await assert.rejects(cli('create-plugin.mjs', workspace, '--extension', name), /Plugin path must be/u);
+  }
+  await assert.rejects(cli('create-plugin.mjs', workspace, 'alice/valid-name', '--extension', '--bogus'), /unknown.*--bogus/iu);
+});
+
+test('targeted runner discovers Node tests and isolates Desktop tests', async (context) => {
+  const workspace = await fixture(context);
+  const extension = 'plugins/bob/ext';
+  const passing = (name) => `import test from 'node:test'; test('${name}', () => {});\n`;
+  const files = {
+    'test/repo-helper-check.mjs': passing('repo helper'),
+    'plugins/alice/portable/test/portable-check.mjs': passing('portable helper'),
+    [`${extension}/.minimax-plugin/plugin.json`]: '{}',
+    [`${extension}/hooks/themes.ts`]: 'export const theme: string = "light";',
+    [`${extension}/tests/sync.test.mjs`]: `import { theme } from '../hooks/themes.ts'; if (theme !== 'light') throw new Error(theme);\n${passing('extension sync')}`,
+    [`${extension}/tests/server.test.mjs`]: passing('extension server'),
+  };
+  for (const relativePath of ['hooks/register.test.tsx', 'hooks/helper.test.ts', 'hooks/view.test.jsx',
+    'tests/register.test.js', 'tests/test-register.mts', 'tests/register_test.cts']) {
+    files[`${extension}/${relativePath}`] = "import '@minimax/mcode-plugin-extension/testing';";
+  }
+  for (const relativePath of ['dist/test.mjs', '.minimax-plugin/types/test.mjs', 'node_modules/test.mjs']) {
+    files[`${extension}/${relativePath}`] = "throw new Error('must be skipped');";
+  }
+  for (const [relativePath, contents] of Object.entries(files)) {
+    const file = path.join(workspace, relativePath);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, contents);
+  }
+  const { stdout } = await cli('run-tests.mjs', workspace, '--root', workspace);
+  for (const name of ['repo helper', 'portable helper', 'extension sync', 'extension server']) {
+    assert.ok(stdout.includes(name), stdout);
+  }
+  const empty = await fixture(context);
+  await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('wrong root');");
+  assert.equal((await cli('run-tests.mjs', workspace, '--root', empty)).stdout, '');
+});
+
+test('targeted runner validates flags and forwards exact positional files and status', async (context) => {
+  const workspace = await fixture(context);
+  for (const args of [['--bogus-flag'], ['--root'], ['--root', '--bogus-flag']]) {
+    await assert.rejects(cli('run-tests.mjs', workspace, ...args), { code: 2 });
+  }
+  await writeFile(path.join(workspace, 'one.mjs'), "console.log('first explicit file');");
+  await writeFile(path.join(workspace, 'two.mjs'), "throw new Error('second explicit file');");
+  await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('unexpected discovery');");
+  await assert.rejects(cli('run-tests.mjs', workspace, 'one.mjs', 'two.mjs'), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stdout, /first explicit file/u);
+    assert.match(error.stdout, /second explicit file/u);
+    assert.doesNotMatch(error.stdout, /unexpected discovery/u);
+    return true;
+  });
+});
+
+test('repository test discovery covers existing Node tests and skips private and Desktop tests', async () => {
+  const { discoverNodeTestFiles } = await import('../scripts/run-tests.mjs');
+  const files = await discoverNodeTestFiles(repositoryRoot);
+  assert.ok(files.filter((file) => file.endsWith('.mjs')).length >= 90);
+  assert.deepEqual(files, [...files].sort());
+  for (const file of files) {
+    const relativePath = path.relative(repositoryRoot, file);
+    assert.ok(!relativePath.split(path.sep).includes('.superpowers'), relativePath);
+    assert.ok(!relativePath.startsWith(path.join('examples', 'hello-mcode-extension', 'hooks') + path.sep), relativePath);
+  }
+});
 
 test('contributor can scaffold a hosted Skill plugin with one command', async (context) => {
   const workspace = await mkdtemp(path.join(os.tmpdir(), 'minimax-code-plugins-'));

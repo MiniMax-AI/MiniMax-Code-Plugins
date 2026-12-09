@@ -1,0 +1,90 @@
+import { spawnSync } from 'node:child_process';
+import { readdir, realpath, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { run } from 'node:test';
+import { spec } from 'node:test/reporters';
+import { fileURLToPath } from 'node:url';
+
+const skippedDirectories = new Set(['.git', 'node_modules', '.superpowers']);
+const nodeTest = /^(?:test|test-.*|.*[._-]test)\.[cm]?[jt]s$/u;
+const nodeSource = /\.[cm]?[jt]s$/u;
+const extensionNodeSource = /\.[cm]js$/u;
+
+async function hasManifest(file) {
+  try {
+    return (await stat(file)).isFile();
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false;
+    throw error;
+  }
+}
+
+export async function discoverNodeTestFiles(rootDir) {
+  const files = [];
+
+  async function walk(directory, inTestDirectory, inExtension, inExtensionMetadata) {
+    const entries = await readdir(directory, { withFileTypes: true });
+    if (!inExtension && entries.some((entry) => entry.name === '.minimax-plugin')) {
+      inExtension = await hasManifest(path.join(directory, '.minimax-plugin', 'plugin.json'))
+        && !(await hasManifest(path.join(directory, 'plugin.json')));
+    }
+
+    for (const entry of entries) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (skippedDirectories.has(entry.name)) continue;
+        if (inExtension && (entry.name === 'dist' || (inExtensionMetadata && entry.name === 'types'))) continue;
+        await walk(file, inTestDirectory || entry.name === 'test', inExtension, entry.name === '.minimax-plugin');
+      } else if (entry.isFile()
+        && (!inExtension || extensionNodeSource.test(entry.name))
+        && (nodeTest.test(entry.name) || (inTestDirectory && nodeSource.test(entry.name)))) {
+        files.push(file);
+      }
+    }
+  }
+
+  await walk(path.resolve(rootDir), false, false, false);
+  return files.sort();
+}
+
+const script = fileURLToPath(import.meta.url);
+if (process.argv[1] && await realpath(process.argv[1]) === script) {
+  const args = process.argv.slice(2);
+  const positional = [];
+  let root = path.resolve(path.dirname(script), '..');
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === '--root') {
+      root = args[++index];
+      if (!root || root.startsWith('-')) {
+        console.error('--root requires a directory.');
+        process.exit(2);
+      }
+    } else if (arg.startsWith('--')) {
+      console.error(`Unknown flag: ${arg}`);
+      process.exit(2);
+    } else {
+      positional.push(arg);
+    }
+  }
+
+  // A runner launched by another test still needs to discover and start its own tests.
+  delete process.env.NODE_TEST_CONTEXT;
+  if (positional.length) {
+    const result = spawnSync(process.execPath, ['--test', ...positional.map((file) => path.resolve(file))], { stdio: 'inherit' });
+    if (result.error) throw result.error;
+    process.exitCode = result.status ?? 1;
+  } else {
+    const files = await discoverNodeTestFiles(root);
+    if (files.length) {
+      const tests = run({ files });
+      tests.on('test:fail', () => { process.exitCode = 1; });
+      const onError = (error) => {
+        console.error(error);
+        process.exitCode = 1;
+      };
+      tests.on('error', onError);
+      tests.compose(spec).on('error', onError).pipe(process.stdout);
+    }
+  }
+}
