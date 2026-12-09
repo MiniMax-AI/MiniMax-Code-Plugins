@@ -1,4 +1,4 @@
-import { lstat, readFile, realpath, stat } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 export const MINIMAX_CATEGORIES = Object.freeze(['Office', 'Studio', 'Design & Sites', 'Code', 'Business', 'Sales', 'Productivity', 'Tools', 'Science & Healthcare', 'Education', 'Other']);
@@ -23,7 +23,28 @@ export function isWithin(root, target) {
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
-export async function validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl }) {
+export async function assertNoPackageSymlinks(root, assert) {
+  assert(!(await lstat(root)).isSymbolicLink(), `${root}: symlinks are not allowed in Plugins`);
+  async function walk(directory) {
+    for (const child of await readdir(directory, { withFileTypes: true })) {
+      const file = path.join(directory, child.name);
+      assert(!child.isSymbolicLink(), `${file}: symlinks are not allowed in Plugins`);
+      if (child.isDirectory()) await walk(file);
+    }
+  }
+  await walk(root);
+}
+
+export function decodeUtf8(bytes, label) {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch (error) {
+    throw new Error(`${label}: must be valid UTF-8`, { cause: error });
+  }
+}
+
+export async function validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl, assertNoSymlinks = (directory) => assertNoPackageSymlinks(directory, assert) }) {
+  await assertNoSymlinks(root);
   root = await realpath(root);
   const manifestPath = '.minimax-plugin/plugin.json';
 
@@ -46,7 +67,7 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
 
   async function readJson(file) {
     const target = await regularFile(resolve(file, file), file);
-    return parseJson(await readFile(target, 'utf8'), file);
+    return parseJson(decodeUtf8(await readFile(target), file), file);
   }
 
   function paths(field, pattern) {
@@ -147,7 +168,7 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   for (const file of skillPaths) {
     const name = skillPattern.exec(file)[1];
     const target = await regularFile(resolve(file, file), file);
-    validateSkillText(await readFile(target, 'utf8'), name, file);
+    validateSkillText(decodeUtf8(await readFile(target), file), name, file);
     skills.push(name);
   }
 
@@ -166,10 +187,9 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   const modulePath = path.relative(root, target).split(path.sep).join('/');
   assert(MODULE_SUFFIX.test(modulePath), `${hooksPath}: unsupported module suffix`);
   assert(!/\.(?:test|spec)\./u.test(path.basename(modulePath)), `${hooksPath}: module cannot be a test or spec file`);
-  const bytes = await readFile(await regularFile(target, modulePath));
-  assert(bytes.length > 0, `${modulePath}: module is empty`);
-  assert(!bytes.subarray(0, 3).equals(Buffer.from('efbbbf', 'hex')), `${modulePath}: UTF-8 BOM is not allowed`);
-  assert(Buffer.from(bytes.toString('utf8'), 'utf8').equals(bytes), `${modulePath}: module must be valid UTF-8`);
+  const moduleText = decodeUtf8(await readFile(await regularFile(target, modulePath)), modulePath);
+  assert(moduleText.length > 0, `${modulePath}: module is empty`);
+  assert(!moduleText.startsWith('\uFEFF'), `${modulePath}: UTF-8 BOM is not allowed`);
 
   return { kind: 'minimax-extension', manifest, skills: skills.sort(), mcpServers: mcpServers.sort(), apps, hooks, extension: { hooksPath, modulePath }, clientExtensions: [] };
 }

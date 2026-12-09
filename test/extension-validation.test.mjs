@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -15,7 +15,7 @@ const json = JSON.stringify;
 
 async function fixture(t, { name = 'backdropkit', owner = 'weekbin', manifest = {}, files = {}, workspace } = {}) {
   if (!workspace) {
-    workspace = await mkdtemp(path.join(tmpdir(), 'extension-validation-'));
+    workspace = await mkdtemp(path.join(tmpdir(), 'mxv-'));
     t.after(() => rm(workspace, { recursive: true, force: true }));
   }
   const root = path.join(workspace, 'plugins', owner, name);
@@ -37,7 +37,7 @@ async function fixture(t, { name = 'backdropkit', owner = 'weekbin', manifest = 
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  return { workspace, validate: () => validateHostedPluginDirectory(root, { owner, pluginName: name }) };
+  return { root, workspace, validate: () => validateHostedPluginDirectory(root, { owner, pluginName: name }) };
 }
 
 test('exports the Extension contract', () => {
@@ -95,6 +95,8 @@ for (const [name, options] of Object.entries({
     files: { 'other.json': json({ modules: ['./register.tsx'] }), 'hooks/hooks.json': null },
   },
   'stray hook': { files: { [manifestPath]: null } },
+  'top-level modules': { files: { [manifestPath]: json({ modules: [] }), 'hooks/hooks.json': null } },
+  'inline hooks': { files: { [manifestPath]: json({ hooks: { modules: [] } }), 'hooks/hooks.json': null } },
 })) {
   test(`rejects shadowing from ${name}`, async (t) => {
     const { validate } = await fixture(t, { ...options, files: { ...options.files, 'plugin.json': json(portable) } });
@@ -109,19 +111,19 @@ test('accepts octopus-meme-maker with its non-Extension second manifest', async 
 
 for (const [name, modules, contents, pattern] of [
   ['absent declaration', undefined, undefined, /use root plugin\.json/],
-  ['empty declaration', [], undefined, /modules/],
-  ['multiple entries', ['./register.tsx', './other.tsx'], undefined, /modules/],
-  ['test file', ['./register.test.tsx'], 'export {};', /test|spec/],
-  ['spec file', ['./register.spec.js'], 'export {};', /test|spec/],
-  ['escape', ['../../escape.tsx'], undefined, /relative|contain|escape/],
-  ['backslash', ['.\\register.tsx'], undefined, /relative/],
-  ['absolute', ['/register.tsx'], undefined, /relative/],
-  ['URI', ['file:register.tsx'], undefined, /relative/],
-  ['unsupported suffix', ['./register.txt'], 'data', /suffix|extension/],
-  ['missing', ['./missing.tsx'], undefined, /missing\.tsx/],
-  ['empty file', ['./register.tsx'], '', /empty/],
-  ['BOM', ['./register.tsx'], '\uFEFFexport {};', /BOM/],
-  ['invalid UTF-8', ['./register.tsx'], Buffer.from([0xff]), /UTF-8/],
+  ['empty declaration', [], undefined, /modules must contain exactly one path/],
+  ['multiple entries', ['./register.tsx', './other.tsx'], undefined, /modules must contain exactly one path/],
+  ['test file', ['./register.test.tsx'], 'export {};', /module cannot be a test or spec file/],
+  ['spec file', ['./register.spec.js'], 'export {};', /module cannot be a test or spec file/],
+  ['escape', ['../../escape.tsx'], undefined, /relative path must stay inside the package/],
+  ['backslash', ['.\\register.tsx'], undefined, /expected a relative path/],
+  ['absolute', ['/register.tsx'], undefined, /expected a relative path/],
+  ['URI', ['file:register.tsx'], undefined, /expected a relative path/],
+  ['unsupported suffix', ['./register.txt'], 'data', /unsupported module suffix/],
+  ['missing', ['./missing.tsx'], undefined, /missing file hooks\/missing\.tsx/],
+  ['empty file', ['./register.tsx'], '', /module is empty/],
+  ['BOM', ['./register.tsx'], '\uFEFFexport {};', /UTF-8 BOM is not allowed/],
+  ['invalid UTF-8', ['./register.tsx'], Buffer.from([0xff]), /hooks\/register\.tsx: (?:module )?must be valid UTF-8/],
 ]) {
   test(`rejects module with ${name}`, async (t) => {
     const files = { 'hooks/hooks.json': json({ modules }) };
@@ -141,10 +143,11 @@ test('rejects declarations in two hook files', async (t) => {
 
 for (const [name, server, pattern] of [
   ['relative command', { ...stdio, command: './server.mjs' }, /bare executable/],
-  ...['/etc/server.mjs', '\\server.mjs', 'C:\\server.mjs', '../outside.mjs', './missing.mjs'].map((arg) =>
-    [arg, { ...stdio, args: [arg] }, /args/]),
-  ...['PLUGIN_ROOT', 'PLUGIN_DATA'].map((key) => [key, { ...stdio, env: { [key]: 'x' } }, /env/]),
-  ['public HTTP', { type: 'sse', url: 'http://example.com/mcp' }, /HTTPS/],
+  ...['/etc/server.mjs', '\\server.mjs', 'C:\\server.mjs', '../outside.mjs'].map((arg) =>
+    [arg, { ...stdio, args: [arg] }, /\.args: absolute paths and parent traversal are not allowed/]),
+  ['missing arg', { ...stdio, args: ['./missing.mjs'] }, /\.args: missing file missing\.mjs/],
+  ...['PLUGIN_ROOT', 'PLUGIN_DATA'].map((key) => [key, { ...stdio, env: { [key]: 'x' } }, /\.env is invalid/]),
+  ['public HTTP', { type: 'sse', url: 'http://example.com/mcp' }, /\.url must be HTTPS or loopback HTTP/],
 ]) {
   test(`rejects MCP ${name}`, async (t) => {
     const { validate } = await fixture(t, {
@@ -162,7 +165,7 @@ test('rejects more than eight MCP servers across files', async (t) => {
     manifest: { mcpServers: ['one.mcp.json', 'two.mcp.json'] },
     files: { 'one.mcp.json': servers(5, 0), 'two.mcp.json': servers(4, 5) },
   });
-  await assert.rejects(validate, /at most 8/);
+  await assert.rejects(validate, /supports at most 8 MCP servers per plugin/);
 });
 
 for (const file of ['.minimax-plugin/types/index.d.ts', 'node_modules/index.js', 'dist/index.js', 'package.json',
@@ -170,13 +173,67 @@ for (const file of ['.minimax-plugin/types/index.d.ts', 'node_modules/index.js',
   '.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) {
   test(`rejects residue ${file}`, async (t) => {
     const { validate } = await fixture(t, { files: { [file]: '{}' } });
-    await assert.rejects(validate, /prohibited/);
+    await assert.rejects(validate, /prohibited Extension package entry/);
   });
 }
 
 test('rejects text disguised as PNG', async (t) => {
   const { validate } = await fixture(t, { files: { 'icon.png': 'Not an image' } });
-  await assert.rejects(validate, /image/);
+  await assert.rejects(validate, /image signature must match \.png/);
+});
+
+const helpers = {
+  assert: validation.assert, isRecord: validation.isRecord, parseJson: validation.parseJson,
+  validateSkillText: validation.validateSkillText, isSafeRemoteUrl: () => false,
+};
+
+for (const [entry, validate] of [
+  ['dispatch', validation.validatePluginDirectory],
+  ['direct', (root) => validation.validateExtensionPluginDirectory(root, helpers)],
+]) {
+  for (const referenced of [true, false]) {
+    test(`${entry} rejects ${referenced ? 'referenced' : 'unreferenced'} internal symlinks`, async (t) => {
+      const { root } = await fixture(t, { files: {
+        'hooks/register.tsx': referenced ? null : 'export {};',
+        'hooks/target.tsx': 'export {};',
+      } });
+      await symlink('target.tsx', path.join(root, 'hooks', referenced ? 'register.tsx' : 'unused.tsx'));
+      await assert.rejects(() => validate(root), /symlinks are not allowed/);
+    });
+  }
+}
+
+const malformed = (text) => Buffer.from(text.replace('INVALID', '\xff'), 'latin1');
+for (const [file, manifest, content] of [
+  [manifestPath, {}, null],
+  ['hooks/hooks.json', {}, json({ modules: ['./register.tsx'], note: 'INVALID' })],
+  ['linear.app.json', { apps: ['linear.app.json'] }, json({ schemaVersion: 1, provider: 'linear', $schema: 'INVALID' })],
+  ['remote.mcp.json', { mcpServers: ['remote.mcp.json'] }, mcp({ remote: { type: 'sse', url: 'https://example.com/', headers: { note: 'INVALID' } } })],
+  ['skills/sprint-review/SKILL.md', { skills: ['skills/sprint-review/SKILL.md'] }, '---\nname: sprint-review\ndescription: INVALID\n---\nReview the sprint.\n'],
+]) {
+  test(`rejects malformed UTF-8 in ${file}`, async (t) => {
+    const { root, validate } = await fixture(t, { manifest, files: content === null ? {} : { [file]: malformed(content) } });
+    if (content === null) {
+      await writeFile(path.join(root, file), malformed(json({
+        schemaVersion: 1, name: 'backdropkit', version: '1.0.0', description: 'INVALID', author: 'Weekbin',
+        icon: 'icon.png', category: 'Design & Sites', exampleQueries: [], apps: [], mcpServers: [], skills: [], hooks: ['hooks/hooks.json'],
+      })));
+    }
+    await assert.rejects(validate, { message: `${file}: must be valid UTF-8` });
+  });
+}
+
+test('preserves the JSON BOM for rejection', async (t) => {
+  const { validate } = await fixture(t, { files: { 'hooks/hooks.json': '\uFEFF{"modules":["./register.tsx"]}' } });
+  await assert.rejects(validate, { message: 'hooks/hooks.json: UTF-8 BOM is not allowed' });
+});
+
+test('rejects malformed UTF-8 in an anti-shadowing JSON document', async (t) => {
+  const { validate } = await fixture(t, { files: {
+    'plugin.json': json(portable),
+    'hooks/hooks.json': malformed(json({ modules: [], note: 'INVALID' })),
+  } });
+  await assert.rejects(validate, /hooks\/hooks\.json: must be valid UTF-8/);
 });
 
 for (const options of [{ manifest: { description: 'TODO' } }, { files: { 'README.md': 'TODO' } }]) {

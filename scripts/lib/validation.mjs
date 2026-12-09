@@ -1,7 +1,7 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { lstat, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { isExtensionRelativePath, isWithin, validateExtensionPluginDirectory } from './minimax-extension.mjs';
+import { assertNoPackageSymlinks, decodeUtf8, isExtensionRelativePath, isWithin, validateExtensionPluginDirectory } from './minimax-extension.mjs';
 export { EXTENSION_PLUGIN_NAME, MINIMAX_CATEGORIES, validateExtensionPluginDirectory } from './minimax-extension.mjs';
 
 export const PLUGIN_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
@@ -314,8 +314,13 @@ export async function validatePluginDirectory(root) {
   const extensionManifestPath = path.join(root, '.minimax-plugin', 'plugin.json');
   const text = await readOptionalText(manifestPath);
   if (text === undefined) {
-    assert(await readOptionalText(extensionManifestPath) !== undefined, `${root}: expected plugin.json or .minimax-plugin/plugin.json for Plugin Extensions`);
-    return validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl });
+    try {
+      await lstat(extensionManifestPath);
+    } catch (error) {
+      if (error.code === 'ENOENT') throw new Error(`${root}: expected plugin.json or .minimax-plugin/plugin.json for Plugin Extensions`);
+      throw error;
+    }
+    return validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl, assertNoSymlinks });
   }
   await assertNoExtensionShadowing(root, extensionManifestPath);
   const manifest = validatePluginManifest(parseJson(text, manifestPath), manifestPath);
@@ -345,9 +350,9 @@ export async function validatePluginDirectory(root) {
   return { kind: 'agent-plugin', manifest, skills: skills.sort(), mcpServers, clientExtensions, extension: null };
 }
 
-async function readOptionalText(file) {
+async function readOptionalText(file, encoding = 'utf8') {
   try {
-    return await readFile(file, 'utf8');
+    return await readFile(file, encoding);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -355,8 +360,9 @@ async function readOptionalText(file) {
 
 async function assertNoExtensionShadowing(root, manifestPath) {
   async function readDocument(file) {
-    const text = await readOptionalText(file);
-    if (text === undefined) return;
+    const bytes = await readOptionalText(file, null);
+    if (bytes === undefined) return;
+    const text = decodeUtf8(bytes, file);
     try {
       return JSON.parse(text.replace(/^\uFEFF/u, ''));
     } catch (error) {
@@ -364,7 +370,13 @@ async function assertNoExtensionShadowing(root, manifestPath) {
     }
   }
 
+  function checkModules(doc, file) {
+    assert(!isRecord(doc) || !Object.hasOwn(doc, 'modules'), `${file}: remove root plugin.json for Plugin Extensions because MiniMax Code Desktop prioritizes it and shadows .minimax-plugin/plugin.json`);
+  }
+
   const manifest = await readDocument(manifestPath);
+  checkModules(manifest, manifestPath);
+  checkModules(manifest?.hooks, manifestPath);
   const hooks = new Set();
   if (Array.isArray(manifest?.hooks)) {
     for (const entry of manifest.hooks) {
@@ -382,8 +394,7 @@ async function assertNoExtensionShadowing(root, manifestPath) {
     if (child.isFile() && child.name.endsWith('.json')) hooks.add(path.join(hooksRoot, child.name));
   }
   for (const file of hooks) {
-    const doc = await readDocument(file);
-    assert(!isRecord(doc) || !Object.hasOwn(doc, 'modules'), `${file}: remove root plugin.json for Plugin Extensions because MiniMax Code Desktop prioritizes it and shadows .minimax-plugin/plugin.json`);
+    checkModules(await readDocument(file), file);
   }
 }
 
@@ -412,11 +423,7 @@ export async function validateHostedPluginDirectory(root, { owner, pluginName })
 }
 
 async function assertNoSymlinks(root) {
-  for (const child of await readdir(root, { withFileTypes: true })) {
-    const file = path.join(root, child.name);
-    assert(!child.isSymbolicLink(), `${file}: symlinks are not allowed in hosted Plugins`);
-    if (child.isDirectory()) await assertNoSymlinks(file);
-  }
+  await assertNoPackageSymlinks(root, assert);
 }
 
 async function listTextContractFiles(root, kind) {
