@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "zhuque-aigc-detect",
+  "displayName": "朱雀 AIGC 检测",
+  "version": "1.1.0",
+  "description": "通过腾讯云 EdgeOne Makers 的朱雀（Zhuque）模型检测文本是否由 AI 生成，提供本地 MCP 检测工具、结果解读 Skill 与结果可视化 Skill。",
+  "author": "s9y6q12",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "用朱雀检测这段文字是不是 AI 生成的。",
+    "帮我看看这份文档里哪些段落疑似 AI 生成。"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "servers.mcp.json"
+  ],
+  "skills": [
+    "skills/zhuque-aigc-detection/SKILL.md",
+    "skills/zhuque-aigc-detection-visualizer/SKILL.md"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "source": "MCP 工具 detect_ai_text 的原始返回（腾讯云 EdgeOne Makers 朱雀模型 @makers/zhuque-text）",
+  "result": {
+    "type": "object",
+    "required": ["status", "labels_ratio", "segment_labels"],
+    "properties": {
+      "status": { "type": "string", "description": "推理状态，success 表示成功" },
+      "labels_ratio": {
+        "type": "object",
+        "description": "各类型内容占比，键 0 人工、1 AI、2 疑似 AI，取值 0–1"
+      },
+      "ratio_confidence": { "type": "number", "description": "整体疑似风险内容占比，越大越可能命中风险" },
+      "softmax_confidence": { "type": "number", "description": "整体置信度，越大越可能命中风险内容" },
+      "segment_labels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["order", "label", "conf", "text"],
+          "properties": {
+            "order": { "type": "integer", "description": "分段顺序，从 1 开始" },
+            "label": { "type": "integer", "enum": [0, 1, 2], "description": "0 人工、1 AI、2 疑似 AI" },
+            "conf": { "type": "number", "description": "该分段置信度，取值 0–1" },
+            "text": { "type": "string", "description": "分段原文，不得改写" },
+            "position": { "type": "array", "items": { "type": "integer" }, "description": "字符区间 [起, 止]" }
+          }
+        }
+      },
+      "usage": { "type": "object", "properties": { "total_tokens": { "type": "integer" } } },
+      "makers_models_usage": {
+        "type": "object",
+        "properties": { "total_tokens": { "type": "integer", "description": "本次实际扣减的 Makers 免费额度，核算以此为准" } }
+      },
+      "msg": { "type": "string", "description": "错误信息，正常为空" }
+    }
+  },
+  "widgetDatasets": {
+    "summary": {
+      "type": "object",
+      "required": ["human", "ai", "suspected"],
+      "properties": {
+        "status": { "type": "string" },
+        "human": { "type": "number", "description": "来自 labels_ratio[\"0\"]" },
+        "ai": { "type": "number", "description": "来自 labels_ratio[\"1\"]" },
+        "suspected": { "type": "number", "description": "来自 labels_ratio[\"2\"]" },
+        "ratioConfidence": { "type": "number", "description": "来自 ratio_confidence" },
+        "softmaxConfidence": { "type": "number", "description": "来自 softmax_confidence" },
+        "billedTokens": { "type": "integer", "description": "来自 makers_models_usage.total_tokens" },
+        "modelTokens": { "type": "integer", "description": "来自 usage.total_tokens" }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "description": "来自 segment_labels，字段原样保留；配方 A 使用",
+      "items": { "$ref": "#/result/properties/segment_labels/items" }
+    }
+  }
+}
