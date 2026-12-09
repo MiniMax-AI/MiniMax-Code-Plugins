@@ -4,7 +4,7 @@ One folder is one Plugin. One pull request is one contribution.
 
 ## 1. Create your Plugin
 
-Fork this repository, install dependencies, and run:
+Use Node.js >= 22.18.0. Fork this repository, install dependencies, and run:
 
 ```bash
 npm install
@@ -18,9 +18,9 @@ Apache-2.0 license, and starter Skill.
 
 Replace every scaffold `TODO`. Your Plugin must:
 
-- expose at least one Skill or MCP server;
+- expose at least one Skill or MCP server in a portable package, or one Desktop Extension module;
 - use the supported package shape in [`docs/plugin-compatibility.md`](docs/plugin-compatibility.md);
-- include `README.md`, `LICENSE`, and a matching open-source license in `plugin.json`;
+- include `README.md` and an open-source `LICENSE` that matches `plugin.json` for portable packages;
 - explain the user problem, an example prompt, and the expected result;
 - disclose required executables, accounts, paid services, platforms, network destinations, and data;
 - contain no credentials, private endpoints, hidden telemetry, installers, native binaries, or symlinks.
@@ -30,7 +30,7 @@ same pull request.
 
 ### Choose a runtime layout
 
-`docs/plugin-compatibility.md` describes two layouts. Pick one before you write `plugin.json`:
+For Skills and MCP, choose the layout that matches your CLI runtime:
 
 - The **portable Agent Plugins 1.0** layout (top-level `plugin.json`, optional
   `io.minimax.mcode/hooks/hooks.json` for Hooks) is the cross-runtime baseline. Use it when
@@ -47,6 +47,11 @@ not need to duplicate the v0.4.0+ Skill; the recommended cross-runtime shape shi
 copy under a subdirectory whose name matches the Plugin's `name`, used by the v0.3.x
 runtime and the current validator).
 
+For a Desktop Extension, scaffold with `npm run create -- <github-owner>/<plugin-name> --extension`.
+Keep `.minimax-plugin/plugin.json` and `hooks/hooks.json` in sibling directories at the package
+root. The manifest points to the hook file, which declares `"modules": ["./register.tsx"]`.
+Omit the root `plugin.json` so Desktop reads the Extension manifest.
+
 ## 3. Check it
 
 ```bash
@@ -59,6 +64,9 @@ installs Python 3.13, Pillow 12.3.0 and Noto CJK fonts for the Python smoke test
 When Python is available locally, install Pillow before running the repository
 suite; Linux rendering checks also need a CJK font (for example,
 `fonts-noto-cjk`).
+
+In MiniMax Code Desktop, use the `extension` actions `test` and `preview` with your package folder.
+Include the test result and what you verified in the preview in your pull request.
 
 ## 4. Open the pull request
 

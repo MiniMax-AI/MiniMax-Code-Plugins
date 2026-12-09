@@ -1,7 +1,8 @@
 # MiniMax Code plugin compatibility
 
-This document describes what MiniMax Code reads from an Agent Plugin. There are two runtime
-layouts in active use:
+The hosted validator accepts two package tracks. Portable Skills and MCP use a root `plugin.json`.
+A Plugin Extension executes only in MiniMax Code Desktop and uses `.minimax-plugin/plugin.json`
+and `hooks/*.json#modules`. The CLI layouts for portable packages are described below.
 
 - The **portable Agent Plugins 1.0** layout below is the cross-runtime baseline. It is what the
   validator checks and what mcode 0.3.x reads. It is also what mcode 0.4.0+ continues to accept
@@ -40,6 +41,21 @@ plugin-root/
 The only required manifest fields are `$schema` and `name`. Adding `version`, `description`,
 `author`, `homepage`, `repository`, `license`, and `keywords` improves catalog quality. Client
 `extensions` may be present but are ignored by MiniMax Code.
+
+## Desktop Plugin Extension package
+
+Use `.minimax-plugin/plugin.json` with `"schemaVersion": 1` and `"hooks": ["hooks/hooks.json"]`.
+Put `hooks/` alongside `.minimax-plugin/` at the package root. Across the declared hook files,
+declare exactly one module. In the scaffold, `hooks/hooks.json` contains
+`{ "modules": ["./register.tsx"] }` and the module path resolves relative to that hook file.
+
+Omit the root `plugin.json` to prevent it from shadowing the Desktop manifest. Desktop gives a
+valid root manifest precedence and does not load the Extension module through that track.
+Use the portable package for Skills or MCP without an Extension.
+
+Include a package README and a root `LICENSE`. Keep `.minimax-plugin/types/`, `node_modules/`,
+`dist/`, `package.json`, and lockfiles out of the submitted Extension package.
+See the [working Extension example](../examples/hello-mcode-extension/).
 
 ## Skills
 

@@ -9,14 +9,20 @@
 ## Plugin submission checklist
 
 - [ ] Plugin lives at `plugins/<github-owner>/<plugin-name>`.
-- [ ] `plugin.json` name matches the Plugin directory.
+- [ ] The manifest name matches the Plugin directory.
 - [ ] `README.md` includes a real example prompt and expected result.
-- [ ] `LICENSE` and `plugin.json` declare an open-source license.
+- [ ] `LICENSE` declares an open-source license and matches the portable manifest where applicable.
 - [ ] Required executables, accounts, paid services, and supported platforms are disclosed.
 - [ ] Network destinations and data handled by the plugin are disclosed.
 - [ ] No credentials, private endpoints, hidden telemetry, installers, symlinks, or native binaries are included.
 - [ ] Every scaffold `TODO` has been replaced.
 - [ ] `npm run check` passes.
+
+### Desktop Extensions
+
+- [ ] `.minimax-plugin/plugin.json` declares the Extension through `hooks/hooks.json`, and the package omits root `plugin.json`.
+- [ ] The package was verified in MiniMax Code Desktop with `extension` actions `test` and `preview`.
+- [ ] Extension capabilities and outbound requests via `ctx.http.fetch` are disclosed, including destinations and data sent.
 
 ## Evidence
 

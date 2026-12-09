@@ -19,5 +19,22 @@ Create a contribution from the repository root:
 npm run create -- <github-owner>/<plugin-name>
 ```
 
+For a Desktop Extension, run `npm run create -- <github-owner>/<plugin-name> --extension`.
+The Extension layout puts `hooks/` beside `.minimax-plugin/` at the package root.
+
+```text
+<plugin-name>/
+├── .minimax-plugin/plugin.json
+├── hooks/hooks.json
+├── hooks/register.tsx
+├── icon.png
+├── README.md
+└── LICENSE
+```
+
+The hook file declares `"modules": ["./register.tsx"]`. Omit the root `plugin.json` so Desktop
+reads the Extension manifest. In MiniMax Code Desktop, use the `extension` actions `test` and
+`preview` against the package folder before submitting.
+
 Replace every `TODO`, run `npm run check`, and open one pull request for one Plugin. See
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) for review and security requirements.

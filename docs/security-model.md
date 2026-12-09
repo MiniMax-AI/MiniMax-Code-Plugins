@@ -12,6 +12,19 @@ These checks reduce ambiguity but are not a sandbox or full audit. `stdio` MCP s
 programs with the user's permissions. Remote MCP servers send data to configured destinations.
 Skills can instruct an agent to use tools and change files.
 
+## Plugin Extensions
+
+MiniMax Code Desktop runs the Extension module inside its host VM. The module interacts with
+Desktop through the host APIs exposed to it. Review those capabilities and the data they can
+access separately from any bundled Skill or MCP server.
+
+Disclose the Extension's capabilities and outbound requests made through `ctx.http.fetch`.
+List destinations, what data is sent, and why. State when the Extension makes no network requests.
+
+For Extensions, repository CI checks only static package contracts. Use Desktop's
+`extension test` and `extension preview` to verify behavior in the host, and include the
+results in the pull request.
+
 Never commit credentials, private endpoints, or personal data. Use runtime-supported secret and
 environment mechanisms. Maintainers may quarantine or remove a Plugin while a security report is
 investigated.
