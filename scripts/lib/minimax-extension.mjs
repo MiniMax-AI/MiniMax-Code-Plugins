@@ -7,7 +7,8 @@ export const EXTENSION_PLUGIN_NAME = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u;
 const REQUIRED = ['schemaVersion', 'name', 'version', 'description', 'author', 'icon', 'category', 'exampleQueries', 'apps', 'mcpServers', 'skills', 'hooks'];
 const OPTIONAL = ['$schema', 'displayName', 'darkIcon', 'hostBindings'];
-const PROHIBITED = ['.minimax-plugin/types', 'node_modules', 'dist', 'package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'miniapp', 'liveboard', '.claude-plugin', '.codex-plugin'];
+const PROHIBITED_AT_ROOT = new Set(['.minimax-plugin/types', 'dist', 'miniapp', 'liveboard', '.claude-plugin', '.codex-plugin']);
+const PROHIBITED_ANYWHERE = new Set(['node_modules', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb']);
 const MODULE_SUFFIX = /\.(?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$/u;
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu;
 const MCP_METADATA = ['description', 'timeout', 'tools'];
@@ -25,12 +26,13 @@ export function isWithin(root, target) {
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
-export async function assertNoPackageSymlinks(root, assert) {
+export async function assertNoPackageSymlinks(root, assert, checkEntry) {
   assert(!(await lstat(root)).isSymbolicLink(), `${root}: symlinks are not allowed in Plugins`);
   async function walk(directory) {
     for (const child of await readdir(directory, { withFileTypes: true })) {
       const file = path.join(directory, child.name);
       assert(!child.isSymbolicLink(), `${file}: symlinks are not allowed in Plugins`);
+      checkEntry?.(file, child.name);
       if (child.isDirectory()) await walk(file);
     }
   }
@@ -45,8 +47,11 @@ export function decodeUtf8(bytes, label) {
   }
 }
 
-export async function validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl, assertNoSymlinks = (directory) => assertNoPackageSymlinks(directory, assert) }) {
-  await assertNoSymlinks(root);
+export async function validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl }) {
+  await assertNoPackageSymlinks(root, assert, (file, name) => {
+    const relative = path.relative(root, file).split(path.sep).join('/');
+    assert(!PROHIBITED_ANYWHERE.has(name) && !PROHIBITED_AT_ROOT.has(relative), `${relative}: prohibited Extension package entry`);
+  });
   root = await realpath(root);
   const manifestPath = '.minimax-plugin/plugin.json';
 
@@ -110,13 +115,6 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   assert(Array.isArray(manifest.exampleQueries) && manifest.exampleQueries.every(nonblank), `${manifestPath}: exampleQueries must contain non-blank strings`);
   assert(manifest.hostBindings === undefined || (Array.isArray(manifest.hostBindings) && manifest.hostBindings.length === 0), `${manifestPath}: hostBindings must be empty`);
 
-  for (const file of PROHIBITED) {
-    const entry = await lstat(path.join(root, file)).catch((error) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
-    assert(!entry, `${file}: prohibited Extension package entry`);
-  }
-
   for (const key of ['icon', 'darkIcon']) {
     if (!Object.hasOwn(manifest, key)) continue;
     const label = `${manifestPath}: ${key}`;
@@ -143,7 +141,7 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
     providers.add(app.provider);
   }
 
-  const mcpServers = [];
+  const mcpServerNames = new Set();
   for (const file of paths('mcpServers', /\.mcp\.json$/u)) {
     const doc = await readJson(file);
     assert(isRecord(doc) && doc.schemaVersion === 1 && isRecord(doc.mcpServers), `${file}: expected schemaVersion 1 and an mcpServers object`);
@@ -151,10 +149,12 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
     assert(doc.$schema === undefined || typeof doc.$schema === 'string', `${file}: $schema must be a string`);
     const entries = Object.entries(doc.mcpServers);
     assert(entries.length >= 1, `${file}: expected at least one MCP server`);
-    assert(mcpServers.length + entries.length <= 8, `${file}: MiniMax Code supports at most 8 MCP servers per plugin`);
+    assert(mcpServerNames.size + entries.length <= 8, `${file}: MiniMax Code supports at most 8 MCP servers per plugin`);
     for (const [name, server] of entries) {
       const label = `${file}: ${name}`;
       assert(name.length <= 80 && /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/u.test(name) && isRecord(server), `${label}: invalid MCP server`);
+      assert(!mcpServerNames.has(name), `${label}: duplicate MCP server ${name}`);
+      mcpServerNames.add(name);
       if (server.type === 'stdio') {
         assert(nonblank(server.command) && !/[\\/\s:\0]/u.test(server.command) && !['.', '..'].includes(server.command), `${label}: command must be a bare executable`);
         assert(server.args === undefined || (Array.isArray(server.args) && server.args.every((arg) => typeof arg === 'string')), `${label}.args must be strings`);
@@ -184,7 +184,6 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
         assert(tool.description === undefined || nonblank(tool.description), `${label}: tool description must be a non-blank string`);
         assert(tool.inputSchema === undefined || isRecord(tool.inputSchema), `${label}: tool inputSchema must be an object`);
       }
-      mcpServers.push(name);
     }
   }
 
@@ -219,5 +218,5 @@ export async function validateExtensionPluginDirectory(root, { assert, isRecord,
   assert(moduleText.length > 0, `${modulePath}: module is empty`);
   assert(!moduleText.startsWith('\uFEFF'), `${modulePath}: UTF-8 BOM is not allowed`);
 
-  return { kind: 'minimax-extension', manifest, skills: skills.sort(), mcpServers: mcpServers.sort(), apps, hooks, extension: { hooksPath, modulePath }, clientExtensions: [] };
+  return { kind: 'minimax-extension', manifest, skills: skills.sort(), mcpServers: [...mcpServerNames].sort(), apps, hooks, extension: { hooksPath, modulePath }, clientExtensions: [] };
 }

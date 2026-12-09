@@ -21,9 +21,9 @@ const singleModule = /exactly one[^.]*`modules`[^.]*single relative module path/
 const documentationContracts = {
   'README.md': [/npm run create -- <github-owner>\/<plugin-name> --extension/u, /\.minimax-plugin\/plugin\.json/u, /omit[^.]*root `plugin\.json`/iu, /examples\/hello-mcode-extension/u, /runs only in MiniMax Code Desktop/u],
   'README.zh-CN.md': [/--extension/u, /\.minimax-plugin\/plugin\.json/u, /不要[^。]*根目录[^。]*`plugin\.json`/u, /examples\/hello-mcode-extension/u, /只在 MiniMax Code Desktop 中运行/u],
-  'CONTRIBUTING.md': [/--extension/u, ...extensionLayout, desktopVerification, hostedManifest, /optional companion[^.]*`\.claude-plugin\/plugin\.json`/u],
+  'CONTRIBUTING.md': [/--extension/u, ...extensionLayout, new RegExp(`For Plugin Extensions, [^.]*${desktopVerification.source}`, 'u'), hostedManifest, /optional companion[^.]*`\.claude-plugin\/plugin\.json`/u],
   'plugins/README.md': [/--extension/u, ...extensionLayout, desktopVerification],
-  'docs/plugin-compatibility.md': [hostedManifest, /\.minimax-plugin\/plugin\.json/u, scaffoldHook, declaredHook, singleModule, /omit[^.]*root `plugin\.json`[^.]*shadow/iu, /executes only in MiniMax Code Desktop/u],
+  'docs/plugin-compatibility.md': [hostedManifest, /\.minimax-plugin\/plugin\.json/u, scaffoldHook, declaredHook, singleModule, /omit[^.]*root `plugin\.json`[^.]*shadow/iu, /executes only in MiniMax Code Desktop/u, /## Desktop Plugin Extension package[\s\S]*?MiniMax Code Desktop[^.]*`extension`[^.]*`test`[^.]*`\*\.test\.\{tsx,ts,jsx,js\}`[^.]*`node:test`[^.]*`\.test\.mjs`[^.]*`\.test\.cjs`/u],
   'docs/security-model.md': [/MiniMax Code Desktop[^.]*VM/u, /disclose[^.]*capabilities[^.]*outbound[^.]*`ctx\.http\.fetch`/iu, /`npm run validate`[^.]*static/u, /`npm test`[^.]*`scripts\/run-tests\.mjs`[^.]*Node tests/u, /`\.mjs`[^.]*`\.cjs`[^.]*Desktop VM tests/u, /`extension test`[^.]*`extension preview`[^.]*compilation[^.]*sandbox/u],
   'docs/architecture.md': [/scripts\/lib\/validation\.mjs/u, /scripts\/lib\/minimax-extension\.mjs/u, /Node\.js >= 22\.18\.0/u, /scripts\/run-tests\.mjs/u, /Desktop VM[^.]*\*\.test\.\{tsx,ts,jsx,js\}/u, /runs[^.]*`\.mjs`[^.]*`\.cjs`[^.]*other[^.]*Node tests/u],
   '.github/PULL_REQUEST_TEMPLATE.md': [/^- \[ \].*MiniMax Code Desktop.*`extension`.*`test`.*`preview`/mu, /^- \[ \].*capabilities.*`ctx\.http\.fetch`.*disclosed/mu, scaffoldHook, declaredHook, singleModule],
@@ -142,8 +142,9 @@ test('Extension scaffold keeps the example license verbatim', async (context) =>
   const workspace = await fixture(context);
   await cli('create-plugin.mjs', workspace, '--extension', 'alice/license-check');
   const license = await readFile(path.join(workspace, 'plugins/alice/license-check/LICENSE'), 'utf8');
-  assert.match(license, /^Copyright \(c\) 2026 MiniMax Code contributors$/mu);
+  assert.match(license, /Apache License\s+Version 2\.0/u);
   assert.equal(license, await readFile(path.join(repositoryRoot, 'examples/hello-mcode-extension/LICENSE'), 'utf8'));
+  assert.equal(license, await readFile(path.join(repositoryRoot, 'LICENSE'), 'utf8'));
 });
 
 test('Extension scaffold rejects unknown short flags', async (context) => {
@@ -154,6 +155,35 @@ test('Extension scaffold rejects unknown short flags', async (context) => {
 test('targeted runner rejects unknown short flags', async (context) => {
   const workspace = await fixture(context);
   await assert.rejects(cli('run-tests.mjs', workspace, '-q'), { code: 2, stderr: 'Unknown flag: -q\n' });
+});
+
+test('targeted runner skips a custom Desktop module and its TypeScript helpers', async (context) => {
+  const workspace = await fixture(context);
+  const files = {
+    '.minimax-plugin/plugin.json': '{"hooks":["test/hooks.json"]}',
+    'test/hooks.json': '{"modules":["./register.ts"]}',
+    'test/register.ts': "import '@minimax/mcode-plugin-extension';",
+    'test/helper.ts': "throw new Error('Desktop helper ran');",
+    'test/unit.test.mjs': "console.log('custom Node test ran');",
+    'other/test-outside.js': "console.log('outside Node test ran');",
+  };
+  for (const [relativePath, contents] of Object.entries(files)) {
+    const file = path.join(workspace, relativePath);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, contents);
+  }
+  const { stdout } = await cli('run-tests.mjs', workspace, '--root', workspace);
+  assert.match(stdout, /custom Node test ran/u);
+  assert.match(stdout, /outside Node test ran/u);
+});
+
+test('targeted runner forwards a native test filter with an explicit file', async (context) => {
+  const workspace = await fixture(context);
+  await writeFile(path.join(workspace, 'one.test.mjs'), `import test from 'node:test';
+test('target', () => console.log('target ran'));
+test('other', () => { throw new Error('filter did not apply'); });`);
+  const { stdout } = await cli('run-tests.mjs', workspace, '--test-name-pattern=target', 'one.test.mjs');
+  assert.match(stdout, /target ran/u);
 });
 
 test('targeted runner forwards relative positional files from a bracketed cwd', async (context) => {

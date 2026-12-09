@@ -51,6 +51,7 @@ test('accepts backdropkit', async (t) => {
   const { validate } = await fixture(t, { files: {
     'hooks/scenes/harbor.js': 'export {};',
     'hooks/scenes/harbor.d.ts': 'export {};',
+    'hooks/nested/dist/helper.mjs': 'export {};',
     'tests/themes.test.mjs': 'export {};',
   } });
   const result = await validate();
@@ -241,7 +242,16 @@ test('rejects more than eight MCP servers across files', async (t) => {
   await assert.rejects(validate, /supports at most 8 MCP servers per plugin/);
 });
 
+test('rejects duplicate MCP server names across files', async (t) => {
+  const { validate } = await fixture(t, {
+    manifest: { mcpServers: ['a.mcp.json', 'b.mcp.json'] },
+    files: { 'a.mcp.json': mcp({ local }), 'b.mcp.json': mcp({ local }) },
+  });
+  await assert.rejects(validate, /duplicate MCP server/u);
+});
+
 for (const file of ['.minimax-plugin/types/index.d.ts', 'node_modules/index.js', 'dist/index.js', 'package.json',
+  'hooks/node_modules/pkg/index.js', 'mcp/package.json', 'npm-shrinkwrap.json',
   'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'miniapp/index.js', 'liveboard/index.js',
   '.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) {
   test(`rejects residue ${file}`, async (t) => {
@@ -320,10 +330,13 @@ for (const [label, content] of [
   });
 }
 
-test('propagates an error when a declared hook document is a directory', async (t) => {
-  const { root } = await portableFixture(t, { [manifestPath]: json({ hooks: ['hooks/bad.json'] }) });
-  await mkdir(path.join(root, 'hooks', 'bad.json'));
-  await assert.rejects(() => validation.validatePluginDirectory(root), { code: 'EISDIR' });
+test('accepts a portable plugin when a declared sidecar hook path is a directory', async (t) => {
+  const { root } = await portableFixture(t, {
+    [manifestPath]: json({ hooks: ['hooks/bad.json'] }),
+    'hooks/hooks.json': null,
+  });
+  await mkdir(path.join(root, 'hooks', 'bad.json'), { recursive: true });
+  assert.equal((await validation.validatePluginDirectory(root)).kind, 'agent-plugin');
 });
 
 for (const [entry, mode] of [['hooks/hooks.json', 0o644], ['hooks', 0o755]]) {

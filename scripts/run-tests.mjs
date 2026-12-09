@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { readdir, realpath, stat } from 'node:fs/promises';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { run } from 'node:test';
 import { spec } from 'node:test/reporters';
 import { fileURLToPath } from 'node:url';
+
+import { isExtensionRelativePath, isWithin } from './lib/minimax-extension.mjs';
 
 const nodeTest = /^(?:test|test-.*|.*[._-]test)\.[cm]?[jt]s$/u;
 const nodeSource = /\.[cm]?[jt]s$/u;
@@ -19,16 +21,45 @@ async function hasManifest(file) {
   }
 }
 
+async function readDiscoveryDocument(root, file) {
+  try {
+    const actual = await realpath(file);
+    if (isWithin(root, actual)) return JSON.parse(await readFile(actual, 'utf8'));
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)) throw error;
+  }
+}
+
+async function discoverExtensionModule(directory, manifestPath) {
+  const root = await realpath(directory);
+  const manifest = await readDiscoveryDocument(root, manifestPath);
+  if (!Array.isArray(manifest?.hooks)) return;
+  for (const hook of manifest.hooks) {
+    if (!isExtensionRelativePath(hook)) continue;
+    const file = path.resolve(directory, hook);
+    if (!isWithin(directory, file)) continue;
+    const doc = await readDiscoveryDocument(root, file);
+    if (!Array.isArray(doc?.modules) || doc.modules.length !== 1 || !isExtensionRelativePath(doc.modules[0])) continue;
+    const target = path.resolve(path.dirname(file), doc.modules[0]);
+    if (target !== directory && isWithin(directory, target)) return target;
+  }
+}
+
 export async function discoverNodeTestFiles(rootDir) {
   const files = [];
 
-  async function walk(directory, inTestDirectory, inExtension, inExtensionHooks) {
+  async function walk(directory, inTestDirectory, extension) {
     const entries = await readdir(directory, { withFileTypes: true });
     let extensionRoot = false;
-    if (!inExtension && entries.some((entry) => entry.name === '.minimax-plugin')) {
-      extensionRoot = await hasManifest(path.join(directory, '.minimax-plugin', 'plugin.json'))
+    if (!extension && entries.some((entry) => entry.name === '.minimax-plugin')) {
+      const manifest = path.join(directory, '.minimax-plugin', 'plugin.json');
+      extensionRoot = await hasManifest(manifest)
         && !(await hasManifest(path.join(directory, 'plugin.json')));
-      inExtension = extensionRoot;
+      if (extensionRoot) {
+        const moduleFile = await discoverExtensionModule(directory, manifest);
+        extension = { moduleFile, sourceDirs: [path.join(directory, 'hooks')] };
+        if (moduleFile) extension.sourceDirs.push(path.dirname(moduleFile));
+      }
     }
 
     for (const entry of entries) {
@@ -39,47 +70,49 @@ export async function discoverNodeTestFiles(rootDir) {
         await walk(
           file,
           inTestDirectory || entry.name === 'test',
-          inExtension,
-          inExtensionHooks || (extensionRoot && entry.name === 'hooks'),
+          extension,
         );
       } else if (entry.isFile()
         && (nodeTest.test(entry.name) || (inTestDirectory && nodeSource.test(entry.name)))) {
-        if (inExtension && desktopTest.test(entry.name)) continue;
-        if (inExtensionHooks && !extensionNodeSource.test(entry.name)) continue;
+        if (extension && (file === extension.moduleFile || desktopTest.test(entry.name))) continue;
+        if (extension && !extensionNodeSource.test(entry.name)
+          && extension.sourceDirs.some((sourceDir) => isWithin(sourceDir, file))) continue;
         files.push(file);
       }
     }
   }
 
-  await walk(path.resolve(rootDir), false, false, false);
+  await walk(path.resolve(rootDir), false);
   return files.sort();
 }
 
 const script = fileURLToPath(import.meta.url);
 if (process.argv[1] && await realpath(process.argv[1]) === script) {
   const args = process.argv.slice(2);
-  const positional = [];
   let root = path.resolve(path.dirname(script), '..');
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
-    if (arg === '--root') {
-      root = args[++index];
-      if (!root || root.startsWith('-')) {
-        console.error('--root requires a directory.');
-        process.exit(2);
-      }
-    } else if (arg.startsWith('-')) {
-      console.error(`Unknown flag: ${arg}`);
+  const separator = args.indexOf('--');
+  const options = separator === -1 ? args : args.slice(0, separator);
+  const rootIndex = options.indexOf('--root');
+  if (rootIndex !== -1) {
+    root = args[rootIndex + 1];
+    if (!root || root.startsWith('-')) {
+      console.error('--root requires a directory.');
       process.exit(2);
-    } else {
-      positional.push(arg);
     }
+    const extra = args.find((_, index) => index !== rootIndex && index !== rootIndex + 1);
+    if (extra !== undefined) {
+      console.error(extra.startsWith('-') ? `Unknown flag: ${extra}` : '--root cannot be combined with positional files.');
+      process.exit(2);
+    }
+  } else if (args.length && !(options.some((arg) => !arg.startsWith('-')) || (separator !== -1 && separator < args.length - 1))) {
+    console.error(`Unknown flag: ${args[0]}`);
+    process.exit(2);
   }
 
   // A runner launched by another test still needs to discover and start its own tests.
   delete process.env.NODE_TEST_CONTEXT;
-  if (positional.length) {
-    const result = spawnSync(process.execPath, ['--test', ...positional], { stdio: 'inherit' });
+  if (rootIndex === -1 && args.length) {
+    const result = spawnSync(process.execPath, ['--test', ...args], { stdio: 'inherit' });
     if (result.error) throw result.error;
     process.exitCode = result.status ?? 1;
   } else {

@@ -44,6 +44,9 @@ directory and keep the target inside the package.
 The scaffold defaults to `hooks/hooks.json`, beside `.minimax-plugin/` at the package root.
 That file contains `{ "modules": ["./register.tsx"] }`.
 
+MiniMax Code Desktop's `extension` `test` runner claims `*.test.{tsx,ts,jsx,js}`, so name
+`node:test` suites inside an Extension package with `.test.mjs` or `.test.cjs` suffixes.
+
 Omit the root `plugin.json` to prevent it from shadowing the Desktop manifest. Desktop gives a
 valid root manifest precedence and does not load the Extension module through that track.
 Use the portable package for Skills or MCP without an Extension.

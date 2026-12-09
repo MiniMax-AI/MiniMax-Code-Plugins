@@ -2,10 +2,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { EXTENSION_PLUGIN_NAME } from './lib/validation.mjs';
+import { EXTENSION_PLUGIN_NAME, OWNER_NAME, PLUGIN_NAME } from './lib/validation.mjs';
 
-const OWNER_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/u;
-const PORTABLE_NAME = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/u;
 const args = process.argv.slice(2);
 let contribution;
 let extension = false;
@@ -31,7 +29,7 @@ if (!contribution) {
 }
 
 const [owner, pluginName, ...extra] = contribution.split('/');
-const namePattern = extension ? EXTENSION_PLUGIN_NAME : PORTABLE_NAME;
+const namePattern = extension ? EXTENSION_PLUGIN_NAME : PLUGIN_NAME;
 if (!pluginName || extra.length || !OWNER_NAME.test(owner) || !namePattern.test(pluginName) || pluginName.length > 64) {
   throw new Error('Plugin path must be <github-owner>/<lowercase-plugin-name>.');
 }

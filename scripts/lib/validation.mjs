@@ -13,8 +13,8 @@ export const MCP_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.js
 // can now reject drafts that don't match the published spec.
 export const HOOK_SCHEMA = 'https://minimax.io/schemas/mcode-hooks/0.1.0/hooks.schema.json';
 
-const PLUGIN_NAME = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/u;
-const OWNER_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/u;
+export const PLUGIN_NAME = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/u;
+export const OWNER_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/u;
 const SKILL_NAME = /^(?!.*--)[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const PLUGIN_FIELDS = new Set([
   '$schema',
@@ -320,8 +320,9 @@ export async function validatePluginDirectory(root) {
       if (error.code === 'ENOENT') throw new Error(`${root}: expected plugin.json or .minimax-plugin/plugin.json for Plugin Extensions`);
       throw error;
     }
-    return validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl, assertNoSymlinks });
+    return validateExtensionPluginDirectory(root, { assert, isRecord, parseJson, validateSkillText, isSafeRemoteUrl });
   }
+  await assertNoPackageSymlinks(root, assert);
   await assertNoExtensionShadowing(root, extensionManifestPath);
   const manifest = validatePluginManifest(parseJson(text, manifestPath), manifestPath);
   const skills = [];
@@ -364,7 +365,7 @@ async function assertNoExtensionShadowing(root, manifestPath) {
     try {
       text = await readFile(file, 'utf8');
     } catch (error) {
-      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+      if (['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)) return null;
       throw error;
     }
     try {
@@ -406,7 +407,6 @@ async function assertNoExtensionShadowing(root, manifestPath) {
 export async function validateHostedPluginDirectory(root, { owner, pluginName }) {
   assert(OWNER_NAME.test(owner), `${root}: invalid GitHub owner directory ${owner}`);
   assert(PLUGIN_NAME.test(pluginName) && pluginName.length <= 64, `${root}: invalid Plugin directory ${pluginName}`);
-  await assertNoSymlinks(root);
   const result = await validatePluginDirectory(root);
   assert(result.manifest.name === pluginName, `${root}: plugin.json name must equal directory name ${pluginName}`);
   if (result.kind === 'agent-plugin') {
@@ -425,10 +425,6 @@ export async function validateHostedPluginDirectory(root, { owner, pluginName })
     assert(!/\bTODO\b/u.test(contents), `${file}: replace every TODO before submission`);
   }
   return { id: `${owner}/${pluginName}`, ...result };
-}
-
-async function assertNoSymlinks(root) {
-  await assertNoPackageSymlinks(root, assert);
 }
 
 async function listTextContractFiles(root, kind) {

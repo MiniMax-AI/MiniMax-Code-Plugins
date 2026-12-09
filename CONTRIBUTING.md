@@ -56,7 +56,8 @@ When Python is available locally, install Pillow before running the repository
 suite; Linux rendering checks also need a CJK font (for example,
 `fonts-noto-cjk`).
 
-In MiniMax Code Desktop, use the `extension` actions `test` and `preview` with your package folder.
+For Plugin Extensions, run the MiniMax Code Desktop `extension` actions `test` and `preview`
+with your package folder.
 Include the test result and what you verified in the preview in your pull request.
 
 ## 4. Open the pull request
