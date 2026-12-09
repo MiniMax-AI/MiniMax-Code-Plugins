@@ -30,26 +30,17 @@ same pull request.
 
 ### Choose a runtime layout
 
-For Skills and MCP, choose the layout that matches your CLI runtime:
-
-- The **portable Agent Plugins 1.0** layout (top-level `plugin.json`, optional
-  `io.minimax.mcode/hooks/hooks.json` for Hooks) is the cross-runtime baseline. Use it when
-  your Plugin must run on both mcode 0.3.x and mcode 0.4.0+. The validator
-  (`scripts/validate.mjs`) checks this layout by default.
-- The **v0.4.0+ plugin format** (`.claude-plugin/plugin.json` with inline `hooks`) is the
-  preferred form for Plugins that target mcode 0.4.0+ only. The full schema and the inline
-  `hooks` shape are in [`proposals/hooks-v0.4-spec.md`](proposals/hooks-v0.4-spec.md); a
-  working example is in [`examples/hello-mcode-hooks-v04/`](examples/hello-mcode-hooks-v04/).
-
-A Plugin that needs both runtimes ships both layouts in parallel. The v0.3.x layout does
-not need to duplicate the v0.4.0+ Skill; the recommended cross-runtime shape ships
-`skills/SKILL.md` (used by mcode 0.4.0+) and `skills/<plugin-name>/SKILL.md` (a byte-identical
-copy under a subdirectory whose name matches the Plugin's `name`, used by the v0.3.x
-runtime and the current validator).
+Hosted Skills and MCP packages require a root `plugin.json` in the portable Agent Plugins 1.0
+format. For mcode 0.4.0+ CLI command hooks, add an optional companion `.claude-plugin/plugin.json`
+with inline `hooks`. Keep the root manifest and the portable Skill or MCP entries for hosted
+validation. See the [v0.4.0+ Hooks specification](proposals/hooks-v0.4-spec.md) and
+[working example](examples/hello-mcode-hooks-v04/).
 
 For a Desktop Extension, scaffold with `npm run create -- <github-owner>/<plugin-name> --extension`.
-Keep `.minimax-plugin/plugin.json` and `hooks/hooks.json` in sibling directories at the package
-root. The manifest points to the hook file, which declares `"modules": ["./register.tsx"]`.
+The scaffold places `hooks/hooks.json` beside the `.minimax-plugin/` directory at the package
+root. The `.minimax-plugin/plugin.json` manifest points to the hook file, which declares
+`"modules": ["./register.tsx"]`. For other hook paths, follow the
+[Extension package contract](docs/plugin-compatibility.md#desktop-plugin-extension-package).
 Omit the root `plugin.json` so Desktop reads the Extension manifest.
 
 ## 3. Check it

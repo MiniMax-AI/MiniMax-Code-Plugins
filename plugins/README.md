@@ -20,7 +20,7 @@ npm run create -- <github-owner>/<plugin-name>
 ```
 
 For a Desktop Extension, run `npm run create -- <github-owner>/<plugin-name> --extension`.
-The Extension layout puts `hooks/` beside `.minimax-plugin/` at the package root.
+The scaffold puts `hooks/` beside `.minimax-plugin/` at the package root.
 
 ```text
 <plugin-name>/
@@ -32,7 +32,9 @@ The Extension layout puts `hooks/` beside `.minimax-plugin/` at the package root
 └── LICENSE
 ```
 
-The hook file declares `"modules": ["./register.tsx"]`. Omit the root `plugin.json` so Desktop
+The scaffold hook file `hooks/hooks.json` declares `"modules": ["./register.tsx"]`.
+For other hook paths, see the [Extension package contract](../docs/plugin-compatibility.md#desktop-plugin-extension-package).
+Omit the root `plugin.json` so Desktop
 reads the Extension manifest. In MiniMax Code Desktop, use the `extension` actions `test` and
 `preview` against the package folder before submitting.
 

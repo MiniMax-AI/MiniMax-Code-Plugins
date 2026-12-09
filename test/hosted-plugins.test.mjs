@@ -13,16 +13,20 @@ const execFileAsync = promisify(execFile);
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const desktopVerification = /MiniMax Code Desktop[^.]*`extension`[^.]*`test`[^.]*`preview`/u;
-const extensionLayout = [/\.minimax-plugin\/plugin\.json/u, /hooks\/hooks\.json/u, /"modules":\s*\["\.\/register\.tsx"\]/u, /omit[^.]*root `plugin\.json`/iu];
+const scaffoldHook = /scaffold[^.]*`hooks\/hooks\.json`/iu;
+const extensionLayout = [/\.minimax-plugin\/plugin\.json/u, scaffoldHook, /"modules":\s*\["\.\/register\.tsx"\]/u, /omit[^.]*root `plugin\.json`/iu];
+const hostedManifest = /hosted Skills and MCP packages require (?:a )?root `plugin\.json`/iu;
+const declaredHook = /contained `\*\.json` paths?[^.]*`hooks`/u;
+const singleModule = /exactly one[^.]*`modules`[^.]*single relative module path/iu;
 const documentationContracts = {
   'README.md': [/npm run create -- <github-owner>\/<plugin-name> --extension/u, /\.minimax-plugin\/plugin\.json/u, /omit[^.]*root `plugin\.json`/iu, /examples\/hello-mcode-extension/u, /runs only in MiniMax Code Desktop/u],
   'README.zh-CN.md': [/--extension/u, /\.minimax-plugin\/plugin\.json/u, /不要[^。]*根目录[^。]*`plugin\.json`/u, /examples\/hello-mcode-extension/u, /只在 MiniMax Code Desktop 中运行/u],
-  'CONTRIBUTING.md': [/--extension/u, ...extensionLayout, desktopVerification],
+  'CONTRIBUTING.md': [/--extension/u, ...extensionLayout, desktopVerification, hostedManifest, /optional companion[^.]*`\.claude-plugin\/plugin\.json`/u],
   'plugins/README.md': [/--extension/u, ...extensionLayout, desktopVerification],
-  'docs/plugin-compatibility.md': [/portable[^.]*root `plugin\.json`/iu, /\.minimax-plugin\/plugin\.json/u, /hooks\/\*\.json#modules/u, /omit[^.]*root `plugin\.json`[^.]*shadow/iu, /executes only in MiniMax Code Desktop/u],
-  'docs/security-model.md': [/MiniMax Code Desktop[^.]*VM/u, /disclose[^.]*capabilities[^.]*outbound[^.]*`ctx\.http\.fetch`/iu, /CI[^.]*static[^.]*contracts/u],
+  'docs/plugin-compatibility.md': [hostedManifest, /\.minimax-plugin\/plugin\.json/u, scaffoldHook, declaredHook, singleModule, /omit[^.]*root `plugin\.json`[^.]*shadow/iu, /executes only in MiniMax Code Desktop/u],
+  'docs/security-model.md': [/MiniMax Code Desktop[^.]*VM/u, /disclose[^.]*capabilities[^.]*outbound[^.]*`ctx\.http\.fetch`/iu, /`npm run validate`[^.]*static/u, /`npm test`[^.]*`scripts\/run-tests\.mjs`[^.]*Node tests/u, /`\.mjs`[^.]*`\.cjs`[^.]*Desktop VM tests/u, /`extension test`[^.]*`extension preview`[^.]*compilation[^.]*sandbox/u],
   'docs/architecture.md': [/scripts\/lib\/validation\.mjs/u, /scripts\/lib\/minimax-extension\.mjs/u, /Node\.js >= 22\.18\.0/u, /scripts\/run-tests\.mjs/u, /Desktop VM[^.]*\*\.test\.\{tsx,ts,jsx,js\}/u, /runs[^.]*`\.mjs`[^.]*`\.cjs`[^.]*other[^.]*Node tests/u],
-  '.github/PULL_REQUEST_TEMPLATE.md': [/^- \[ \].*MiniMax Code Desktop.*`extension`.*`test`.*`preview`/mu, /^- \[ \].*capabilities.*`ctx\.http\.fetch`.*disclosed/mu],
+  '.github/PULL_REQUEST_TEMPLATE.md': [/^- \[ \].*MiniMax Code Desktop.*`extension`.*`test`.*`preview`/mu, /^- \[ \].*capabilities.*`ctx\.http\.fetch`.*disclosed/mu, scaffoldHook, declaredHook, singleModule],
 };
 
 for (const [file, requirements] of Object.entries(documentationContracts)) {

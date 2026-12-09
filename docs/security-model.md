@@ -21,9 +21,14 @@ access separately from any bundled Skill or MCP server.
 Disclose the Extension's capabilities and outbound requests made through `ctx.http.fetch`.
 List destinations, what data is sent, and why. State when the Extension makes no network requests.
 
-For Extensions, repository CI checks only static package contracts. Use Desktop's
-`extension test` and `extension preview` to verify behavior in the host, and include the
-results in the pull request.
+Repository CI runs `npm run check`, which includes two steps. `npm run validate` checks static
+package contracts without executing Plugin code. `npm test` uses `scripts/run-tests.mjs`
+to execute eligible Node tests, including `.mjs` and `.cjs` tests and other eligible Node
+tests in Extension packages, while isolating Desktop VM tests.
+
+Manually verify Desktop behavior with `extension test` and `extension preview` to check
+TSX/TS compilation and execution in the host's runtime sandbox. Include the results in the
+pull request.
 
 Never commit credentials, private endpoints, or personal data. Use runtime-supported secret and
 environment mechanisms. Maintainers may quarantine or remove a Plugin while a security report is

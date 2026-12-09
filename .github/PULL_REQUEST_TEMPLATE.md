@@ -20,7 +20,8 @@
 
 ### Desktop Extensions
 
-- [ ] `.minimax-plugin/plugin.json` declares the Extension through `hooks/hooks.json`, and the package omits root `plugin.json`.
+- [ ] `.minimax-plugin/plugin.json` lists contained `*.json` paths in `hooks` and the package omits root `plugin.json`.
+- [ ] Exactly one declared hook file has a `modules` array with a single relative module path. The scaffold defaults to `hooks/hooks.json`.
 - [ ] The package was verified in MiniMax Code Desktop with `extension` actions `test` and `preview`.
 - [ ] Extension capabilities and outbound requests via `ctx.http.fetch` are disclosed, including destinations and data sent.
 
