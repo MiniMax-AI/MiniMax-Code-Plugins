@@ -44,7 +44,7 @@ async function fixture(context) {
 }
 
 function cli(script, cwd, ...args) {
-  return execFileAsync(process.execPath, [path.join(repositoryRoot, 'scripts', script), ...args], { cwd });
+  return execFileAsync(process.execPath, [path.join(repositoryRoot, 'scripts', script), ...args], { cwd, timeout: 15000 });
 }
 
 test('Extension scaffold generates a Desktop starter ready for contributor edits', async (context) => {
@@ -213,9 +213,9 @@ test('other', () => { throw new Error('filter did not apply'); });`);
 for (const args of [
   ['--test-coverage-include', '*.js'], ['--test-coverage-include=*.js'],
   ['--test-coverage-lines', '90'], ['--test-coverage-lines=90'],
-  ['--unlisted-flag', 'value'], ['--'],
+  ['--unlisted-flag', 'value'], ['--'], [''], ['--', ''],
 ]) {
-  test(`targeted runner rejects ${args.join(' ')} without explicit files`, async (context) => {
+  test(`targeted runner rejects ${JSON.stringify(args)} without explicit files`, async (context) => {
     const workspace = await fixture(context);
     await writeFile(path.join(workspace, 'test.mjs'), "throw new Error('unexpected native discovery');");
     await assert.rejects(cli('run-tests.mjs', workspace, ...args), { code: 2, stdout: '' });

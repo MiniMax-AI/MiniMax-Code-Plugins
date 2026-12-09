@@ -123,22 +123,21 @@ if (process.argv[1] && await realpath(process.argv[1]) === script) {
       console.error(extra.startsWith('-') ? `Unknown flag: ${extra}` : '--root cannot be combined with positional files.');
       process.exit(2);
     }
-  } else if (separator !== -1) {
-    if (separator === args.length - 1) {
-      console.error('Expected at least one test file after --.');
-      process.exit(2);
-    }
   } else if (args.length) {
     let positionals;
-    try {
-      ({ positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: KNOWN_NODE_TEST_OPTIONS }));
-    } catch {
-      const flag = args.find((arg) => arg.startsWith('-')) ?? args[0];
-      console.error(`Unknown flag: ${flag}`);
-      process.exit(2);
+    if (separator !== -1) {
+      positionals = args.slice(separator + 1);
+    } else {
+      try {
+        ({ positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: KNOWN_NODE_TEST_OPTIONS }));
+      } catch {
+        const flag = args.find((arg) => arg.startsWith('-')) ?? args[0];
+        console.error(`Unknown flag: ${flag}`);
+        process.exit(2);
+      }
     }
-    if (!positionals.length) {
-      console.error(`Unknown flag: ${args[0]}`);
+    if (!positionals.length || positionals.some((file) => !file.trim())) {
+      console.error(separator !== -1 ? 'Expected at least one non-empty test file after --.' : `Unknown flag: ${args[0]}`);
       process.exit(2);
     }
   }
