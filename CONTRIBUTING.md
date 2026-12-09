@@ -4,7 +4,7 @@ One folder is one Plugin. One pull request is one contribution.
 
 ## 1. Create your Plugin
 
-Fork this repository, install dependencies, and run:
+Use Node.js >= 22.18.0. Fork this repository, install dependencies, and run:
 
 ```bash
 npm install
@@ -18,9 +18,9 @@ Apache-2.0 license, and starter Skill.
 
 Replace every scaffold `TODO`. Your Plugin must:
 
-- expose at least one Skill or MCP server;
+- expose at least one Skill or MCP server in a portable package, or one Desktop Extension module;
 - use the supported package shape in [`docs/plugin-compatibility.md`](docs/plugin-compatibility.md);
-- include `README.md`, `LICENSE`, and a matching open-source license in `plugin.json`;
+- include `README.md` and an open-source `LICENSE` that matches `plugin.json` for portable packages;
 - explain the user problem, an example prompt, and the expected result;
 - disclose required executables, accounts, paid services, platforms, network destinations, and data;
 - contain no credentials, private endpoints, hidden telemetry, installers, native binaries, or symlinks.
@@ -30,22 +30,18 @@ same pull request.
 
 ### Choose a runtime layout
 
-`docs/plugin-compatibility.md` describes two layouts. Pick one before you write `plugin.json`:
+Hosted Skills and MCP packages require a root `plugin.json` in the portable Agent Plugins 1.0
+format. For mcode 0.4.0+ CLI command hooks, add an optional companion `.claude-plugin/plugin.json`
+with inline `hooks`. Keep the root manifest and the portable Skill or MCP entries for hosted
+validation. See the [v0.4.0+ Hooks specification](proposals/hooks-v0.4-spec.md) and
+[working example](examples/hello-mcode-hooks-v04/).
 
-- The **portable Agent Plugins 1.0** layout (top-level `plugin.json`, optional
-  `io.minimax.mcode/hooks/hooks.json` for Hooks) is the cross-runtime baseline. Use it when
-  your Plugin must run on both mcode 0.3.x and mcode 0.4.0+. The validator
-  (`scripts/validate.mjs`) checks this layout by default.
-- The **v0.4.0+ plugin format** (`.claude-plugin/plugin.json` with inline `hooks`) is the
-  preferred form for Plugins that target mcode 0.4.0+ only. The full schema and the inline
-  `hooks` shape are in [`proposals/hooks-v0.4-spec.md`](proposals/hooks-v0.4-spec.md); a
-  working example is in [`examples/hello-mcode-hooks-v04/`](examples/hello-mcode-hooks-v04/).
-
-A Plugin that needs both runtimes ships both layouts in parallel. The v0.3.x layout does
-not need to duplicate the v0.4.0+ Skill; the recommended cross-runtime shape ships
-`skills/SKILL.md` (used by mcode 0.4.0+) and `skills/<plugin-name>/SKILL.md` (a byte-identical
-copy under a subdirectory whose name matches the Plugin's `name`, used by the v0.3.x
-runtime and the current validator).
+For a Desktop Extension, scaffold with `npm run create -- <github-owner>/<plugin-name> --extension`.
+The scaffold places `hooks/hooks.json` beside the `.minimax-plugin/` directory at the package
+root. The `.minimax-plugin/plugin.json` manifest points to the hook file, which declares
+`"modules": ["./register.tsx"]`. For other hook paths, follow the
+[Extension package contract](docs/plugin-compatibility.md#desktop-plugin-extension-package).
+Omit the root `plugin.json` so Desktop reads the Extension manifest.
 
 ## 3. Check it
 
@@ -59,6 +55,10 @@ installs Python 3.13, Pillow 12.3.0 and Noto CJK fonts for the Python smoke test
 When Python is available locally, install Pillow before running the repository
 suite; Linux rendering checks also need a CJK font (for example,
 `fonts-noto-cjk`).
+
+For Plugin Extensions, run the MiniMax Code Desktop `extension` actions `test` and `preview`
+with your package folder.
+Include the test result and what you verified in the preview in your pull request.
 
 ## 4. Open the pull request
 

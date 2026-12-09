@@ -9,6 +9,7 @@ const root = rootOption === -1
   ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   : path.resolve(process.argv[rootOption + 1] ?? '');
 const failures = [];
+const pluginOwners = new Map();
 let hostedPluginCount = 0;
 
 for (const child of await readDirectory(path.join(root, 'examples'))) {
@@ -20,9 +21,13 @@ for (const owner of await readDirectory(path.join(root, 'plugins'))) {
   if (!owner.isDirectory()) continue;
   for (const plugin of await readDirectory(path.join(root, 'plugins', owner.name))) {
     if (!plugin.isDirectory()) continue;
-    await check(`plugin ${owner.name}/${plugin.name}`, () => validateHostedPluginDirectory(
-      path.join(root, 'plugins', owner.name, plugin.name),
-      { owner: owner.name, pluginName: plugin.name },
+    const id = `${owner.name}/${plugin.name}`;
+    const name = plugin.name.toLowerCase();
+    const previous = pluginOwners.get(name);
+    if (previous && previous.owner !== owner.name) failures.push(`duplicate Plugin name ${name}: ${previous.id} and ${id}`);
+    else if (!previous) pluginOwners.set(name, { owner: owner.name, id });
+    await check(`plugin ${id}`, () => validateHostedPluginDirectory(
+      path.join(root, 'plugins', owner.name, plugin.name), { owner: owner.name, pluginName: plugin.name },
     ));
     hostedPluginCount += 1;
   }

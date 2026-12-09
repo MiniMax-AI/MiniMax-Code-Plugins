@@ -30,6 +30,8 @@ Fork  →  创建  →  开发  →  校验  →  Pull Request  →  被发现
 
 ## 30 秒创建第一个 Plugin
 
+请使用 Node.js >= 22.18.0。
+
 ```bash
 git clone https://github.com/<你的用户名>/MiniMax-Code-Plugins.git
 cd MiniMax-Code-Plugins
@@ -80,15 +82,24 @@ plugin-root/
 └── skills/                   # 可选
 ```
 
-这个仓库只承接 **Agent 能力**。TUI Extension 是另一套独立扩展体系，不使用这里的包格式和加载流程。
+### Plugin Extension
+
+Plugin Extension 只在 MiniMax Code Desktop 中运行。用下面的命令创建：
+
+```bash
+npm run create -- <github-owner>/<plugin-name> --extension
+```
+
+保留 `.minimax-plugin/plugin.json`，不要在根目录放 `plugin.json`，否则 Desktop 会优先读取后者。
+完整示例见 [`examples/hello-mcode-extension`](examples/hello-mcode-extension/)。
 
 ## 门槛也很简单
 
 一个贡献必须：
 
 - 位于 `plugins/<GitHub 用户名>/<Plugin 名>`；
-- 包含 `plugin.json`、`README.md` 和 `LICENSE`；
-- 至少提供一个有效的 Skill 或 MCP Server；
+- 包含对应格式的清单、`README.md` 和 `LICENSE`；
+- 可移植包至少提供一个有效的 Skill 或 MCP Server，Extension 包提供一个 Desktop Extension 模块；
 - 写清示例、依赖、网络访问和数据用途；
 - 不包含密钥、私有地址、隐藏遥测、原生二进制或 symlink；
 - 通过 `npm run check` 和人工 Review。
