@@ -17,7 +17,7 @@ MiniMax 会给你一个本地链接。打开后可以直接编辑这三页幻灯
 需要 MiniMax Code、能在终端运行的 Node.js 22.18 或更高版本，以及 Open Artifacts 0.26.3 或兼容的更新版本。如果 Open Artifacts Desktop 已经注册了运行时，可以直接装插件。也可以在终端运行一次：
 
 ```sh
-npm install --global @openartifactsai/cli@0.26.3
+npm install --global @openartifactsai/cli
 open-artifacts daemon restart
 ```
 

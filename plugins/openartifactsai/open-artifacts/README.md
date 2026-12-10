@@ -17,7 +17,7 @@ MiniMax should return a local link to an editable three-slide deck. Open it, cha
 Use MiniMax Code, Node.js 22.18 or later on PATH, and Open Artifacts 0.26.3 or a compatible newer runtime. Use Open Artifacts Desktop if it has already registered its runtime, or run these commands once in your terminal:
 
 ```sh
-npm install --global @openartifactsai/cli@0.26.3
+npm install --global @openartifactsai/cli
 open-artifacts daemon restart
 ```
 
