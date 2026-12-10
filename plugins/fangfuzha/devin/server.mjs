@@ -136,12 +136,10 @@ async function main() {
     }
     if (!message || typeof message !== 'object' || Array.isArray(message)) continue;
     if (typeof message.method !== 'string') continue;
-    // Notifications carry no id and expect no response.
-    if (message.id === undefined || message.id === null) {
-      if (message.method === 'notifications/initialized') continue;
-      await handle(message, env);
-      continue;
-    }
+    // Notifications carry no id and expect no response. This server issues no
+    // server-initiated requests, so they are consumed locally and never
+    // forwarded upstream.
+    if (message.id === undefined || message.id === null) continue;
     const response = await handle(message, env);
     process.stdout.write(`${JSON.stringify(response)}\n`);
   }

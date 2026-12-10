@@ -68,6 +68,13 @@ The Devin endpoint advertises an MCP OAuth 2.1 challenge, but its authorization
 server publishes no dynamic client registration endpoint, so no browser login can
 complete - the API key is the supported path.
 
+The key must be present in the environment of the MiniMax Code process, because
+that is where the bundled server reads it. A variable exported in a terminal only
+reaches a terminal-started client; for the Desktop app, set it as a user or
+system environment variable and restart the app. Public repositories need no key
+at all, so this only matters for private repositories and the organization
+tools.
+
 If you prefer to keep the key out of the environment, add the server yourself in
 the global MCP settings with the URL `https://mcp.devin.ai/mcp` and the header
 `Authorization: Bearer <key>`, then use those tools directly. Never paste a key
