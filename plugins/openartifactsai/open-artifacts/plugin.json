@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "open-artifacts",
+  "version": "0.26.3",
+  "description": "Create editable local slides, diagrams, dashboards, spreadsheets and documents in MiniMax Code.",
+  "author": {
+    "name": "Open Artifacts"
+  },
+  "homepage": "https://open-artifacts.ai",
+  "repository": "https://github.com/openartifactsai/open-artifacts",
+  "license": "Apache-2.0",
+  "keywords": [
+    "slides",
+    "whiteboard",
+    "dashboard",
+    "spreadsheet",
+    "local-first"
+  ]
+}
