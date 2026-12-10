@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "space_list|space_quota",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/asset-space-hint.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\scripts\\asset-space-hint.mjs\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

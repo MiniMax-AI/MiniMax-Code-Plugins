@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "asset-space-organizer",
+  "displayName": "资料空间整理助手",
+  "version": "1.2.0",
+  "description": "在对话里 @ 它即可操作资料空间：查找与读取文件、上传和新建文件夹、改名 / 移动 / 原地更新内容、预览核对后删除；支持按项目盘点与整理，先生成归档预览、确认后再批量移动。还会根据容量占比、目录层级、随机 ID 目录数与单层文件数提示整理时机（自动提醒依赖 Node.js）。",
+  "author": "EaseLearnAI",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "看看资料空间里有哪些文件，帮我把这份文档上传到「项目A」文件夹",
+    "把资料空间里的旧版方案原地更新成新版，并移到归档文件夹",
+    "按项目整理我的资料空间，先给我一份预览清单"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/asset-space-organizer/SKILL.md"
+  ],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
