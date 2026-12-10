@@ -1,0 +1,44 @@
+{
+  "$schema": "https://minimax.io/schemas/mcode-hooks/0.1.0/hooks.schema.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "command": "node",
+        "args": [
+          "${PLUGIN_ROOT}/skills/open-artifacts/scripts/open-artifacts.mjs",
+          "hook",
+          "SessionStart",
+          "--harness",
+          "minimax"
+        ],
+        "timeout": 10000
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "command": "node",
+        "args": [
+          "${PLUGIN_ROOT}/skills/open-artifacts/scripts/open-artifacts.mjs",
+          "hook",
+          "UserPromptSubmit",
+          "--harness",
+          "minimax"
+        ],
+        "timeout": 10000
+      }
+    ],
+    "Stop": [
+      {
+        "command": "node",
+        "args": [
+          "${PLUGIN_ROOT}/skills/open-artifacts/scripts/open-artifacts.mjs",
+          "hook",
+          "Stop",
+          "--harness",
+          "minimax"
+        ],
+        "timeout": 10000
+      }
+    ]
+  }
+}
