@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/quota-guard.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\scripts\\quota-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/quota-guard.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\scripts\\quota-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "bash|write|edit|task|web_fetch|web_search",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/quota-guard.mjs\"",
+            "commandWindows": "node \"${PLUGIN_ROOT}\\scripts\\quota-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
