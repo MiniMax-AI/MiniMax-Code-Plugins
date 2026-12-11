@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "cad-drawing": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./mcp/server.js"
+      ],
+      "env": {},
+      "description": "3D 工程文件转 1:1 可打印 A4 图纸：孔位识别、通盲判定、孔距分析、可见性判定",
+      "timeout": 180000
+    }
+  }
+}
