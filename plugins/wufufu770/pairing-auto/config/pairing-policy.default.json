@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "pinnedEnforcement": "advise",
+  "agentPrefix": "pairing-auto:",
+  "builtinAdvisory": true,
+  "fullReminderEvery": 6,
+  "models": {
+    "deep": "minimax/MiniMax-M4",
+    "fast": "minimax/MiniMax-M3.1-Flash"
+  },
+  "effortOptions": ["default", "low", "medium", "high", "xhigh", "max"],
+  "contextWindows": {
+    "deep": { "small": "400K", "large": "1M" },
+    "fast": { "small": "512K", "large": "1M" }
+  },
+  "pinnedAgents": {
+    "pairing-auto:flash-scout": { "model": "fast", "effort": "low" },
+    "pairing-auto:flash-worker": { "model": "fast", "effort": "medium" },
+    "pairing-auto:m4-reviewer": { "model": "deep", "effort": "high" },
+    "pairing-auto:m4-second-opinion": { "model": "deep", "effort": "high" }
+  },
+  "advisories": {
+    "explore": "内置 explore 在 Auto 上：主会话为 M4 时桌面会自动改用 M3.1 Flash（默认推理等级、512K）。要钉死思考程度或严格只读（不跑命令）时，改派 pairing-auto:flash-scout。",
+    "worker": "内置 worker 在 Auto 上：主会话为 M4 时桌面会自动改用 M3.1 Flash（默认推理等级、512K）。要钉死 medium 或只改点名文件时，改派 pairing-auto:flash-worker。",
+    "verifier": "内置 verifier 在 Auto 上：主会话为 M4 时桌面会自动改用 M3.1 Flash（默认推理等级、512K）。这次审查若要用 M4，请显式写明 model 与 effort，或改派 pairing-auto:m4-reviewer。",
+    "default": "未指定模型：子 Agent 会继承主会话模型（自定义 Agent 用自己绑定的模型）。要省额度就显式写 M3.1 Flash 与思考程度；不要为了省额度去覆盖桌面 Auto 的判断。"
+  },
+  "stages": [
+    { "id": "plan", "label": "定方案", "keywords": ["方案", "设计", "取舍", "拆解", "规划", "权衡", "怎么改", "架构"] },
+    { "id": "survey", "label": "摸底调查", "keywords": ["调查", "摸底", "找", "查", "有哪些", "日志", "调用方", "定位"] },
+    { "id": "implement", "label": "实现与测试", "keywords": ["实现", "修改", "补测试", "修复", "重构", "迁移", "跑测试", "开工"] },
+    { "id": "review", "label": "提交前审查", "keywords": ["审查", "复核", "审一遍", "验收", "提交前", "code review"] },
+    { "id": "wrapup", "label": "收尾小修", "keywords": ["收尾", "小修", "文案", "配置", "改个"] }
+  ]
+}
