@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "karpathy-skills",
+  "version": "1.0.0",
+  "description": "Behavioral guidelines that reduce common LLM coding mistakes: think before coding, keep it simple, change only what the task requires, and work to verifiable success criteria.",
+  "author": {
+    "name": "ThinhCuLoi",
+    "url": "https://github.com/ThinhCuLoi"
+  },
+  "homepage": "https://github.com/multica-ai/andrej-karpathy-skills",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/ThinhCuLoi/karpathy-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "guidelines",
+    "best-practices",
+    "coding",
+    "karpathy",
+    "minimax-code",
+    "plugin"
+  ]
+}
