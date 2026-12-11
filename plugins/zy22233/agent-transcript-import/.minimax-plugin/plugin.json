@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "agent-transcript-import",
+  "displayName": "Agent 工作内容导入",
+  "version": "1.0.0",
+  "description": "把 Codex、Claude Code、CodeBuddy、Trae、WorkBuddy、Qoder 等外部 Agent 的会话转录导入当前对话，实现跨工具接力；也覆盖 MiniMax Code 内部跨会话交接。 / Import session transcripts from other AI agents (Codex, Claude Code, CodeBuddy, Trae, WorkBuddy, Qoder) into the current conversation, plus cross-session handoff inside MiniMax Code.",
+  "author": "zy22233",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Tools",
+  "exampleQueries": [
+    "把 Codex 上次的会话导入到当前对话",
+    "列出这台机器上其他 Agent 的历史会话",
+    "把 CodeBuddy 里 STM32 项目的结论读进来继续做",
+    "List the Codex sessions on this machine and import the latest one into this conversation"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/agent-transcript-import/SKILL.md",
+    "skills/mcode-cross-session-import/SKILL.md"
+  ],
+  "agents": [],
+  "hooks": []
+}
