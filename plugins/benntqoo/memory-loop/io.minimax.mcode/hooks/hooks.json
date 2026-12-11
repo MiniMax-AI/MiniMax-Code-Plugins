@@ -1,0 +1,16 @@
+{
+  "$schema": "https://minimax.io/schemas/mcode-hooks/0.1.0/hooks.schema.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "command": "node",
+        "args": [
+          "${PLUGIN_ROOT}/io.minimax.mcode/hooks/scripts/recall-memory.mjs"
+        ],
+        "matcher": "startup|resume|clear|compact|fork",
+        "timeout": 5000,
+        "once": false
+      }
+    ]
+  }
+}
