@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "homelab-mcp-pack",
+  "displayName": "Homelab MCP Pack",
+  "version": "1.0.0",
+  "description": "Groups nine self-hosted homelab MCP servers (virtualisation, media, home automation, NAS, notifications, network inventory, download automation, torrents) behind one configurable MCP entry point.",
+  "author": "Je-Bin",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Code",
+  "exampleQueries": [
+    "List the Proxmox guests and their resource usage.",
+    "Which devices does NetAlertX see on the local network?",
+    "Show me the Sonarr queue and any download with an error.",
+    "Is the Home Assistant instance healthy? List the entities in the living room."
+  ],
+  "apps": [],
+  "mcpServers": ["servers.mcp.json"],
+  "skills": [
+    "skills/homelab-mcp-pack/SKILL.md",
+    "skills/homelab-mcp-config/SKILL.md",
+    "skills/homelab-mcp-servers/SKILL.md"
+  ]
+}
