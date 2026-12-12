@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "quotaRatio": 0.8,
+  "depth": 4,
+  "files": 30,
+  "uuidFolders": 5,
+  "rootFiles": 10,
+  "cooldownDays": 7
+}

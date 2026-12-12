@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "asset-space-organizer",
+  "version": "1.2.0",
+  "description": "在对话里 @ 它即可操作资料空间：查找与读取文件、上传和新建文件夹、改名 / 移动 / 原地更新内容、预览核对后删除；支持按项目盘点与整理，先生成归档预览、确认后再批量移动。还会根据容量占比、目录层级、随机 ID 目录数与单层文件数提示整理时机（自动提醒依赖 Node.js）。",
+  "author": {
+    "name": "EaseLearnAI",
+    "url": "https://github.com/EaseLearnAI"
+  },
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins",
+  "license": "Apache-2.0",
+  "keywords": [
+    "space",
+    "asset-space",
+    "file-management",
+    "organizer",
+    "productivity"
+  ]
+}
