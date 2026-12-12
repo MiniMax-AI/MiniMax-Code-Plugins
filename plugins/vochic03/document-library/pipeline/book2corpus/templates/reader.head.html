@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+/* --- one stylesheet, two readers ---------------------------------------
+   The notes readers show a study guide page by page; the law readers show
+   the book's own numbered paragraphs.  The class on body says which.
+
+   The type is one scale.  The body is 18px on a 27px line, and every
+   vertical space in the reader is a multiple of that line, so the page
+   has one beat rather than many.  The measure is 33em - about 66 to 70
+   characters - because a study guide is read in short stretches, with the
+   eye leaving the line for headings, figures and notes.
+   --------------------------------------------------------------------- */
+:root{
+  --fs:18px;                       /* the body size; A- and A+ change it */
+  --lead:1.5;                      /* the line: 27px */
+  --lh:calc(var(--lead) * 1rem);    /* the beat */
+  --sp-q:calc(var(--lh) * .25);     /* a quarter line */
+  --sp-h:calc(var(--lh) * .5);      /* half a line */
+  --sp-1:var(--lh);                 /* one line */
+  --sp-15:calc(var(--lh) * 1.5);
+  --sp-2:calc(var(--lh) * 2);
+  --sp-3:calc(var(--lh) * 3);
+
+  /* the type scale, a minor third */
+  --t-2:.6944rem;   /* 12.5px  labels, contents links, page markers */
+  --t-1:.8333rem;   /* 15px    captions, notes, contents rows */
+  --t0:1rem;        /* 18px    the body */
+  --t1:1.2rem;      /* 21.6px  a section head */
+  --t2:1.44rem;     /* 25.9px  a chapter head */
+  --t3:1.728rem;    /* 31.1px  the book's title */
+  --lead-small:1.5;
+
+  --measure:33em;   /* the text measure */
+  --gutter:0px;     /* the law reader sets this: room for the number */
+  --bar-h:53px;     /* measured by the reader, so the bar may wrap */
+
+  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1b18; --muted:#6f6a61; --line:#e2ddd2;
+  --accent:#7a4b12; --accent-soft:#f0e6d8; --mark:#ffe9a8; --low:#8a2f2f; --quote:#f6f3ec;
+  --heading:#7a4b12; --mat:#f1eee7;
+  --serif:"Iowan Old Style","Palatino","Charter",Georgia,"Times New Roman",serif;
+  --sans:"Avenir Next","Helvetica Neue",ui-sans-serif,-apple-system,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --rule:1px solid var(--line);
+}
+html[data-theme="dark"]{
+  --bg:#16151a; --panel:#1e1d23; --ink:#e8e4dc; --muted:#a29c92; --line:#33313a;
+  --accent:#d9a441; --accent-soft:#2b2718; --mark:#5a4a12; --low:#e08a8a; --quote:#1b1a20;
+  --heading:#c08a3e; --mat:#e9e6df;
+}
+html{color-scheme:light; font-size:var(--fs)}
+html[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme]){--bg:#141318;--panel:#1d1c22;--ink:#dedad2;--muted:#9f998f;
+    --line:#33313a;--accent:#d9a441;--accent-soft:#2b2718;--mark:#5a4a12;
+    --low:#e08a8a;--quote:#1b1a20;--heading:#c08a3e;--mat:#e9e6df;color-scheme:dark}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:var(--t0);
+  line-height:var(--lead);-webkit-font-smoothing:antialiased;
+  font-feature-settings:"kern" 1,"liga" 1}
+a{color:inherit}
+::selection{background:var(--mark);color:var(--ink)}
+
+/* ---- the bar at the top ---- */
+.topbar{position:sticky;top:0;z-index:40;display:flex;gap:12px;align-items:center;
+  padding:9px 20px;background:var(--panel);border-bottom:var(--rule);flex-wrap:wrap}
+.brand{min-width:0}
+.brand .btitle{display:block;font-weight:700;font-size:14.5px;line-height:1.3;
+  max-width:min(38vw,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand .bsub{display:block;font-weight:400;font-size:10.5px;color:var(--muted);
+  font-family:var(--sans);letter-spacing:.06em;text-transform:uppercase;
+  max-width:min(38vw,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .spacer{flex:1 1 auto;min-width:6px}
+input[type=search],input[type=text]{font-family:var(--sans);font-size:13px;padding:7px 11px;
+  border-radius:8px;border:var(--rule);background:var(--bg);color:var(--ink)}
+input#search{width:min(26vw,280px)}
+input#parajump{width:min(22vw,180px)}
+input::placeholder{color:var(--muted);opacity:.9}
+input:focus-visible,.btn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);
+  outline-offset:1px}
+.btn{font-family:var(--sans);font-size:13px;padding:7px 12px;border-radius:8px;
+  border:var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.hint{font-family:var(--sans);font-size:11.5px;color:var(--muted);white-space:nowrap}
+/* where the reader is, in the bar */
+.whereami{font-family:var(--sans);font-size:var(--t-2);color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(34vw,380px)}
+.whereami b{color:var(--accent);font-weight:600}
+.progress{position:absolute;left:0;right:0;bottom:-1px;height:2px;cursor:pointer}
+.progress span{display:block;height:2px;width:0;background:var(--accent);opacity:.75}
+
+/* ---- the contents ---- */
+.layout{display:flex;align-items:flex-start}
+nav#sidebar{position:sticky;top:var(--bar-h);height:calc(100vh - var(--bar-h));
+  overflow-y:auto;width:17rem;flex:0 0 17rem;padding:14px 12px 70px;
+  border-right:var(--rule);font-family:var(--sans);font-size:var(--t-1);
+  scrollbar-width:thin}
+nav#sidebar h2{font-size:var(--t-2);text-transform:uppercase;letter-spacing:.1em;
+  color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;
+  align-items:center}
+nav#sidebar h2 a{font-size:var(--t-2);color:var(--muted);text-decoration:none;cursor:pointer}
+nav#sidebar h2 a:hover{color:var(--accent)}
+#navfilter{width:100%;margin:0 0 10px;font-size:12px;padding:5px 9px}
+nav#sidebar details{margin:0}
+nav#sidebar summary{cursor:pointer;list-style:none;padding:var(--sp-q) 7px;
+  border-radius:7px;display:flex;gap:7px;align-items:baseline;font-size:var(--t-1);
+  line-height:1.35}
+nav#sidebar summary::-webkit-details-marker{display:none}
+nav#sidebar summary:hover{background:var(--accent-soft)}
+nav#sidebar details[open] > summary{font-weight:600}
+nav#sidebar details.chapter.here > summary{background:var(--accent-soft);font-weight:600;
+  box-shadow:inset 3px 0 0 var(--accent)}
+nav#sidebar .chapter > summary{border-top:var(--rule);margin-top:var(--sp-q);
+  padding-top:var(--sp-q)}
+nav#sidebar .cnum{font-family:var(--mono);font-size:var(--t-2);color:var(--accent);
+  min-width:16px}
+nav#sidebar .ctitle{flex:1;min-width:0}
+nav#sidebar .dtitle{flex:1;color:var(--ink)}
+nav#sidebar .stitle{flex:1;color:var(--muted);font-style:italic}
+nav#sidebar .pg{font-family:var(--sans);font-size:var(--t-2);color:var(--muted);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+nav#sidebar .division{margin-left:10px}
+nav#sidebar .subsection{margin-left:12px}
+nav#sidebar .division > summary .dtitle{font-size:var(--t-2);letter-spacing:.02em}
+nav#sidebar .subsection > summary .stitle{font-size:var(--t-2)}
+nav#sidebar .figs{margin:1px 0 2px 17px}
+nav#sidebar .figs > summary{cursor:pointer;list-style:none;padding:1px 7px;
+  border-radius:6px;font-size:var(--t-2);color:var(--muted);letter-spacing:.04em;
+  display:block}
+nav#sidebar .figs > summary::-webkit-details-marker{display:none}
+nav#sidebar .figs > summary::before{content:"\25B8";margin-right:.35em;color:var(--accent)}
+nav#sidebar .figs[open] > summary::before{content:"\25BE"}
+nav#sidebar .figs > summary:hover{color:var(--accent);background:var(--accent-soft)}
+nav#sidebar .prose{padding:2px 0 6px 12px;line-height:1.35}
+nav#sidebar .navitem{display:inline-block;padding:1px 4px;margin:0 1px 2px 0;
+  border-radius:3px;color:var(--muted);text-decoration:none;font-family:var(--mono);
+  font-size:var(--t-2)}
+nav#sidebar .navitem:hover{background:var(--accent-soft);color:var(--accent)}
+nav#sidebar .navitem.low{color:var(--low)}
+nav#sidebar .navitem.here{background:var(--accent-soft);color:var(--accent)}
+nav#sidebar details.hidden{display:none}
+
+/* ---- the column ---- */
+main{flex:1;min-width:0;padding:var(--sp-1) var(--sp-15) calc(var(--lh) * 6)}
+.docmeta{font-family:var(--serif);font-size:var(--t0);
+  max-width:calc(var(--measure) + var(--gutter));margin-inline:auto;
+  margin-bottom:var(--sp-15)}
+.docmeta h1{font-size:var(--t3);line-height:calc(var(--lh) * 1.5);margin:0 0 var(--sp-h);
+  letter-spacing:-.01em;text-wrap:balance}
+.docmeta .docmeta-cite{font-family:var(--sans);font-size:var(--t-1);line-height:var(--lead-small);
+  color:var(--muted);margin:0 0 var(--sp-h);padding-left:.8em;
+  border-left:2px solid var(--accent-soft)}
+.docmeta-note{font-family:var(--sans);font-size:var(--t-1);line-height:var(--lead-small);
+  color:var(--muted);margin:0 0 var(--sp-h);max-width:56ch}
+.docmeta-more{margin:0 0 var(--sp-h);font-family:var(--sans);font-size:var(--t-1);
+  color:var(--muted)}
+.docmeta-more > summary{cursor:pointer;color:var(--muted);display:inline-block}
+.docmeta-more > summary::-webkit-details-marker{display:none}
+.docmeta-more > summary::before{content:"\25B8  ";color:var(--accent)}
+.docmeta-more[open] > summary::before{content:"\25BE  "}
+.docmeta-more > summary:hover{color:var(--accent)}
+.docmeta-more p{margin:var(--sp-q) 0 0;line-height:var(--lead-small);max-width:58ch}
+.docmeta .counts{font-family:var(--sans);font-size:var(--t-2);color:var(--muted);
+  margin:var(--sp-q) 0 0}
+
+.page{max-width:calc(var(--measure) + var(--gutter));margin-inline:auto;
+  margin-bottom:var(--sp-2);padding-bottom:0}
+.pagehead{display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--sans);font-size:var(--t-2);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);border-bottom:var(--rule);padding-bottom:var(--sp-q);
+  margin-bottom:var(--sp-1)}
+.pagehead .runhead{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pagebody{padding-bottom:2px}
+.pagefoot{text-align:center;font-family:var(--mono);font-size:var(--t-2);color:var(--muted);
+  margin-top:var(--sp-1)}
+.folio{letter-spacing:.12em}
+/* the rhythm: one unit is one line of the body, and every vertical
+   space is a number of those units */
+h2.sec,p.mdhead.mdh2{font-size:var(--t2);line-height:calc(var(--lh) * 1.25);
+  margin:var(--sp-3) 0 var(--sp-1);padding-top:var(--sp-1);border-top:var(--rule);
+  font-family:var(--serif);font-style:normal;letter-spacing:0;text-wrap:balance;
+  break-after:avoid;page-break-after:avoid}
+h3.sec,p.mdhead{font-size:var(--t1);line-height:var(--lh);margin:var(--sp-2) 0 var(--sp-h);
+  color:var(--heading);font-style:normal;font-weight:600;text-wrap:balance;
+  break-after:avoid;page-break-after:avoid}
+p.mdhead.mdh3{font-size:var(--t1)}
+p.mdhead{font-family:var(--serif);font-weight:600;color:var(--heading);text-wrap:balance}
+h2.sec,h3.sec,p.mdhead{break-after:avoid;page-break-after:avoid}
+blockquote{margin:var(--sp-15) 0;padding-left:2em;border-left:2px solid var(--line);
+  font-style:italic}
+p{margin:0 0 var(--sp-1);text-wrap:pretty}
+ul,ol{margin:var(--sp-1) 0;padding-left:1.25em}
+li{margin:0 0 var(--sp-h)}
+table{border-collapse:collapse;width:100%;margin:var(--sp-h) 0;font-size:var(--t-1);
+  line-height:var(--lead-small)}
+caption{text-align:left;font-family:var(--sans);font-size:var(--t-1);color:var(--muted);
+  padding-bottom:var(--sp-q)}
+th,td{border-bottom:var(--rule);padding:.4em .6em;text-align:left;vertical-align:top}
+.noteref{font-size:.72em;vertical-align:super;line-height:0}
+.noteref a{color:var(--accent);text-decoration:none}
+.noteref a:hover{text-decoration:underline}
+
+/* ---- the law reader: the book's own numbered paragraphs ---- */
+body.law{--gutter:5.5rem}
+.para{position:relative;margin:0 0 var(--sp-h);padding-left:var(--gutter)}
+.para.low .pnum{color:var(--low);font-weight:600}
+.pnum{position:absolute;left:0;top:.42em;font-family:var(--mono);font-size:var(--t-2);
+  color:var(--muted);text-decoration:none;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+.pnum:hover{color:var(--accent)}
+.para:target,.para-unit:target,p.ptext:target{background:var(--accent-soft);
+  border-radius:6px;box-shadow:0 0 0 9px var(--accent-soft)}
+.para.flash,p.ptext.flash,figure.figure.flash{background:var(--mark);border-radius:6px}
+.para-unit{scroll-margin-top:calc(var(--bar-h) + 1lh)}
+p.ptext{text-align:left}
+body.notes p.ptext{margin:0 0 var(--sp-h)}
+body.notes p.ptext:last-child{margin-bottom:0}
+/* the books' own contents lines */
+p.tocline{display:flex;align-items:baseline;gap:.5em;margin:0 0 var(--sp-q);
+  font-size:var(--t0)}
+p.tocline .toctitle{flex:0 1 auto}
+p.tocline .tocdots{flex:1 1 auto;border-bottom:1px dotted var(--line);
+  transform:translateY(-.25em)}
+p.tocline .tocpage{flex:0 0 auto;font-family:var(--mono);font-size:var(--t-2);
+  color:var(--muted)}
+/* the book's own run of dots: kept in the text, hidden on the page */
+.dotrun{display:none}
+
+/* ---- the notes reader: the page markers and the figures ---- */
+.pgmark{display:flex;gap:.7em;align-items:baseline;font-family:var(--sans);
+  font-size:var(--t-2);line-height:calc(var(--lh) * .75);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin:var(--sp-1) 0 var(--sp-h);
+  scroll-margin-top:calc(var(--bar-h) + 1lh)}
+.pgmark .pp{font-weight:700;color:var(--accent);letter-spacing:.06em}
+.pgmark .pdf{color:var(--muted)}
+.pagebody > .pgmark:first-child{margin-top:0}
+/* the figure is a quiet block: the picture, a hairline, the caption,
+   the evidence - no box, no shadow, nothing that competes with the text */
+figure.figure{margin:var(--sp-15) 0;scroll-margin-top:calc(var(--bar-h) + 1lh)}
+figure.figure img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;
+  margin:0 auto;border:0;background:transparent}
+html[data-theme="dark"] figure.figure img{filter:brightness(.9)}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme]) figure.figure img{filter:brightness(.9)}
+}
+figure.figure figcaption{margin:var(--sp-q) 0 0;padding-top:var(--sp-q);
+  border-top:var(--rule);font-family:var(--serif);font-size:.9rem;
+  line-height:var(--lead-small);color:var(--muted)}
+figure.figure[data-state="unconfirmed"] figcaption{
+  border-top-style:dotted;border-top-color:var(--muted)}
+figure.figure figcaption .figlabel{display:block;margin:0}
+.figlab{font-size:var(--t-2);letter-spacing:.11em;text-transform:uppercase;
+  color:var(--accent);font-weight:700}
+.figval{color:var(--ink);font-weight:500}
+.figcap{display:block;color:var(--ink);font-style:italic;margin-top:.1em}
+/* the line that says what happened, in the open: quiet, but with the
+   numbers it quotes set in figures so they can be compared */
+.figmatch{font-family:var(--sans);font-size:.78rem;line-height:var(--lead-small);
+  letter-spacing:.02em;color:var(--muted);margin:var(--sp-q) 0 0;
+  font-variant-numeric:tabular-nums}
+.figmatch .figscore{white-space:nowrap}
+.figmatch.figmiss{color:var(--low)}
+/* the candidates, as small pictures */
+.figcands{list-style:none;display:flex;flex-wrap:wrap;gap:var(--sp-q);
+  margin:var(--sp-q) 0 0;padding:0}
+.figcands li{display:flex;align-items:center;gap:.4em}
+.figthumb{display:block;width:72px;height:72px;background-size:cover;
+  background-position:center;border-radius:3px;background-color:var(--mat);
+  box-shadow:0 0 0 1px var(--rule)}
+.figcands .candid{font-family:var(--mono);font-size:var(--t-2);color:var(--muted)}
+.figaudit{margin:var(--sp-h) 0 0;font-family:var(--sans);font-size:var(--t-1);
+  line-height:var(--lead-small)}
+.figaudit > summary{cursor:pointer;color:var(--muted);list-style:none;
+  display:inline-block;padding:1px 0}
+.figaudit > summary::-webkit-details-marker{display:none}
+.figaudit > summary::before{content:"\25B8  ";color:var(--accent)}
+.figaudit[open] > summary::before{content:"\25BE  "}
+.figaudit > summary:hover{color:var(--accent)}
+.figdl{margin:var(--sp-q) 0 0;display:grid;grid-template-columns:max-content 1fr;
+  gap:2px .8em}
+.figdl dt{font-family:var(--sans);font-size:var(--t-2);color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;padding-top:.15em}
+.figdl dd{margin:0;font-family:var(--serif);font-size:var(--t-1);
+  line-height:var(--lead-small);color:var(--ink)}
+.figplace{font-family:var(--sans);font-size:var(--t-1);line-height:var(--lead-small);
+  color:var(--muted);font-style:italic;margin:var(--sp-1) 0}
+.figindex{list-style:none;margin:var(--sp-h) 0;padding:0;font-family:var(--sans);
+  font-size:var(--t-1)}
+.figindex li{padding:var(--sp-q) 0;border-bottom:var(--rule);display:flex;gap:.7em;
+  align-items:baseline;flex-wrap:wrap}
+.figindex a{font-family:var(--mono);font-size:var(--t-2);color:var(--accent);
+  text-decoration:none;min-width:5.5em}
+.figindex a:hover{text-decoration:underline}
+.figindex .figtype{font-size:var(--t-2);letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);min-width:7em;font-style:normal}
+.figindex .figcaption{flex:1;min-width:12em;color:var(--ink)}
+.figindex .pg{font-family:var(--sans);font-size:var(--t-2);color:var(--muted)}
+.figgroup{margin:var(--sp-1) 0}
+.figgroup-head{font-family:var(--serif);font-size:var(--t0);font-weight:600;
+  color:var(--heading);margin:0 0 var(--sp-q);padding-bottom:.2em;
+  border-bottom:var(--rule);border-top:0;text-transform:none;letter-spacing:0}
+
+/* ---- a table the notes wrote in markdown ---- */
+.pblock{margin:0 0 var(--sp-1);overflow-x:auto}
+.pblock > p{margin:0 0 var(--sp-h)}
+.mdtable{width:100%;border-collapse:collapse;margin:0;
+  font-family:var(--sans);font-size:var(--t-1);line-height:var(--lead-small)}
+.mdtable th,.mdtable td{text-align:left;vertical-align:top;
+  padding:.4em .6em .4em 0;border-bottom:var(--rule);
+  white-space:normal;min-width:6em}
+.mdtable th{font-weight:600;color:var(--ink)}
+.mdtable tbody tr:last-child td{border-bottom:0}
+/* a table the notes wrote across two paragraphs is one table on the page */
+.mdtable-more .mdtable tbody tr:last-child td{border-bottom:0}
+.mdtable-cont{margin-top:0}
+
+/* ---- the notes at the foot of a law page ---- */
+.fnotes{margin:var(--sp-1) 0 var(--sp-h);padding-top:var(--sp-h);border-top:var(--rule)}
+.note{font-family:var(--sans);font-size:var(--t-1);line-height:var(--lead-small);
+  color:var(--muted);margin:var(--sp-h) 0;padding:0 0 0 .8em;
+  border-left:2px solid var(--accent-soft);break-inside:avoid}
+.note .notenum{font-size:.8em;margin-right:.4em;color:var(--accent)}
+.note-back{margin-left:.5em;font-size:.78em;color:var(--muted);text-decoration:none;
+  white-space:nowrap}
+.note-back:hover{color:var(--accent);text-decoration:underline}
+.note:target{background:var(--mark);color:var(--ink)}
+
+/* ---- the kinds of block the corpus says they are ---- */
+.table-lines{margin:var(--sp-h) 0;padding:var(--sp-h) 0 var(--sp-q);
+  border-top:var(--rule);border-bottom:var(--rule)}
+.table-lines .tl{margin:0 0 var(--sp-q);font-family:var(--mono);font-size:var(--t-1);
+  line-height:var(--lead-small);white-space:pre-wrap;tab-size:4;text-align:left}
+.table-lines .tlnote{margin:0 0 var(--sp-h);font-family:var(--sans);font-size:var(--t-2);
+  color:var(--muted);font-style:italic}
+.para-unit blockquote{margin:0;padding-left:1.4em;border-left:2px solid var(--line);
+  font-style:italic}
+.para-unit blockquote.ptext{text-align:left}
+.orphans{margin-top:var(--sp-2);padding-top:var(--sp-1);border-top:2px solid var(--line);
+  max-width:calc(var(--measure) + var(--gutter))}
+.orphans h2{font-size:var(--t1);margin:0 0 var(--sp-h)}
+
+/* ---- the results of a search ---- */
+.results{position:fixed;top:calc(var(--bar-h) + 5px);right:18px;width:min(460px,92vw);
+  max-height:64vh;overflow-y:auto;z-index:50;background:var(--panel);
+  border:var(--rule);border-radius:10px;box-shadow:0 12px 38px rgba(0,0,0,.18);
+  padding:10px 12px;font-family:var(--sans);font-size:13px;display:none}
+.results.open{display:block}
+.rhead{display:flex;justify-content:space-between;align-items:center;color:var(--muted);
+  font-size:12px;margin-bottom:6px}
+.hit{padding:6px 8px;border-radius:6px;cursor:pointer}
+.hit:hover,.hit.sel{background:var(--accent-soft)}
+.hit b{font-family:var(--mono);font-size:11px;color:var(--accent);display:block;
+  margin-bottom:2px;font-weight:600}
+.hit span{display:block;color:var(--ink)}
+body.searching p.ptext.hide,body.searching figure.figure.hide{display:none}
+body.searching .page:not(:has(p.ptext:not(.hide))):not(:has(figure.figure:not(.hide))){display:none}
+#navtoggle{display:none}
+
+/* ---- a narrow screen ---- */
+@media (max-width:960px){
+  nav#sidebar{display:none}
+  nav#sidebar.open{display:block;position:fixed;inset:var(--bar-h) 0 0 0;width:auto;
+    height:auto;background:var(--panel);z-index:35}
+  #navtoggle{display:inline-block}
+  main{padding:var(--sp-1) var(--sp-h) calc(var(--lh) * 4)}
+  .docmeta{margin-bottom:var(--sp-1)}
+  .docmeta h1{font-size:var(--t2);line-height:calc(var(--lh) * 1.25)}
+  body.law{--gutter:0px}
+  .para{padding-left:0}
+  .pnum{position:static;display:block;margin:0 0 var(--sp-q)}
+  .whereami{display:none}
+}
+@media (max-width:560px){
+  .topbar{gap:8px;padding:8px 12px}
+  .topbar .hint{display:none}
+  input#search{width:100%;order:9}
+  input#parajump{order:8}
+  .brand .btitle,.brand .bsub{max-width:78vw}
+}
+
+/* ---- on paper ---- */
+@media print{
+  .topbar,nav#sidebar,.results,#navtoggle,.progress,.whereami{display:none !important}
+  html{font-size:10.5pt}
+  :root{--lead:1.42}
+  body{background:#fff;color:#000;font-family:Georgia,"Times New Roman",serif}
+  main{padding:0;max-width:none}
+  .page{max-width:none;margin:0;border:0;padding:0;page-break-after:auto}
+  .pagehead{border-bottom:1px solid #ccc}
+  figure.figure{page-break-inside:avoid;margin:var(--sp-1) 0}
+  figure.figure img{max-height:20cm;box-shadow:none;border:1px solid #ddd}
+  figure.figure figcaption{border-top-color:#ccc}
+  .figaudit > *{display:block !important}
+  .figaudit > summary{display:none}
+  .docmeta-more > *{display:block !important}
+  .docmeta-more > summary{display:none}
+  p{orphans:3;widows:3}
+  h2.sec,h3.sec,p.mdhead{page-break-after:avoid}
+  .noteref{font-size:.7em}
+}
+.bookindex .indexlist{columns:2;column-gap:2.2em}
+.bookindex dt{font-weight:600;break-inside:avoid;margin-top:.6em}
+.bookindex dd{margin:0 0 .2em;color:#555;font-size:.92em;break-inside:avoid}
+.bookindex .ixocc{font-weight:400;font-size:.82em}
+.bookindex .ixocc a{text-decoration:none;padding:0 .1em}
+.bookindex .ixch{color:#777}
+@media (max-width:760px){.bookindex .indexlist{columns:1}}
+</style>
+</head>

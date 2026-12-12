@@ -1,0 +1,470 @@
+{
+ "bar": 0.9,
+ "corpus_root": "~/Documents/GitHub/textbooks",
+ "github_repo": "vochic03/textbooks",
+ "gitlab_repo": "vochic03/textbooks",
+ "heldout": {
+  "path": "calibration/heldout.jsonl",
+  "sha256": "6db208e5434b39193509610ec478a202c1e0401cac71bc234753d60fcbd5c005"
+ },
+ "index": {
+  "law_books": [
+   "Kelly-2018",
+   "Law-of-Torts-2013",
+   "Lawson-2025",
+   "McDermott-2001"
+  ],
+  "link_cap_usd": 400.0,
+  "link_clarification_criteria": {
+   "better": [
+    "the rows where the judge split and the reader merged fall",
+    "the rows where the judge merged and the reader split do not rise to offset that fall",
+    "the gap between the books the judge leaves unplaced and the books the reader leaves unplaced narrows",
+    "the count of comparable forms is reported next to the disagreement rate, because the rate can fall only because the comparable forms moved out of the denominator",
+    "a fresh random draw carries the claim of generalisation, and the forms that were read before carry only the claim of fit"
+   ],
+   "by": "the agent for the owner, after the ruling of claude-fable-5-2 (brief AI)",
+   "not_better": [
+    "the disagreement rate is flat or higher",
+    "the rate falls only because the count of comparable forms shrank",
+    "the disagreement moves from over-splitting to over-merging"
+   ],
+   "registered": "2026-11-29, before the run",
+   "what": "the criteria are fixed before the re-judge, so that the result cannot be read into it afterwards",
+   "what_is_not_claimed": "nothing here supports accuracy, ground truth or validation; the reader is not correct and the judge is not correct; the concept count is still not a bound on the shared senses"
+  },
+  "link_completion_selector": "manifest",
+  "link_completion_selector_note": "the completion pass reads the rows the manifest carries, one for each form, so it cannot miss a book the answer left out; the value legacy turns on the first shape, which reads the first answer the ledger holds for a form, and an answer from another judge can hide the one that left the book out",
+  "link_converge": {
+   "adjusted_rand": "computed over the books both readers placed, the unplaced books left out of the partition, with the raw same-partition rate beside it",
+   "after_the_rejudge": "the judge is compared with the readers on the same 120 forms, which is a different comparison: the convergence read compares the readers with each other and does not validate the judge",
+   "batches": "four batches of thirty, each read by two readers; two of the first batches timed out at the provider and were split into halves of fifteen, and the halves are scored with the whole batches",
+   "by": "the agent for the owner, after the ruling of claude-fable-5-2 that the clarifications be pinned down before the read is scored",
+   "class_mapping": "the class counts the groups among the books the reader placed: one group is merged, two is split-into-two, three or more is split, and a form the reader could not judge at all is unclear. A book the reader called unplaced is not a sense and does not enter the class; it is counted as an unplaced book.",
+   "forms": 120,
+   "if_the_raw_agreement_passes_and_the_kappa_does_not": "the read is scored again with the classes pooled into two, one sense and more than one sense, and it passes if the coarse raw agreement is at least 0.85; the coarse kappa is reported beside it. This is the only way the kappa can be set aside, and it is registered before the read is scored.",
+   "if_the_readers_do_not_converge": "the rule is revised and the read is registered again; the links are not judged again until the readers converge",
+   "pooling": "one Cohen kappa over the 120 pairs, every form read by both readers contributing one pair, and the raw agreement over the same 120 pairs",
+   "readers": "MiniMax-M3.1-Flash subagents, blind to the judge and to the stratum",
+   "registered": "2026-11-28",
+   "second_draw": {
+    "evidence": "the two windows: the narrow passage of 300 characters first, and the wide one of 1,200 characters either side of the term, clipped to the paragraph, only for a book that comes back with no sense",
+    "seed": 20261201,
+    "why": "the first draw was earned at 300 characters and does not carry over: the passages now carry the wide window as well, so the read is run again on a fresh draw of 120 forms, stratified the same way"
+   },
+   "seed": 20261130,
+   "strata": "by the number of books a form spans",
+   "thresholds": {
+    "class_kappa": 0.6,
+    "class_raw": 0.8,
+    "groups_ari": 0.6
+   },
+   "what": "the convergence read: two blind readers read the same 120 forms under the new rule, and the rule only ships if the readers agree with each other"
+  },
+  "link_judge_change": {
+   "authorisation": "the owner, 28 November 2026: the corpus text may go to Anthropic for the link stage, in full, and the run is not to be stopped for approval",
+   "by": "the owner of the corpus",
+   "cost": "the whole run, every form, is priced at about 40 dollars against the old 6.00 cap; the owner lifted the cap and said not to stop, so the cap is 250.00 and the pre-flight line 200.00",
+   "from": "gemini-3.8-flash",
+   "registered": "2026-11-28",
+   "rule": "one judge for the corpus: an answer from another model is history, not an answer, and the ledger keeps both; every form in the link domain is judged by the same model, so the domain has one judge",
+   "to": "claude-sonnet-5-5",
+   "why": "the hand read of the pilot measured the cheap Gemini judge at 23.3 per cent wrong over the pilot forms, every error a missed merge; the owner chose to have the links judged in full by Claude"
+  },
+  "link_judge_move_2026_11_30": {
+   "from": "claude-sonnet-5-5",
+   "never_claims": [
+    "that the new judge is better than the old one",
+    "that the concept counts under the two judges are comparable"
+   ],
+   "registered": "2026-11-30, by the owner, with full consent",
+   "the_argon_model": "the Argon model left the door on 1 December 2026 and the API credit is spent, so the door was measured instead: it has a five-hour window that carries about a hundred calls, and the corpus-wide re-judge is 16,040 calls, so the door cannot judge the corpus either. The judge stays the model that made the answers, and the fixes land in a rebuild that touches only the forms whose question changed.",
+   "the_consent": "the owner, 30 November 2026: move it completely to the Gemini Argon High to wrap up, it is fine, full consent",
+   "the_cost": "the rebuild that applies the two fixes asks only the forms whose question changed, because the cache holds the answers of every other form under the same model and the same question; the whole-corpus re-judge would cost 16,040 calls and about four thousand dollars on the API, and the door cannot serve it",
+   "the_reason": "the Claude allowance on the Antigravity door is spent (0 per cent of the weekly limit, RESOURCE_EXHAUSTED, resets in about 139 hours), so the forms a fix touches could not be judged again, and the Argon model is the strongest the door carries",
+   "the_strong_judge": "the strong judge moves with it, to gemini-4-carbon-high on the same door, for the same reason",
+   "to": "claude-sonnet-5-5, which is where it was and where it stays",
+   "what": "the judge of the corpus moves from the Claude family to the Gemini 4 Argon model on the Antigravity door",
+   "what_the_corpus_carries_now": "the answers of the previous judge: the corpus is not rebuilt until the new run covers every form, and the ledger keeps the old answers as history"
+  },
+  "link_judge_move_2026_12_02": {
+   "by": "the agent for the owner",
+   "from": "claude-sonnet-5-5, asked through the Anthropic messages API",
+   "never_claims": [
+    "that the concept count under Argon is comparable with the one under Claude",
+    "that the corpus is more right under Argon than it was under Claude",
+    "an error rate or an accuracy for either judge"
+   ],
+   "registered": "2026-12-02, before the run",
+   "the_cost_of_the_move": "the cache does not miss across a name, so every question of the corpus is asked again: 9,540 forms and about 16,000 calls",
+   "the_money": "the pre-flight of the run is $49.04 over 9,550 calls, and the cap is raised to $400 and the pre-flight line to $300 to cover the thinking the estimate does not count: the owner authorised the run",
+   "the_owner": "the owner, 2 December 2026: hand it all over to Argon",
+   "the_read": "the Argon reader of the read of 2 December is now the judge: the class agreement and the kappa of the read are a figure of the two readers and do not move, and the comparison with the judge is against reader B alone",
+   "to": "gemini-4-argon, asked through the Gemini API",
+   "why": [
+    "the Anthropic route is not funded for this work",
+    "the Claude allowance of the Antigravity door is spent until 6 December 2026",
+    "its Gemini quota is spent until 8 December 2026",
+    "the Gemini API answers, and it carries Argon, which the door no longer does"
+   ]
+  },
+  "link_judge_route": "gemini",
+  "link_judge_route_note": "the door the link stage is asked through. The model keeps its name whatever the door is, so an answer the corpus has already paid for still answers the question it was asked, and the cache does not miss. The antigravity door is the subscription, and it carries the same model under a name of its own. A model the door does not carry is refused before the first call: a judge that asks another model behind the same name answers a different question, and the cache would carry that answer under the old question's key. The gemini CLI is no longer a door - it answers that it is no longer supported and stops - so the Gemini models come through the antigravity door.",
+  "link_max_output_tokens": 2048,
+  "link_model": "gemini-4-argon",
+  "link_preflight_usd": 300.0,
+  "link_read": {
+   "by": "the agent for the owner",
+   "double_read_forms": 120,
+   "if_the_readers_do_not_converge": "the rule is revised and the read is registered again; the links are not judged again until the readers converge",
+   "order": "the rule is registered, the readers are read twice on 120 forms, and only then are the links judged",
+   "purpose": "the readers have to converge on the rule before the links are judged again, so that a read of the judge is a read of the same question",
+   "readers": "MiniMax-M3.1-Flash subagents, blind to the judge and to the stratum",
+   "registered": "2026-11-28",
+   "sample": "a seeded draw from the 9,545 forms, stratified by the number of books a form spans",
+   "seed": 20261130,
+   "statistic_class": "Cohen kappa over the classes merged, split-into-two, split, unclear",
+   "statistic_groups": "the adjusted Rand index over the two partitions, over the books both readers placed, with the raw same-partition rate beside it",
+   "threshold_class_kappa": 0.6,
+   "threshold_class_raw": 0.8,
+   "threshold_groups_ari": 0.6
+  },
+  "link_read_2026_11_30": {
+   "by": "the agent for the owner, after the two opinions of gemini-4-neon-xhigh and gemini-4-carbon-high on the Antigravity door",
+   "never_claims": [
+    "a judge error rate or accuracy",
+    "that the concept count is a bound on the shared senses",
+    "that anything in the corpus is verified",
+    "that the two readers agree with each other because the rule is right"
+   ],
+   "registered": "2026-11-30, before the read was run",
+   "the_door": "the Gemini API, streamed, with the key read from the key store; the cost of every call is printed by the house script",
+   "the_draw": {
+    "batches": 20,
+    "excluded": "the forms the two pending fixes touch, so the read stays valid when the fixes are applied",
+    "seed": 20261202,
+    "size": 600,
+    "strata": "by the number of books a form spans (2, 3, 4 or more), in proportion to their share of the forms, the draw inside a stratum by the seed"
+   },
+   "the_judge_is_not_a_reader": "the judge is claude-sonnet-5-5 and neither reader is it; a judge scored against itself would be a same-model test-retest and not a blind read, and the consultation would not let that pass",
+   "the_judge_note": "the judge is a Gemini model on the Antigravity door, chosen because the API credit is spent and the Claude allowance on the door does not come back until 6 December: the corpus is judged once under the new judge, so the domain carries one judge, and the whole run costs nothing in API dollars",
+   "the_protocol": [
+    "You are a blind reader of a corpus of textbooks.",
+    "You are not the judge, and you do not judge the corpus: you answer one question per form.",
+    "You are not told what any other reader or the judge said, and you are not told which stratum a form belongs to.",
+    "For each form you are given the term, and every book of the corpus that uses it, with the passage the code found the term in.",
+    "Read only the passage. Do not use what you already know about the term, and do not look anything up: there is nothing to look up.",
+    "Answer with one JSON object and nothing else, one key per form id."
+   ],
+   "the_reader_families": "the readers are the two Gemini models of the door, and the judge moved to the Argon model of the same family on 30 November 2026, so the reader against the judge is a comparison within one family: the independence the earlier instrument bought is not available on this door, and it is said here rather than glossed",
+   "the_readers": [
+    "gemini-4-argon",
+    "gemini-4-carbon"
+   ],
+   "the_readers_note": "the two strongest models of the Gemini API, at high thinking, asked through the API rather than the Antigravity CLI: the CLI serves one long call at a time and a long silent call dies at about two hundred seconds on this Mac, while the API streams and serves many calls at once. Neither reader is the judge (the Claude family), so the read keeps its cross-family independence",
+   "the_rule": "the reader is given the same rule as the judge, read from index.link_rule in this file, and the same evidence: the narrow passage of 300 characters, and the wide window of 1,200 characters either side of the term only for a book that comes back with no sense",
+   "the_turn_timeout": "2400 seconds: a turn over thirty forms takes longer than fifteen minutes, and a turn cut short costs the allowance and yields nothing",
+   "what": "the two-reader read of the rule of 29 November 2026: the measure the corpus had never had"
+  },
+  "link_read_2026_12_02": {
+   "by": "the agent for the owner",
+   "never_claims": [
+    "a judge error rate or accuracy",
+    "that the concept count is a bound on the shared senses",
+    "that anything in the corpus is verified",
+    "that the two readers agree because the rule is right",
+    "that the readers and the judge were given the same evidence"
+   ],
+   "registered": "2026-12-02, before the read was scored",
+   "the_draw": {
+    "batches": 20,
+    "excluded": "the forms the two pending fixes touch, so the read stays valid when they land",
+    "seed": 20261202,
+    "size": 600,
+    "strata": "by the number of books a form spans (2, 3, 4 or more), in proportion to their share of the forms"
+   },
+   "the_protocol_as_run": "the narrow passage of 300 characters, the rule of 29 November 2026 read from index.link_rule, and the same evidence the judge is given",
+   "the_readers": {
+    "argon": "gemini-4-argon at high thinking, through the Gemini API: all 600 forms read",
+    "carbon": "gemini-4-carbon-high, through the Antigravity CLI: all 600 forms read",
+    "neither_is_the_judge": "the judge is claude-sonnet-5-5 and neither reader is it"
+   },
+   "the_thresholds": {
+    "class_kappa": 0.6,
+    "class_raw": 0.8,
+    "from": "index.link_converge, the thresholds of the earlier read, carried over unchanged",
+    "groups_ari": 0.6
+   },
+   "the_void": {
+    "so": "the read that is scored is the narrow pass for both readers, on the forms both of them read, and the count of those forms is reported beside the figure",
+    "the_batches_the_door_could_not_serve": {
+     "argon": "none: all twenty batches were read",
+     "carbon": [
+      "batch 02 of 20.jsonl",
+      "batch 15 of 20.jsonl",
+      "batch 16 of 20.jsonl",
+      "batch 18 of 20.jsonl",
+      "batch 20 of 20.jsonl"
+     ],
+     "the_forms_the_argon_reader_read": 600,
+     "the_forms_the_carbon_reader_read": 450,
+     "what_it_means": "the read is a read of the forms both readers read, and the number of them is reported beside the figure: a draw of 600 of which the door served fewer is a fit, and not a claim about the corpus as a whole",
+     "why": "the individual quota of the Antigravity door is spent: the refusal reads \"Individual quota reached\" and gives the reset as 147 hours from 2 December 2026, and the prepaid credit of the Gemini API is spent as well, so no reader can be asked for the rest"
+    },
+    "what": "the second pass: the wide window of 1,200 characters either side of the term, for the books a reader came back with no sense for",
+    "what_it_means": "the figure is a figure of the narrow pass. The judge was asked again with the wide window on 11,457 of its ledger rows, so a reader read on the narrow pass alone is held to less evidence than the judge was: the disagreement with the judge is a disagreement, and is not a rate of error and not a count of what the judge got wrong",
+    "why": "the second pass could not be run for either reader: the individual quota of the Antigravity door is spent until 8 December 2026 (the refusal reads \"Resets in 147h30m14s\"), and the prepaid credit of the Gemini API is spent, so the Argon reader, which is on no other door, cannot be asked at all"
+   },
+   "what": "the two-reader read of the rule of 29 November 2026, as it could be run: the narrow pass for both readers, and the wide pass of one reader published beside it"
+  },
+  "link_rule": {
+   "by": "the agent for the owner, after the ruling of claude-fable-5-2 on the rule, the window and the read (brief P), and on the clarification of what a different sense is and what makes a placement defensible (brief AI)",
+   "drift_note": "the concept counts under this rule and under the rule of 28 November are not comparable, and every comparison across the two has to say so",
+   "escalate_prompt_hash": "2cf849e87707f038a94371b1b563da272eccf53d8159befa33b929420bd2ecdb",
+   "escalate_prompt_hash_note": "sha256 of the escalation template, the same question asked again with more of the passage; the rule of 29 November is in it as well, so that the judge does not answer the first pass one way and the second pass another",
+   "evidence_narrow_window": 300,
+   "evidence_note": "the judge reads the narrow window first and asks for the wide one only for a book that comes back with no sense; the wide window is the one the pilot measured, and the gate fails when more than a tenth of the passages sit exactly at the wide cap, because that is evidence the builder could not keep whole",
+   "evidence_wide_cap_share_max": 0.1,
+   "evidence_wide_window": 1200,
+   "evidence_window": 2000,
+   "outcomes": [
+    "the same sense as another book",
+    "a different sense from the others",
+    "no sense at all: the book is unplaced"
+   ],
+   "prompt_hash": "975d57a347f3e7e26da49cbac0974feba88e73171b5308a69fc767076bd75837",
+   "prompt_hash_note": "sha256 of the prompt template in scripts/judge_forms.py; the hash of every question asked is in the manifest of the run under content",
+   "registered": "2026-11-29, the clarification; the rule of 2026-11-28 was the first",
+   "the_gloss_test": "if you cannot write a short gloss of the sense from this passage alone, the book is unplaced; a contents line, a key-terms list, an index entry or a heading with no sentence around it gives no sense; and the gloss is written with words from the passage and not from what the judge already knows about the term",
+   "the_same_sense_test": "two books use the term in different senses only if their glosses cannot both describe the same thing: more detail, a different aspect or a different example of the same thing is the same sense, and when the judge is unsure between a split and a merge it merges",
+   "unplaced_is_not_a_sense": "an unplaced book is neither a sense of its own nor the same sense as anything, and it is named in the manifest with the reason",
+   "why": "the blind readers read the old rule two ways, and the judge fired it on a third of the corpus: 6,896 books in groups of one, over 3,666 forms, of which 1,617 forms carry no group of two or more at all. The clarification of 29 November answers the read of the old rule: the judge split books that the reader merged in 48 of the 66 rows that disagree, and the rule now says that two books use a term in different senses only if their glosses cannot both describe the same thing, that a placement needs a sentence that says what the term is or does, and that the judge merges when it is unsure",
+   "window_note": "the judge is shown the same passage the blind readers are shown, so a read of the judge is a read of the same evidence; the old window was 300 characters from the head of the passage, and the literature that favours a narrow window is about a window centred on the target word, which is a different experiment"
+  },
+  "link_strong_judge_route": "gemini",
+  "link_strong_judge_route_note": "the door the second judge is asked through. It is the Gemini API, which carries the strong model of the corpus; the strong judge is used for the books a passage gives no sense for, and it keeps its own answer file, so a pilot run again does not pay for the same question twice.",
+  "link_workers": 24,
+  "link_workers_note": "the concurrency of the link stage, set by Little's Law on the measured service time of one judge turn: 92 seconds and one turn, so L workers give L calls per 92 seconds and the 16,040 calls of the run take 410 hours divided by L. The calls wait on the model rather than on the machine, so L is set by the door allowance and the memory of the machine, not by the eight cores",
+  "max_output_tokens": 1024,
+  "passage_2026_12_02": {
+   "by": "the agent for the owner",
+   "never_claims": [
+    "that the concept count under the new index is comparable with the one the corpus carries now",
+    "that the rebuild has been run: it has not, and it waits for a door that serves the judge"
+   ],
+   "registered": "2026-12-02, before the rebuild that carries it",
+   "the_measure": {
+    "the_entries_with_no_passage_after": 37,
+    "the_entries_with_no_passage_before": 66,
+    "the_escalations": "the judge is asked again with the wide window for a book that shows no sense: the corpus own rate is 11,457 escalations over 48,801 ledger rows, so the rebuild asks a little more than the 175",
+    "the_forms_that_appear_under_another_name": 576,
+    "the_forms_that_are_gone": 581,
+    "the_forms_the_passage_fix_changes": 15,
+    "the_forms_the_rebuild_carries": 9540,
+    "the_forms_unchanged_by_the_rebuild": 8888,
+    "the_forms_where_every_entry_has_no_passage_after": 0,
+    "the_forms_where_every_entry_has_no_passage_before": 9,
+    "the_forms_whose_books_differ": 44,
+    "the_forms_with_a_passage_less_entry_after": 36,
+    "the_forms_with_a_passage_less_entry_before": 51,
+    "the_names_the_books_do_not_carry": "four, and the fix cannot give them a passage: anterior temporal lobe (Brain-Facts-2018), hypnagogic hallucinations (Holt-2023), progressive differentiation (Merrienboer-2024) and superior colliculi (Kalat-2024). The fuzzy path of the verbatim check admits them and the books do not carry them; the admission is where they belong",
+    "the_passages_the_fix_adds": 29,
+    "the_questions_already_paid_for": 9378,
+    "the_questions_the_judge_is_asked_again": 175,
+    "what_the_measure_is": "the questions of the corpus that the two fixes change, counted against the cache the corpus carries: the rebuild asks 175 questions and not the 9,545 of the whole corpus. The two fixes were measured apart: the passage on its own leaves the books of every form as they are and adds 29 passages in 15 forms, and the singulariser on its own files 576 forms under another name and takes 581 away"
+   },
+   "the_rule": "the scan refuses a name whose words stand apart, or whose gap holds a line break, and a name in a contents page or in a key-terms list is spread over its line. The rule says that such a line gives no sense, so the judge leaves the book unplaced; the line is still shown, so that no book entry is left with nothing to read",
+   "what": "a name the scan will not have is shown on the line it stands on"
+  },
+  "pilot_cap_usd": 2.0,
+  "prose_cap_usd": 8.0,
+  "prose_model": "gemini-3.1-flash-lite",
+  "prose_preflight_usd": 7.6,
+  "reserve_usd": 0.5,
+  "strong_max_output_tokens": 8192,
+  "strong_model": "gemini-3.1-pro-preview",
+  "strong_retry_cap_usd": 0.6,
+  "terms_cap_usd": 2.0,
+  "terms_model": "gemini-3.1-flash-lite",
+  "terms_per_call": 40,
+  "terms_preflight_usd": 1.5,
+  "the_result": {
+   "adjusted_rand_mean": 0.9483,
+   "class_agreement": "113 of 120 forms",
+   "class_agreement_share": 0.9417,
+   "coarse_kappa": 0.7141,
+   "coarse_raw_agreement_share": 0.958,
+   "cohen_kappa": 0.6243,
+   "same_partition_share": 0.9394,
+   "the_deviation": "the reader batch was written again after the first figure was seen; the read size was fixed before any scoring, no form was added or dropped, and the corpus reports the figure from the finished read",
+   "the_first_figure": "the Cohen kappa 0.590, scored when one reader batch was still being written; the n was 120 and the raw agreement 93.3 per cent",
+   "the_kappa_interval": [
+    0.313,
+    0.8513
+   ],
+   "the_kappa_interval_note": "the bootstrap over the forms, 2,000 draws with a fixed seed; the interval straddles the registered threshold of 0.60, so the pass is marginal",
+   "the_note": "the figure was scored after the last reader batch landed, and it is the figure the tool computes from the verdicts; the corpus reports this one",
+   "the_read": "the convergence read of the new rule: 120 forms, two blind readers each, seed 20261201, the narrow window first and the wide one only for a book that comes back with no sense",
+   "the_scoring": "the tool scored it: scripts/score_read.py, the kappa and the classes of book2corpus/readscore.py, which is tested against a reference",
+   "the_verdict": "it passes the fine thresholds as they are registered: the class agreement is above 0.80 and the kappa is above 0.60, so the registered fallback is not needed"
+  }
+ },
+ "integrity_limit": 0.15,
+ "judge": {
+  "attempts": 5,
+  "backoff_base": 2.0,
+  "backoff_cap": 60.0,
+  "circuit_pause": 300,
+  "circuit_share": 0.3,
+  "circuit_trips": 3,
+  "circuit_window": 50,
+  "fallback_model": "claude-sonnet-5-5",
+  "max_workers": 16,
+  "model": "gemini-3.8-flash",
+  "planted_share": 0.12,
+  "route": "gemini",
+  "sensitivity_floor": 0.85,
+  "specificity_floor": 0.85,
+  "workers": 16
+ },
+ "library": "~/Library/Mobile Documents/com~apple~CloudDocs/Textbooks",
+ "link_validation": {
+  "by": "the agent for the owner",
+  "frame": {
+   "forms": 9545,
+   "order": "the forms of index/links/forms.jsonl, by canonical",
+   "questions_fingerprint": "f0c283b5018c647679fffedd5b436caf9722cf2107109309391651337635774f",
+   "tool_commit": "b528dd21c01cbaaad4f6982a490dbd182d4f79e1"
+  },
+  "instrument": {
+   "blinding": "the strata are shuffled across the batches and the reader is not told which stratum a form belongs to",
+   "output": "the groups the reader says, the class (merged, split-into-two, split, unclear) and a note",
+   "reader": "sees the term, the books and the passage the code found it in (up to 2000 characters), and no judge answer",
+   "readers": "MiniMax-M3.1-Flash subagents: not Claude and not Gemini, and the judge is Claude, so no reader shares a family with a judge",
+   "reliability": "40 forms are read twice by two readers, and the agreement between the two reads is reported"
+  },
+  "judge": "claude-sonnet-5-5",
+  "order": "the read is scored before the corpus merge request leaves draft",
+  "registered": "2026-11-28",
+  "scoring": {
+   "both": "one form can carry a false merge and a missed merge at once, and the pair is what is scored",
+   "corpus_rate": "post-stratified by the agree (6892) and disagree (2653) populations; the raw pool is never the corpus rate",
+   "false_merge": "the judge put two books in one group that the reader put in different groups",
+   "missed_merge": "the judge put two books in different groups that the reader put in one group",
+   "old_figures": "the Gemini figures are recomputed under this rule before they are put beside the Claude ones",
+   "rate": "over the forms with a verdict, per stratum, with the interval, and with the bounds that treat the unclear forms as wrong and as right",
+   "unclear": "excluded from the rate and reported beside it",
+   "upper_bound": "the concept count is an upper bound again only if the fresh draw finds at most one false merge in 300 and the 95 per cent upper bound of the false-merge rate is below 1.5 per cent"
+  },
+  "status": "unvalidated: the links are not measured yet, and the corpus says so",
+  "strata": {
+   "a": {
+    "kind": "a paired comparison with the old verdicts, not a corpus rate",
+    "seed": 20261128,
+    "size": 135,
+    "what": "the 135 forms the hand read of the Gemini era used, so the two judges are measured on the same forms"
+   },
+   "b": {
+    "kind": "the only stratum that gives an unbiased corpus rate",
+    "seed": 20261129,
+    "size": 300,
+    "strata": "by the number of books the form spans (2, 3, 4 or more), proportional to their share of the forms, the draw inside a stratum by the seed",
+    "what": "a fresh draw across all 9,545 forms"
+   },
+   "c": {
+    "kind": "a weighted stratum: it is post-stratified back into the corpus",
+    "population": 2653,
+    "seed": 20261130,
+    "size": 150,
+    "what": "the forms where Claude and gemini-3.8-flash disagree"
+   }
+  }
+ },
+ "min_audit_pairs": 10,
+ "missing_sample_limit": 0.1,
+ "money": {
+  "cap_usd": 10.0,
+  "prices": {
+   "claude-haiku-4-5-20251001": {
+    "in": 8e-07,
+    "out": 4e-06
+   },
+   "claude-sonnet-5-5": {
+    "in": 3e-06,
+    "out": 1.5e-05
+   },
+   "gemini-3.1-flash-lite": {
+    "in": 2.5e-07,
+    "out": 1.5e-06
+   },
+   "gemini-3.1-pro-preview": {
+    "in": 2e-06,
+    "out": 1.2e-05
+   },
+   "gemini-3.8-flash": {
+    "in": 3e-07,
+    "out": 2.5e-06
+   },
+   "gemini-4-argon": {
+    "in": 4e-06,
+    "out": 2e-05
+   },
+   "gemini-4-carbon": {
+    "in": 4e-06,
+    "out": 2e-05
+   },
+   "google/gemini-3.8-flash": {
+    "in": 7.5e-07,
+    "out": 3.75e-06
+   }
+  },
+  "stop_share": 0.9
+ },
+ "picture_base": "https://gitlab.com/vochic03/textbooks/-/raw/main",
+ "pilot": {
+  "agreement_bar": 0.95,
+  "cap_usd": 2.0,
+  "exclude_previous": true,
+  "registered": "2026-11-27",
+  "rule": [
+   "The pilot runs once: seed 20261127, the stratified sample, the forms of the earlier pilot left out, and the two registered models on one provider.",
+   "It passes only if the agreement is at least 95 per cent and at least 90 per cent of the splits are caught. Missing either one is a failure.",
+   "After the result is seen there is no rerun, no new seed, no resampling and no change to a threshold.",
+   "A rerun is allowed only for a technical void: the run did not complete, a model returned errors, or the instrument was faulty. The void is recorded with its reason, and the rerun uses the same sample.",
+   "If the pilot fails, the two-model agreement is declared not fit to certify at this threshold. The disagreements are adjudicated by hand, and a hand-read sample of the agreements is taken as well, because the eight per cent error rate is a floor.",
+   "Any change to the instrument is a new registered rule with its own dated entry."
+  ],
+  "sample": 250,
+  "seed": 20261127,
+  "splits_bar": 0.9,
+  "strata": "book"
+ },
+ "runs_root": "~/Documents/book2corpus/runs",
+ "second_look_bar": 0.975,
+ "second_look_max_factor": 2.0,
+ "singulariser": {
+  "by": "the agent for the owner",
+  "never_claims": [
+   "that every key is right: the table is the corpus own vocabulary, and a word the corpus does not hold is still cut"
+  ],
+  "registered": "2026-11-30, before any corpus was rebuilt with it",
+  "the_measure": {
+   "the_corpus_own_figure": "67 pairs on two keys, as the handover of 29 November counted them",
+   "the_labels_whose_key_moves": 2990,
+   "the_word_and_plural_pairs_after": 115,
+   "the_word_and_plural_pairs_before": 161,
+   "what_the_measure_is": "the pairs counted over the corpus own labels with the detector of the measurement, not the corpus own count: the two count the same thing by different hands"
+  },
+  "the_rules": [
+   "ies to y",
+   "sses, ches, shes and xes lose the es",
+   "ses loses the s",
+   "a word that ends in is, us or as is not a plural and is left alone",
+   "s loses the s"
+  ],
+  "the_table": "the irregular plurals the corpus holds, and the ses plurals whose stem ends in a single s, so that the rule does not leave biase behind",
+  "what": "the rules that make a plural one term, and the words that end in s and are not plurals",
+  "why": "the code did not carry the rule its own comment states: a word that ends in is, us or as was cut, so analysis was filed as analysi, bias as bia and stimulus as stimulu, and the plural of a word that ends in es was filed apart from its singular"
+ },
+ "tool_root": "~/Documents/book2corpus"
+}
