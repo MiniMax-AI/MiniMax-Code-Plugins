@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agent-transcript-import",
+  "version": "1.0.0",
+  "description": "把 Codex、Claude Code、CodeBuddy、Trae、WorkBuddy、Qoder 等外部 Agent 的会话转录导入当前对话，实现跨工具接力；也覆盖 MiniMax Code 内部跨会话交接。 / Import session transcripts from other AI agents (Codex, Claude Code, CodeBuddy, Trae, WorkBuddy, Qoder) into the current conversation, plus cross-session handoff inside MiniMax Code.",
+  "author": {
+    "name": "zy22233",
+    "url": "https://github.com/zy22233"
+  },
+  "homepage": "https://github.com/zy22233/MiniMax-Code-Plugins/tree/main/plugins/zy22233/agent-transcript-import",
+  "repository": "https://github.com/zy22233/MiniMax-Code-Plugins/tree/main/plugins/zy22233/agent-transcript-import",
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "agent",
+    "transcript",
+    "handoff",
+    "codex",
+    "migration"
+  ]
+}
