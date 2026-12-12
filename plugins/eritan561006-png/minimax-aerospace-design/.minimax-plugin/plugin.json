@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "name": "minimax-aerospace-design",
+  "displayName": "MiniMax 航空航天设计",
+  "version": "1.0.0",
+  "description": "非武器用途的航空航天科研与工程设计插件：内置 minimax_aerospace_design_prompt 提示词生成工具（MCP）、编辑器上方的设计提示词面板，并配套总体设计、三维建模、几何分析、结果可视化流程技能与独立几何审查子代理。",
+  "author": "MiniMax370608",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Science & Healthcare",
+  "exampleQueries": [
+    "帮我生成一段小型民用无人机巡航段机翼设计的工程提示词。",
+    "用 SolidWorks 建立参数化机翼梁并生成工程图。",
+    "审查这个三维装配的干涉与质量属性，指出结构风险。"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "minimax-aerospace-design.mcp.json"
+  ],
+  "skills": [
+    "skills/aerospace-design-prompt/SKILL.md",
+    "skills/aerospace-research-design/SKILL.md",
+    "skills/aerospace-3d-modeling/SKILL.md",
+    "skills/aerospace-3d-analysis/SKILL.md",
+    "skills/aerospace-3d-modeling-visualizer/SKILL.md"
+  ],
+  "agents": [
+    "agents/geometry-reviewer.md"
+  ],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}

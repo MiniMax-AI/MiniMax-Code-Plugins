@@ -1,0 +1,201 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AerospaceModelVerificationResult",
+  "description": "aerospace-3d-modeling 建模流程产出的校验结果，供 Visualizer 转换渲染。",
+  "type": "object",
+  "required": [
+    "model_id",
+    "model_name",
+    "toolchain",
+    "unit_system",
+    "coordinate_system",
+    "summary",
+    "checks"
+  ],
+  "properties": {
+    "model_id": {
+      "type": "string",
+      "description": "稳定标识，用于 sendPrompt 的 selectedData 引用"
+    },
+    "model_name": {
+      "type": "string"
+    },
+    "model_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toolchain": {
+      "type": "string",
+      "enum": [
+        "solidworks",
+        "blender",
+        "cq-viewer",
+        "scripted-cad",
+        "none"
+      ]
+    },
+    "unit_system": {
+      "type": "string",
+      "enum": [
+        "SI",
+        "imperial"
+      ]
+    },
+    "coordinate_system": {
+      "type": "string",
+      "description": "例如：机体坐标 X 前 / Y 右 / Z 下，原点在翼根前缘"
+    },
+    "verified_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "ISO 8601 时间戳"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total",
+        "passed",
+        "needs_confirmation",
+        "blocked"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "needs_confirmation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "description": "校验明细，顺序即建模技能的验证清单顺序",
+      "items": {
+        "type": "object",
+        "required": [
+          "check_id",
+          "check_name",
+          "verdict",
+          "source"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "description": "稳定行标识，例如 CHK-04"
+          },
+          "check_name": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "needs_confirmation",
+              "blocked",
+              "not_run"
+            ]
+          },
+          "measured": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "实测值，含单位；未执行时为 null"
+          },
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "期望值或判据，含单位"
+          },
+          "deviation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "偏差，含单位；null 表示未量化"
+          },
+          "source": {
+            "type": "string",
+            "description": "证据来源：工具调用名、参数表版本或回读文件名"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "exports": {
+      "type": "array",
+      "description": "交付文件清单，可缺省",
+      "items": {
+        "type": "object",
+        "required": [
+          "file_name",
+          "format",
+          "units",
+          "coordinate_system",
+          "verified_against"
+        ],
+        "properties": {
+          "file_name": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "STEP",
+              "STL",
+              "DXF",
+              "DWG",
+              "PDF",
+              "SLDPRT",
+              "SLDASM",
+              "FCStd",
+              "blend"
+            ]
+          },
+          "units": {
+            "type": "string"
+          },
+          "coordinate_system": {
+            "type": "string"
+          },
+          "parametric": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "verified_against": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
