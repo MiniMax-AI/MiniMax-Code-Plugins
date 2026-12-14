@@ -17,7 +17,7 @@ import {
 } from "./lib/minimax-quota.mjs";
 
 const SERVER_NAME = "minimax-quota";
-const SERVER_VERSION = "1.0.4";
+const SERVER_VERSION = "1.0.5";
 const DEFAULT_PROTOCOL = "2025-06-18";
 const SUPPORTED_PROTOCOLS = new Set(["2024-11-05", "2025-03-26", "2025-06-18"]);
 

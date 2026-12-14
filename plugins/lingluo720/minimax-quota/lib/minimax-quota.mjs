@@ -384,35 +384,90 @@ async function queryWalletBalance(params) {
 
 // ---------- 结果格式化 ----------
 
-function describeWindow(name, window) {
-  if (window.status === 3) return name + "：无此限制";
-  const parts = [name];
+const BAR_WIDTH = 20;
+const WINDOW_LABELS = { interval: "5 小时窗口", weekly: "周窗口" };
+
+function displayWidth(text) {
+  let width = 0;
+  for (const ch of String(text)) {
+    const code = ch.codePointAt(0);
+    const wide =
+      (code >= 0x1100 && code <= 0x115f) ||
+      (code >= 0x2e80 && code <= 0xa4cf) ||
+      (code >= 0xac00 && code <= 0xd7a3) ||
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xfe30 && code <= 0xfe6f) ||
+      (code >= 0xff00 && code <= 0xff60) ||
+      (code >= 0xffe0 && code <= 0xffe6) ||
+      (code >= 0x1f300 && code <= 0x1f64f) ||
+      (code >= 0x1f900 && code <= 0x1f9ff) ||
+      (code >= 0x20000 && code <= 0x3fffd);
+    width += wide ? 2 : 1;
+  }
+  return width;
+}
+
+function padEndDisplay(text, width) {
+  const pad = width - displayWidth(text);
+  return pad > 0 ? text + " ".repeat(pad) : text;
+}
+
+function progressBar(usedPercent) {
+  if (usedPercent === null) return null;
+  if (usedPercent <= 0) return "░".repeat(BAR_WIDTH);
+  const filled = Math.max(1, Math.min(BAR_WIDTH, Math.round((usedPercent / 100) * BAR_WIDTH)));
+  return "█".repeat(filled) + "░".repeat(BAR_WIDTH - filled);
+}
+
+function shortTime(ms) {
+  const full = formatTime(ms);
+  return full ? full.slice(5) : null;
+}
+
+function hostOf(region) {
+  return region.host.replace(/^https?:\/\//, "");
+}
+
+function describeWindowLines(label, window, labelWidth) {
+  const head = padEndDisplay(label, labelWidth);
+  if (window.status === 3) return [head + "无此限制"];
+  const parts = [];
   if (window.usedPercent !== null) parts.push("已用 " + window.usedPercent + "%");
   if (window.remainingPercent !== null) parts.push("剩余 " + window.remainingPercent + "%");
-  const statusText = window.status === null ? "未知" : WINDOW_STATUS_TEXT[window.status] || "未知（" + window.status + "）";
-  parts.push("状态 " + statusText);
-  if (window.endTimeMs !== null) parts.push("重置时间 " + formatTime(window.endTimeMs));
-  if (window.remainsMs !== null) parts.push("距重置 " + formatDuration(window.remainsMs));
-  return parts.join("，");
+  const bar = progressBar(window.usedPercent);
+  const detail = [];
+  const statusText = window.status === null ? null : WINDOW_STATUS_TEXT[window.status] || "未知（" + window.status + "）";
+  if (statusText) detail.push(statusText);
+  const reset = shortTime(window.endTimeMs);
+  if (reset) {
+    const left = window.remainsMs !== null && window.remainsMs > 0 ? formatDuration(window.remainsMs) : null;
+    detail.push(left ? reset + " 重置（还有 " + left + "）" : reset + " 重置");
+  }
+  const lines = [];
+  if (parts.length) lines.push(head + (bar ? bar + "  " : "") + parts.join(" · "));
+  if (detail.length) lines.push((parts.length ? " ".repeat(labelWidth) : head) + detail.join(" · "));
+  if (!lines.length) lines.push(head + "暂无数据");
+  return lines;
 }
 
 function formatPlanUsage(result) {
   const region = REGIONS[result.region];
+  const labelWidth = Math.max(displayWidth(WINDOW_LABELS.interval), displayWidth(WINDOW_LABELS.weekly)) + 2;
   const lines = [
-    "MiniMax 订阅套餐（M Plan / Token Plan）额度",
-    "查询站点：" + region.label + "（" + region.host + "）",
-    "密钥来源：" + result.keySource,
+    "MiniMax 订阅套餐额度（M Plan / Token Plan）",
+    region.label + " · " + hostOf(region),
   ];
   if (!result.windows.length) {
-    lines.push("接口未返回任何额度窗口，可能没有生效中的订阅套餐。");
+    lines.push("", "接口未返回任何额度窗口，可能没有生效中的订阅套餐。");
     return lines.join("\n");
   }
   for (const window of result.windows) {
-    lines.push("额度池：" + window.pool);
-    lines.push("- " + describeWindow("5 小时窗口", window.interval));
-    lines.push("- " + describeWindow("周窗口", window.weekly));
+    lines.push("");
+    if (window.pool !== "general") lines.push("额度池：" + window.pool);
+    for (const line of describeWindowLines(WINDOW_LABELS.interval, window.interval, labelWidth)) lines.push(line);
+    for (const line of describeWindowLines(WINDOW_LABELS.weekly, window.weekly, labelWidth)) lines.push(line);
   }
-  lines.push("时间按本机时区显示（" + timeZoneLabel() + "）。");
+  lines.push("", "密钥来源：" + result.keySource, "时间按本机时区显示（" + timeZoneLabel() + "）。");
   return lines.join("\n");
 }
 
@@ -420,22 +475,29 @@ function formatWalletBalance(result) {
   const region = REGIONS[result.region];
   const balance = result.balance;
   const unit = balance.currency ? " " + balance.currency : "";
+  const rows = [
+    ["可用总额", balance.availableAmount],
+    ["现金余额", balance.cashBalance],
+    ["通用代金券", balance.voucherBalance],
+    ["授信透支额度", balance.overdraftLimit],
+    ["欠费金额", balance.owedAmount],
+  ];
+  const labelWidth = Math.max.apply(null, rows.map((row) => displayWidth(row[0]))) + 2;
+  const amountWidth = Math.max.apply(null, rows.map((row) => row[1].length));
   const lines = [
     "MiniMax 按量计费钱包余额",
-    "查询站点：" + region.label + "（" + region.host + "）",
-    "密钥来源：" + result.keySource,
-    "可用总额：" + balance.availableAmount + unit,
-    "现金余额：" + balance.cashBalance + unit,
-    "通用代金券：" + balance.voucherBalance + unit,
-    "授信透支额度：" + balance.overdraftLimit + unit,
-    "欠费金额：" + balance.owedAmount + unit,
+    region.label + " · " + hostOf(region),
+    "",
   ];
+  for (const row of rows) {
+    lines.push(padEndDisplay(row[0], labelWidth) + row[1].padStart(amountWidth) + unit);
+  }
   if (balance.availableNumber !== null && balance.availableNumber < 0) {
-    lines.push("注意：可用总额为负，账户处于欠费状态。");
+    lines.push("", "注意：可用总额为负，账户处于欠费状态。");
   }
-  if (balance.asOfMs !== null) {
-    lines.push("余额快照：" + formatTime(balance.asOfMs) + "（本机时区 " + timeZoneLabel() + "）");
-  }
+  lines.push("");
+  if (balance.asOfMs !== null) lines.push("快照 " + shortTime(balance.asOfMs) + "（本机时区 " + timeZoneLabel() + "）");
+  lines.push("密钥来源：" + result.keySource);
   lines.push("说明：仅反映按量付费钱包，不含资源包余量、M Plan 套餐额度与积分；数据可能有约 10 秒缓存延迟。");
   return lines.join("\n");
 }

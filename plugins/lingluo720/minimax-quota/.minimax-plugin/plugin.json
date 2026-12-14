@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "minimax-quota",
   "displayName": "MiniMax 额度查询",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "查询 MiniMax 账户的剩余额度：M Plan / Token Plan 订阅套餐的 5 小时与周窗口用量，以及按量计费钱包余额。",
   "author": "admin",
   "icon": "icon.png",
