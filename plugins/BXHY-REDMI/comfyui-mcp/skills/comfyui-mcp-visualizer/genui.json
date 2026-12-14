@@ -1,0 +1,9 @@
+{
+  "protocol": "mavis.widget.v1",
+  "mode": "forked",
+  "forkedFrom": "minimax/genui-widget@mavis.widget.v1",
+  "sourceDigest": "sha256:f3246b7198b171d57c72aba46cf5a6b004ebb44bfbb0eb09eb794656f2f3e583",
+  "sourceSkill": "comfyui-mcp",
+  "plugin": "comfyui-mcp",
+  "language": "zh"
+}

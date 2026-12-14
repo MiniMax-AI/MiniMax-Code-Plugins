@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "comfyui-mcp",
+  "version": "1.2.0",
+  "description": "Drive a local ComfyUI install through the official Comfy-Org comfy-mcp server: generate images, video, audio and 3D, search models, nodes and templates, and build, validate and run workflows. Ships two Skills - a text-capable ComfyUI workflow guide and an optional visualizer that renders generation results, queue and VRAM state, and the local model inventory as interactive dashboards.",
+  "author": {
+    "name": "BXHY-REDMI",
+    "url": "https://github.com/BXHY-REDMI"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "comfyui",
+    "image-generation",
+    "video-generation",
+    "mcp",
+    "workflow",
+    "local-inference"
+  ]
+}
