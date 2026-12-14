@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "mailgun": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server.js"
+      ],
+      "env": {
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+      },
+      "description": "Send transactional email through Mailgun and read delivery events, domain status and counters for the configured sending accounts.",
+      "timeout": 40000
+    }
+  }
+}

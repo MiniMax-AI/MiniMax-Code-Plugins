@@ -1,0 +1,6 @@
+{
+  "protocol": "mavis.widget.v1",
+  "mode": "forked",
+  "forkedFrom": "minimax/genui-widget@mavis.widget.v1",
+  "sourceDigest": "sha256:4c806d79be2ec237560eb410d64c4089eaae5400c2150c101c8da6a81565b3f7"
+}

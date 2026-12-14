@@ -1,0 +1,245 @@
+{
+  "$comment": "Representative shapes of the mailgun MCP tool results this Skill renders. Field names and units are copied from server.js; no key or path is ever part of a widget dataset.",
+  "accounts": {
+    "source": "mailgun_list_accounts",
+    "type": "object",
+    "properties": {
+      "defaultAccount": {
+        "type": "string",
+        "example": "primary"
+      },
+      "accounts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "domain": {
+              "type": "string"
+            },
+            "region": {
+              "enum": [
+                "us",
+                "eu"
+              ]
+            },
+            "from": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "senderName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hasKey": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "domain",
+            "region",
+            "hasKey"
+          ]
+        }
+      }
+    },
+    "excludedFromWidget": [
+      "dataDir"
+    ]
+  },
+  "domainStats": {
+    "source": "mailgun_domain_stats",
+    "type": "object",
+    "properties": {
+      "account": {
+        "type": "string"
+      },
+      "domain": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "string",
+        "example": "7d"
+      },
+      "stats": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "string",
+              "example": "Mon, 08 Dec 2026 00:00:00 UTC"
+            },
+            "delivered": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "opened": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "clicked": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "failed": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "time",
+            "delivered",
+            "opened",
+            "clicked",
+            "failed"
+          ]
+        }
+      }
+    },
+    "units": "counts of messages per bucket; bucket resolution defaults to day"
+  },
+  "domainStatus": {
+    "source": "mailgun_domain_status",
+    "type": "object",
+    "properties": {
+      "account": {
+        "type": "string"
+      },
+      "domain": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "example": "active"
+      },
+      "type": {
+        "type": "string",
+        "example": "custom"
+      },
+      "smtpLogin": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "sendingDns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "record": {
+              "type": "string",
+              "example": "TXT"
+            },
+            "name": {
+              "type": "string",
+              "example": "k1._domainkey.mg.example.com"
+            },
+            "valid": {
+              "type": "string",
+              "example": "valid"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "record",
+            "name",
+            "valid"
+          ]
+        }
+      },
+      "receivingDns": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "events": {
+    "source": "mailgun_list_events",
+    "type": "object",
+    "properties": {
+      "account": {
+        "type": "string"
+      },
+      "domain": {
+        "type": "string"
+      },
+      "count": {
+        "type": "number"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "example": "delivered"
+            },
+            "recipient": {
+              "type": "string"
+            },
+            "timestamp": {
+              "type": "number",
+              "example": 1797000000.5
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "messageId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "country": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "event",
+            "recipient",
+            "timestamp"
+          ]
+        }
+      }
+    },
+    "units": "timestamp is Unix seconds, UTC"
+  }
+}
