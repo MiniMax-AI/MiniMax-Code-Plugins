@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mailgun",
+  "version": "1.1.0",
+  "description": "Send transactional email through the Mailgun HTTP API from configured sending accounts, with open and click tracking, delivery events, domain status and counters, plus a visualizer that renders deliverability and domain health as a themed widget.",
+  "author": {
+    "name": "boldandigital",
+    "url": "https://github.com/boldandigital"
+  },
+  "homepage": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/boldandigital/mailgun",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mailgun",
+    "email",
+    "transactional-email",
+    "deliverability",
+    "mcp",
+    "minimax-code"
+  ]
+}
