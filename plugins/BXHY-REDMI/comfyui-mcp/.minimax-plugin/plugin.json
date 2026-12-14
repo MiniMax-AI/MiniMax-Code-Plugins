@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "comfyui-mcp",
+  "displayName": "ComfyUI MCP",
+  "version": "1.2.0",
+  "description": "接入官方 ComfyUI MCP（Comfy-Org comfy-mcp）：通过 MCP 驱动本机 ComfyUI 生成图像、视频、音频与 3D，搜索模型、节点与模板，构建、校验并运行工作流，并可将结果渲染为交互看板。",
+  "author": "BXHY-REDMI",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Studio",
+  "exampleQueries": [
+    "用 ComfyUI 生成一张未来主义太空猫的图像",
+    "列出我本地 ComfyUI 已安装的模型和自定义节点",
+    "运行这个 ComfyUI 工作流并取回生成的结果",
+    "用看板展示这一轮出图结果和显存占用"
+  ],
+  "apps": [],
+  "mcpServers": ["comfyui-mcp.mcp.json"],
+  "skills": [
+    "skills/comfyui-mcp/SKILL.md",
+    "skills/comfyui-mcp-visualizer/SKILL.md"
+  ]
+}
