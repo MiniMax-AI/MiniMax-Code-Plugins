@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "museon",
+  "version": "1.0.0",
+  "description": "Museon UGC Ops v2 MCP and social media growth skills: competitor radar, VOC pain-point mining, viral teardown, hook library, creator briefs, campaign diagnosis, account health audit, and API-only publishing.",
+  "author": {
+    "name": "Museon",
+    "email": "ops@museon.ai",
+    "url": "https://www.museon.ai"
+  },
+  "homepage": "https://www.museon.ai",
+  "repository": "https://github.com/Museon-AI/museon",
+  "license": "MIT",
+  "keywords": [
+    "museon",
+    "ugc",
+    "social-media",
+    "marketing",
+    "tiktok",
+    "instagram",
+    "youtube",
+    "xiaohongshu",
+    "mcp"
+  ]
+}

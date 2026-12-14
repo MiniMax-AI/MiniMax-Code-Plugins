@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "museon": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.museon.ai/mcp?toolset=ugc-ops",
+        "--header",
+        "X-Museon-Toolset: ugc-ops",
+        "--header",
+        "X-Museon-Client: minimax-code"
+      ]
+    }
+  }
+}
