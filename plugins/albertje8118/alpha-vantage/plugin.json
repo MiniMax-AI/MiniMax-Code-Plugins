@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "alpha-vantage",
+  "version": "1.1.0",
+  "description": "Connects the Alpha Vantage remote MCP server for real-time and historical stocks, options, forex, crypto, commodities, economic and technical indicators, company fundamentals, news sentiment, and congressional trades, with a GenUI visualizer for market-data dashboards and charts.",
+  "author": {
+    "name": "albertje8118",
+    "url": "https://github.com/albertje8118"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "alpha-vantage",
+    "market-data",
+    "stocks",
+    "finance",
+    "mcp"
+  ]
+}

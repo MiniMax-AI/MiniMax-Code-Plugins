@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "alpha-vantage",
+  "displayName": "Alpha Vantage",
+  "version": "1.1.0",
+  "description": "Connects the Alpha Vantage remote MCP server for real-time and historical stocks, options, forex, crypto, commodities, economic and technical indicators, company fundamentals, news sentiment, and congressional trades, with a GenUI visualizer for market-data dashboards and charts.",
+  "author": "Alpha Vantage",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Business",
+  "exampleQueries": [
+    "Give me last week's OHLCV data for IBM.",
+    "Get NVDA's hourly price data for the last two days and compute RSI.",
+    "Compare gold, silver, and Bitcoin performance over the past 5 years.",
+    "Visualize AAPL's earnings surprise trends for the past 4 quarters."
+  ],
+  "apps": [],
+  "mcpServers": ["alpha-vantage.mcp.json"],
+  "skills": ["skills/alpha-vantage/SKILL.md", "skills/alpha-vantage-visualizer/SKILL.md"]
+}
