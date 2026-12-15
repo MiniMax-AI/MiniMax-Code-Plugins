@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "dsh-experts",
+  "displayName": "DSH Experts",
+  "version": "1.0.0",
+  "description": "Browse the local DeepSeek Harness expert roster and summon its experts as MiniMax Code subagents.",
+  "author": "viktorvalentinyi",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "Use dsh-experts to list the available expert divisions.",
+    "Ask a DSH security expert to review this authentication flow.",
+    "Have two DSH experts look at this contract in parallel."
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/dsh-experts/SKILL.md"
+  ],
+  "agents": [
+    "agents/expert.md"
+  ]
+}
