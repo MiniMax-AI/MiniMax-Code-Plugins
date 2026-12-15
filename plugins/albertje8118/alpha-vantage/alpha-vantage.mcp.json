@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "alpha-vantage": {
+      "type": "streamable-http",
+      "url": "https://mcp.alphavantage.co/mcp",
+      "description": "Alpha Vantage market data: stocks, options, forex, crypto, commodities, economic and technical indicators, company fundamentals, news sentiment, and congressional trades.",
+      "timeout": 60000
+    }
+  }
+}
