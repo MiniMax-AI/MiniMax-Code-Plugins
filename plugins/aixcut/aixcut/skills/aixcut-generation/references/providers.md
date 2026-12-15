@@ -7,7 +7,7 @@ This reference lists parameters only. Follow the main Skill for polling, termina
 - `project_id`: optional; omitted means the current Project.
 - `idempotency_key`: optional for `aixcut_generate(action="submit")`; the server creates and returns one if omitted. Reuse it only when retrying the same submission.
 - `provider` and `model`: use server defaults when omitted; override only when explicitly requested.
-- `prompt` is always a top-level field. Never put it inside `input`.
+- When supplied, `prompt` is always a top-level field. Omit it for audio dubbing.
 - `input`: model-specific options only. Unknown fields are rejected before a paid Provider call.
 
 ## Kinds and default providers
@@ -17,8 +17,9 @@ This reference lists parameters only. Follow the main Skill for polling, termina
 | `image` | `image2` | `gpt-image-2` | Generate or edit an image. |
 | `video` | server mapping | catalog model | Text-to-video or reference-to-video; choose a model enabled by `catalog`. |
 | `music` | `minimax` | `music-3.0` | Processed by the server as audio. |
+| `audio` | `seed_audio_generation` | `seed-audio-1.5` | Generate sound, separate stems, or dub video. |
 
-Defaults come from server configuration and may vary by environment. Pass `kind`, `model` and `prompt` at the top level.
+Defaults come from server configuration and may vary by environment. Model selection and generation prompts are top-level fields.
 
 ## `input` parameters
 
@@ -50,6 +51,19 @@ Defaults come from server configuration and may vary by environment. Pass `kind`
 | `negative_prompt` | No | Optional negative prompt. |
 
 Do not pass legacy URL fields such as `first_frame_url`, `last_frame_url`, `ref_image_urls`, `ref_audio_urls`, or `audio`. The service resolves project media from `references` and rejects obsolete fields.
+
+### Seed Audio 1.5
+
+| `input.mode` | Required | Options |
+| --- | --- | --- |
+| `generate` | Top-level `prompt` | Up to six audio or preset speaker references (audio samples are 2–30 seconds each), optionally with one video, or one image by itself. Describe the target duration in the prompt. |
+| `separate` | Top-level `prompt` describing which stems to keep and one audio reference | Use an audio source of 2–360 seconds. The job can publish multiple tracks. |
+| `dub` | One video reference and `input.dubbing_config.target_language` such as `en` or `zh` | Optional `dialogue_enhancement`, `glossaries`, or `custom_subtitle` within `dubbing_config`. Use either a glossary or a public HTTPS SRT. |
+
+- Use ordered `input.references` entries shaped as `{type, media_id, file_revision}` for `audio`, `video`, or `image`. Use `{type: "speaker", speaker: "<preset>"}` for a preset speaker. `@音频N` binds to the corresponding audio or speaker in order.
+- With `generate` or `dub`, the default target SRT supplies the published Media transcript. Add `"video_url"` to `input.include` for a video input when a video with sound is also requested. Dubbing can additionally include `"subtitles_source.srt"`.
+- For delivery, `input.format` supports `wav`, `mp3`, and `ogg_opus`. Use a catalog-supported `sample_rate`. With `generate`, `speech_rate`, `pitch_rate`, and `loudness_rate` can refine playback. For pure sound effects with no dialogue, set `input.transcribe` to `false`.
+- Quote credits directly. If showing a yuan equivalent, use 100 credits per yuan.
 
 ### `minimax`
 
@@ -98,6 +112,23 @@ Polling returns an envelope with these top-level fields:
 Job details are in `result.data.job`, including `id`, `status`, `phase`, `error_code`, and artifact details.
 
 ## Request examples
+
+Quote a clean, separately generated French translation using the original speaker. Replace the example Media ID and version with the current Project's audio reference before calling the tool.
+
+```json aixcut_generate
+{
+  "action": "quote",
+  "kind": "audio",
+  "model": "seed-audio-1.5",
+  "prompt": "法语，沿用 @音频1 的自然声线和语速。轻声提醒，停半拍再说第二句：“On ferme dans cinq minutes. Prenez votre temps.” 只出近距离干声。",
+  "input": {
+    "mode": "generate",
+    "references": [
+      { "type": "audio", "media_id": "4f88bb35-dd80-47e3-8c47-74f9da016984", "file_revision": 1 }
+    ]
+  }
+}
+```
 
 This video prompt intentionally requests Chinese spoken dialogue even though the parameter guidance is in English:
 

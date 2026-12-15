@@ -1,6 +1,6 @@
 ---
 name: aixcut-generation
-description: "Generate images, videos, or music in Aixcut and track asynchronous jobs. Use for new visual or audio assets and generation progress. Do not use to edit existing media or assemble a complete video. Chinese triggers include 生成图片、生成视频、生成音乐、查看生成进度."
+description: "Generate and track images, video, music, narration, and sound in Aixcut. Use only for asset generation, dialogue translation, stem separation, and generation jobs. Chinese triggers: 生成图片、生成视频、生成音乐、旁白、对白翻译、人声分离、查看生成进度."
 ---
 
 # Aixcut Generation
@@ -16,8 +16,8 @@ Generation creates a durable Job; it is not a synchronous operation.
 1. Confirm the target Project; read `aixcut_read(view="project")` if needed.
 2. Read the kind's catalog first and keep only `selectable: true` models; for every other model say which `locked_reason` applies, so the user learns what is usable here.
 3. Quote the candidate models with `aixcut_generate(action="quote")`. It does not create a Job and it now echoes the `model` and `provider` the quote is for.
-4. If the user already named a model (or already rejected one), do not ask again: quote that model and go straight to submit. Only when they left it open, offer the options as **model + quoted price** and ask exactly once — never split it into repeated questions, never pick a model for them, and never fall back to a default silently. State that the quote is an estimate and that the charge happens on submit.
-5. Submit only the model the user picked, passing that quote's amount as `accepted_quoted_credits` (and `quote_confirmation` when the quote returned one). This applies to every kind — image, video, music, audio and speech — and to quote-driven retries too.
+4. For `kind="audio"`, quote the selectable Seed Audio 1.5 model from the catalog. Respect the user's previous model choices and exclusions. If several applicable models remain and the choice is open, offer **model + quoted price** and ask exactly once. State that the quote is an estimate. Audio settles on the original generated duration, summed across stems for separation.
+5. Submit the accepted quote with the same model, prompt, mode, and references. Pass `accepted_quoted_credits` and include `quote_confirmation` when returned. For retries, follow the original Job and operation identity.
 6. If the envelope returns `status: "async"`, retain its top-level `job_id` and use `aixcut_generate(action="get")` to read the durable Job; ClipOS runs accepted Jobs independently of polling or the browser connection. Never resubmit a queued or running Job.
 7. Use top-level `next_action.after_seconds` for the next poll. Stop when top-level `terminal` is true.
 8. Report `result.data.job.phase`: `waiting` (queued), `processing` (generating), or `finalizing` (publishing to the Project). Do not report only “in progress.”
@@ -38,13 +38,53 @@ Resolve only the language choice relevant to the requested asset: visible text f
 ## Generation types
 
 - `kind` is `image`, `video`, `music`, or `audio` (Seed Audio); music and audio both reach ClipOS as audio Jobs.
-- Seed Audio writes ambient audio, sound layers, or short voice clips from a prompt: `duration_seconds`, `format`, `sample_rate`, `speech_rate`, `loudness_rate`, `pitch_rate`, `enable_subtitle`, `references`, `import_requested`, and `transcribe` are the supported options, and it can take up to three reference audios and one reference image. It is not music generation; use it when the user asks for a sound, ambience, or an effect rather than a track.
+- Use `kind="audio"` for Seed Audio 1.5. Use `kind="music"` for a separate music track.
 - If the user does not specify a provider, use the server default. Override only on explicit request.
 - Prompt, style, duration, and language-bearing content should follow the user's brief; do not rewrite the creative direction without reason.
 
+## Seed Audio 1.5
+
+- **New narration, commentary, dialogue, podcast, effects, or ambience:** use `input.mode="generate"`. Default standalone narration to clean, close-miked speech. Describe the sound mix when the brief calls for a complete sound scene. A script-only request ends with the script.
+- **Video dialogue translation:** read the original transcript with `aixcut_read(view="source_lines", source="…")`, translate the lines, and generate a separate voice track in `generate` mode with clean audio references from the original speakers. Place the translated lines against the original speech intervals.
+- **Explicit lip-sync request:** use `input.mode="dub"` with one video and a target language. It fits the original speech intervals and preserves the picture. If the user expects the mouth animation to change, clarify this limit before quoting. Video-conditioned generation and video dubbing require active membership.
+- **Noise reduction, ambience removal, or voice isolation:** use `input.mode="separate"` and describe the stem to keep, such as “提取清晰人声，保留原台词和自然换气”. For a video source, use the audio extraction workflow in `aixcut-timeline-editing` first and wait for registered audio Media.
+- **Traditional TTS:** load `aixcut-voice` for a Project voice draft, explicitly requested traditional TTS, or a fallback the user accepts. Keep permission, credit, and unknown-submission states on the original route.
+
+Use Project Media IDs and file revisions from current reads. Sample original speakers with the audio extraction workflow if necessary. After the Job succeeds, read the published Media for each requested track. For captions, use the generated SRT already registered as a timed Media transcript. Check `transcript_status` and `source_lines` before starting any separate transcription. Listen for correct lines, performance, and unwanted noise. See [provider fields and the MCP quote example](references/providers.md).
+
+### Write the audio prompt
+
+Name the spoken language or accent, voice, and intent, then quote the exact lines. Keep performance instructions outside the quotes and describe audible changes such as emphasis, pauses, or breaths. In dialogue, bind each role to `@音频1`, `@音频2`, and so on in reference order. For sound scenes, describe the continuous sounds, what brings each new sound in, and how the scene ends. Use time windows only for important cues and align cuts to the actual audio.
+
+Examples adapted from the [Ark template gallery](https://console.volcengine.com/ark/region:cn-beijing/experience/audio-generation?model=doubao-seed-audio-1-5-261128). Replace lines, roles, and timing with the current brief.
+
+**Memory monologue · 青春回忆**
+
+```text
+普通话女声，偏低，略沙哑，沿用 @音频1。她先笑一下：“下雪那天，我们把店里的暖灯开到了天亮。”停半拍，放轻“再也”：“第二年，我再也没见过那条街。”收在短短一口气。只出近距离人声。
+```
+
+**Dialogue with ambience · 凌晨早餐摊**
+
+```text
+清早门口，远处清扫声持续。@音频1 饰演姐姐，语气利落：“又跑这么急？”@音频2 饰演弟弟，刚跑到门口，略喘：“怕你没等我。”她等他站稳才放轻语气：“先进去，汤还热着。”门合上，环境声始终在人声后面。
+```
+
+**Two-host timing · 播客聊天**
+
+```text
+两位普通话主持人近讲。@音频1 轻快：“我第一天上班，把工作证挂反了。”@音频2 低声笑着接：“还好认得出脸。”甲笑过才说：“其实那天我一进门就想走。”乙停一拍，再问：“后来是什么让你留下的？”
+```
+
+**Timed sound scene · 极地救援**
+
+```text
+约 15 秒，站外风声持续，台词时压低。[0.0s:3.0s] 铁梯响两下，广播说：“东侧入口已打开。”[3.0s:9.0s] 对讲机轻响，队长带喘回答：“收到。看见黄灯了。”[9.0s:15.0s] 脚步从远到近，安全门合上，留半秒风声收尾。
+```
+
 ## Asset source
 
-Generation creates images, videos, and music in the Project library; it does not create Motion Graph source assets, import files, or perform post-production on existing audio. Do not use a generic video-generation Job as a substitute for an editable Motion Graph. If no supported MG asset or creation path is available, report that limitation rather than substituting captions. Use `aixcut-timeline-editing` to place, trim, mix, or fade audio, and use its local-media flow to import media. Documents must be uploaded through the Project page because the hosted MCP service cannot read a path on the user's computer. Provider-supported image editing with reference images remains a generation operation.
+Generation publishes images, video, music, and audio to the Project library. Do not use a generic video-generation Job as a substitute for an editable Motion Graph. If no supported MG asset or creation path is available, report that limitation rather than substituting captions. Use `aixcut-timeline-editing` to place, trim, mix, or fade audio, and use its local-media flow to import media. Documents must be uploaded through the Project page because the hosted MCP service cannot read a path on the user's computer. Provider-supported image editing with reference images remains a generation operation.
 
 Generated media does not guarantee exact beat alignment, lyric timing, or caption timing. Do not promise frame-accurate synchronization from a generation prompt; use timeline tools and read-back evidence for placement and synchronization.
 

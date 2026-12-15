@@ -15,6 +15,8 @@ Use this reference after `aixcut-basics` and before selecting a Tool. Inspect ex
 
 Select exactly one main route. A specialist Skill used inside that route is not a second main workflow.
 
+For new narration, commentary, dialogue, sound effects, ambience, video dialogue translation, or stem separation, load `aixcut-generation` before calling generation tools. Use `aixcut-voice` for an existing Project voice draft, explicitly requested traditional TTS, or a TTS fallback the user accepts. Edit existing speech with `aixcut-talking-head` and use `kind="music"` for a separate music track.
+
 ## Route and PlanContext
 
 Route is a Skill concept. `plan_context.mode` is a server contract and accepts only `mechanical`, `local_edit`, or `full_assembly`.

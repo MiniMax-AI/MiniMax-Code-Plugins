@@ -15,17 +15,15 @@ This reference maps each published caption operation to its fields. Source selec
 
 | Tool | action | Required besides `action` | Optional | Description |
 | --- | --- | --- | --- | --- |
-| aixcut_caption(action="mode") | — | `mode` | — | Set caption mode: `auto` follows the primary video track and rebuilds all captions, replacing manual content; `manual` allows direct editing. |
-| aixcut_caption(action="regenerate") | — | — | — | Rebuild the caption track from video-clip transcripts. If no transcript exists, it returns an empty result with a warning. |
+| aixcut_caption(action="regenerate") | — | — | — | Rebuild the caption track from the selected source track’s current transcripts. Saved captions contain independent text and, when complete, measured clip-relative word timing. |
 | aixcut_caption(action="set") | — | `items` | — | Replace all captions. Each item can carry its own `start_ms`, `duration_ms`, `style`, `x`, `y`, and `highlight_ranges`. |
 | aixcut_caption(action="add") | — | `items` | `start_ms` | Append captions; if no start is supplied, append at the end. Each item can carry its own `start_ms`, `duration_ms`, `style`, `x`, `y`, and `highlight_ranges`. |
 | aixcut_caption(action="update") | — | `target` | `text`, `values`, `style`, `highlight_ranges`, `x`, `y`, `enabled`, `duration_ms` | Update one caption's fields or content. |
 | aixcut_caption(action="delete") | — | `target` | — | Delete one caption. |
-| aixcut_caption(action="split") | — | `target` | `at_ms`, `char_index`, `to_ms` | Split one caption into two by time or character position. |
+| aixcut_caption(action="split") | — | `target` | `at_ms`, `char_index`, `to_ms` | A time split keeps the full text and independent motion phase. A character split divides the text. Both clear the measured timing of the results. |
 | aixcut_caption(action="style") | — | `target` | `style`, `highlight_ranges`, `x`, `y` | Update caption style or position. |
 | aixcut_caption(action="highlight") | — | `target` | `highlight_ranges` | Set highlights as an array of `{ start, end }` character ranges. |
-| aixcut_caption(action="merge") | — | `targets` | `separator` | Merge captions into their real timeline window. |
-| aixcut_caption(action="sync") | — | — | — | Re-sync the caption track to the primary speech track. |
+| aixcut_caption(action="merge") | — | `targets` | `separator` | Merge captions into their real timeline window and clear measured word timing. |
 | aixcut_caption(action="move") | — | `target` | `to_ms` | Move one caption to a new start time. |
 | aixcut_caption(action="duplicate") | — | `target` | `start_ms` | Duplicate one caption. |
 

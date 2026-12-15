@@ -23,9 +23,11 @@ The caption track contains spoken or user-supplied subtitle copy only. Ingredien
 
 Visual source clips usually do not have a usable transcript. For narrated videos, read the transcript for the voiceover audio. A saved voice script is not proof that transcription finished; do not copy the script and present it as ASR output.
 
+Read source word timestamps for speech and generation. For saved captions, read `aixcut_read(view="captions", include_word_timing=true)` to check whether the entire text has measured clip-relative word windows. Moving, copying and styling preserve complete word timing. Constant-speed retiming scales the complete mapping. An actual trim or extension clears the measured windows, including when combined with retiming. In linked edits, check how each individual caption changed. A timeline blade keeps the full text and independent motion phase on both sides. Use a character boundary to divide the text. Changing text, splitting or merging clears the measured windows for the result. Each template controls its own rhythm when measured windows are unavailable. Verify placement after structural edits. When measured timing survives, capture frames on either side of an edited word boundary. When timing was cleared, capture representative frames for the template rhythm.
+
 ## Short path
 
-1. Read `aixcut_read(view="captions")` for current captions and stable refs. When adding a transcribed talking-head or voice clip returns `data.auto_captions` (`status="ready"`), captions are already derived — read them directly instead of calling `aixcut_caption(action="regenerate")` redundantly. Also read `speech` or `timeline` to confirm the voiceover audio is placed.
+1. Read `aixcut_read(view="captions")` for current captions and stable refs.
 2. For narration, reread the audio source's `transcript_status`. Regenerate only when it is `available`; if pending, wait and reread; report missing, outdated, or empty transcripts accurately.
 3. Read `captions` again to confirm the count, first/last timing, and that generated text came from the transcript.
 4. Before reporting captions complete, verify the caption track has no Motion Graph, `art-text`, or other visual annotation clips. Those elements must remain on their dedicated tracks.
@@ -44,9 +46,9 @@ Use the language the user requested for the finished captions, not the language 
 
 - Align captions to speech, not to visual cuts alone.
 - Keep each caption to at most two lines. Split long sentences at punctuation or semantic boundaries.
-- Do not leave gaps or overlaps between adjacent captions after splitting.
-- For animated word-by-word highlighting, calculate each segment's end from the next segment's start and create the complete sequence in one `set` or `add` call. Each item carries its own `duration_ms` and `highlight_ranges`; do not create one caption per word and then patch the timing afterward.
-- If voiceover placement changes, rebuild or realign captions too.
+- Preserve meaningful pauses between adjacent captions. After splitting, verify that both sides meet at the cut.
+- Apply a word-highlight template to the complete caption. A speech-following template uses complete measured clip-relative windows when available, including the speech gaps. Otherwise preview the default rhythm supplied by the template.
+- If voiceover placement changes and the request calls for synchronization, move or explicitly regenerate the captions.
 
 ## Readable grouping
 
@@ -61,30 +63,15 @@ Server-derived captions already group adjacent transcript fragments when they be
 
 - Replace the whole track with the set action; append new captions with the add action.
 - Per-item `style`, `x`, `y`, and `highlight_ranges` belong inside the `items[]` entry when the track is created or replaced. When uniformly restyling, highlighting, or deleting multiple already-created captions, pass `targets: [...]` in one atomic call (`style`, `highlight`, and `delete` accept `target` or `targets`) instead of looping one caption at a time.
-- For a repeated-text word highlight, batch all visual states in one `set` or `add`; the `highlight` action is not a loop primitive.
+- For a repeated-text word highlight, derive each segment's end from the next start and create the complete sequence in one `set` or `add` call. Each item carries its own `duration_ms` and `highlight_ranges`. Do not loop over `highlight`.
 - Use a new `idempotency_key` for each structural write and reread after each one. Position edits require the latest ref.
 - See [references/actions.md](references/actions.md) for fields and actions.
 
-## Writes switch captions to manual mode
+## Explicit regeneration
 
-Writing or editing captions changes the caption track to manual mode, so the browser no longer rebuilds it from the transcript. This is expected; manual captions must be protected from automatic replacement.
+Read the target caption track, choose `regenerate`, and pass `track` when more than one caption track is present. Pass `source_track` to use a specific video or audio track. Regeneration replaces every caption on the target track, including handwritten captions. Use the returned revision and read the resulting captions.
 
-- To resume automatic following, confirm with the user first. `aixcut_caption(action="mode", mode="auto")` rebuilds the entire track from the transcript and overwrites manual captions.
-- Read `aixcut_read(view="captions").mode`; do not rely on memory.
-- Do not switch back to `auto` after a write unless the user asks; it would make the new captions eligible for replacement.
-
-## Do not rebuild an already valid track
-
-- Do not regenerate captions that the server already derived and that still match the current voice and timeline. Rebuilding an unchanged, still-valid track only adds latency.
-- Reread `captions` and its `mode` before deciding. When the existing captions are current, report them and skip the rebuild.
-- When the voice audio or its timing changed, rebuild as usual.
-
-## Boundaries
-
-- Do not use a generic text Tool for captions.
-- Automatic derivation failure is a warning; report it and do not claim captions were created.
-- While transcription is pending, do not rerender the voiceover or reimport audio. Reread the state and preserve errors such as `MCP_CAPTION_TRANSCRIPT_PENDING`.
-- Do not edit the transcript to change caption wording; transcript edits are for recognition corrections.
+Ordinary clip edits and transcript corrections preserve saved captions. Caption style defaults to the target track. Use `style_scope: "clip"` for one caption or `"all"` for every caption track on the active timeline. Ordinary text commands also accept caption tracks and clips.
 
 ## Completion
 

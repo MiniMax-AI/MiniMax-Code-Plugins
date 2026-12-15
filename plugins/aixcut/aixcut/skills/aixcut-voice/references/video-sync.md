@@ -1,6 +1,6 @@
 # Voiceover and Visual Alignment
 
-Use this workflow whenever the user asks for voiceover, narration, explanation, or script changes while visuals already exist or may change. Do not treat it as an audio-only task.
+Use this workflow to align an existing Project voice draft or traditional TTS with visuals. For new Seed Audio narration and translated tracks, follow `aixcut-generation`.
 
 ## Choose the timing anchor and protect original sound
 

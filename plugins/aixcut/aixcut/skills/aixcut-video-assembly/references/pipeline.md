@@ -33,7 +33,6 @@ For multiple versions, call `aixcut_timeline(action="list")`, then duplicate the
 | aixcut_audio(action="time") | — |
 | aixcut_audio(action="retime") | — |
 | aixcut_audio(action="fade") | — |
-| aixcut_caption(action="mode") | — |
 | aixcut_caption(action="regenerate") | — |
 | aixcut_caption(action="set") | — |
 | aixcut_caption(action="add") | — |
@@ -81,27 +80,26 @@ The conditional order remains visual structure → requested voice only → capt
 
 - Match script length to the available duration. As a rough estimate, Chinese narration uses 4–5 Chinese characters per second; calculate the target length before drafting.
 - Give the script a beginning, development, and conclusion; do not simply read asset titles aloud.
-- Choose a voice that matches the requested style. If none is specified, select a reasonable default and tell the user.
-- Follow `aixcut-voice` for the full workflow.
+- For new sound, follow `aixcut-generation` to describe the voice and acting or select a speaker reference that matches the brief.
 - Follow the language policy in `aixcut-basics`: the script uses the requested content language, independent of the conversation language.
 
 ## Stage 3: Render and place voice audio
 
 Run this stage only when the resolved voice intent is `generate-voice` or `replace-original`. For `preserve-original`, keep the source audio and skip rendering. For `needs-clarification`, ask one concise question before rendering.
 
-1. **Quote and submit:** Follow `aixcut-voice`: read catalog/draft, edit paragraphs, quote selected paragraphs, accept total credits, and submit the exact frozen recovery. Retain every operation identity and returned `jobId`. Poll each known Job with `aixcut_generate(action="get")` until terminal; do not regenerate successful children.
+1. **Quote and submit:** Follow `aixcut-generation` for the Seed Audio mode, prompt, and quote. Use `aixcut-voice` for the Project voice draft or user-approved traditional TTS. Poll each original Job with `aixcut_generate(action="get")` until terminal.
 2. **Place audio:** Use published media refs with `aixcut_audio(action="add")` only when placement was requested. Submission itself does not place audio or clear a track. Preserve custom timing and existing clips, confirm target range/track, then reread `timeline` and `audio` for matching source refs.
-3. **Transcript:** Reread the placed audio source's `transcript_status`. Only `transcript_status=available` permits automatic captions; report other states and follow the source's recovery guidance without fabricating captions or reimporting media.
+3. **Transcript:** Reread the placed audio source's `transcript_status`. Only `transcript_status=available` permits explicit caption generation; report other states and follow the source's recovery guidance without fabricating captions or reimporting media.
 
-An unknown submission resumes the identical frozen recovery; do not create a new operation identity or change scripts while confirming it. Generation, placement, transcript readiness and audio quality have separate evidence.
+Recover an unknown submission with the original request and operation identity. Use frozen recovery for a traditional voice draft. Verify the published Media, timeline placement, transcript readiness, and listening.
 
 ## Stage 4: Captions
 
 1. Derive narration captions from the transcript of the voice audio that is actually on the timeline. A written script alone does not prove transcription or caption completion.
-2. When `transcript_status=available`, call `aixcut_caption(action="regenerate")`, then reread `captions` and check that the text and timing match the voice.
-3. If voice audio is not on the timeline, place it and reread `timeline`. For pending transcripts (`MCP_CAPTION_TRANSCRIPT_PENDING`), missing, stale, or empty transcripts, follow the error code. Never fabricate a transcript from the script. Continue other editing if possible, but report why captions were not generated.
+2. When `transcript_status=available`, call `aixcut_caption(action="regenerate", source_track="<voice track>")`, then reread `captions` and check that the text and timing match the voice.
+3. If voice audio is not on the timeline, place it and reread `timeline`. For pending transcripts (`NLE_TRANSCRIPT_UNAVAILABLE`), missing, stale, or empty transcripts, follow the error code. Never fabricate a transcript from the script. Continue other editing if possible, but report why captions were not generated.
 4. Captions follow the voice timing, not shot boundaries. Keep each caption to at most two lines and split long sentences at semantic boundaries.
-5. After derivation, reread `captions` and check count, first and last times, text, and mode. A manual write switches to manual mode; do not switch back to automatic mode blindly.
+5. After derivation, reread `captions` and check count, first and last times, and text.
 6. See `aixcut-captions` for caption-specific details.
 7. Confirm the caption track contains only spoken subtitle clips; visual annotations must remain on their dedicated tracks.
 

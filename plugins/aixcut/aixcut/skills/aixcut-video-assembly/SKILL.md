@@ -81,7 +81,7 @@ Before the first structural write:
 Before choosing any audio action, read the Project, current Timeline, source audio and existing voice or narration, existing music, and each relevant source's `transcript_status`. Do not infer an audio request from the fact that this Skill is being used. Classify the request with these explicit states:
 
 - `preserve-original`: retain embedded audio even if there is no standalone audio component. Do not create a second copy or AI voice.
-- `generate-voice`: the user explicitly requests new AI narration; enter the voice render flow.
+- `generate-voice`: the user explicitly requests new AI narration. Read `aixcut-generation` for Seed Audio 1.5.
 - `replace-original`: the user explicitly requests replacing existing speech; render and place only the requested replacement range.
 - `add-music`: the user explicitly requests background music or confirms a music choice; add a separate music track.
 - `no-music`: the user explicitly says not to add music; do not generate or add one.
@@ -116,8 +116,8 @@ The effective order is visual structure → conditional voice → captions from 
 
 1. **Media ready:** Read the Project and check whether assets and analysis are ready. Resolve missing media or analysis first. If the user needs to add files, follow “Local media” in `aixcut-timeline-editing`; continue only after the assets appear in `sources`.
 2. **Visual structure:** Arrange shots and durations to fit the target. This determines the required voice length.
-3. **Voice intent and script:** For `preserve-original`, reuse the source voice and skip synthesis. For `generate-voice` or `replace-original`, write the script in the requested content language, choose a voice profile, and submit synthesis. If the state is `needs-clarification`, pause for the one missing decision.
-4. **Place and transcribe voice:** Run this stage only for a requested generated or replacement voice. Successful synthesis only means the audio asset exists. Place it on the timeline, then read the source `transcript_status`. Only `available` is ready for automatic captions; report pending or failed status accurately.
+3. **Voice intent and script:** For `preserve-original`, reuse the source voice. For `generate-voice` or `replace-original`, follow `aixcut-generation` in the requested content language. Use `aixcut-voice` for a Project voice draft or when the user asks for or accepts traditional TTS. If the state is `needs-clarification`, pause for the one missing decision.
+4. **Place voice and check its transcript:** Run this stage for a requested generated or replacement voice. After placing the published audio, read its `transcript_status`. For Seed Audio, use the timed transcript from the generated SRT.
 5. **Captions:** Generate captions only when the audio that is actually on the timeline has `transcript_status=available`. Never use the voice script as a transcript or claim transcription is complete from the script alone. If the status is not `available`, skip automatic captions and report the returned state.
 6. **Background music:** Add a separate audio track only for `add-music` after explicit user request or confirmation. For `no-music` and `optional-music`, do not generate or add music. When enabled, add fades at both ends; after read-back, lower the created clip with `aixcut_audio(action="update", target="clip:...", volume=0.2–0.4)` so narration remains clear.
 7. **Review:** Read the timeline, source audio, voice state, transcript status, captions, and music state and check each stated requirement. Verify captions and visual annotations independently; the caption track must contain only spoken subtitle clips, while art text and Motion Graphs remain on their dedicated tracks.
@@ -127,7 +127,7 @@ Detailed stage instructions are in [references/pipeline.md](references/pipeline.
 
 ## Stage handoffs
 
-Stage changes are status updates, not confirmation gates. After laying out visuals, report pacing and continue to the resolved voice branch. Do not synthesize when `preserve-original` applies. After placing requested voice, report the script and voice profile, then continue to captions only after a real `transcript_status=available` read. Add music only after `add-music` is explicitly requested or confirmed. Intermediate stages never export; the single optional export happens after the resolved stages. Before export, summarize the structure and verified checks.
+Report pacing after laying out visuals and continue to the resolved voice branch. After placing requested voice, report the script and voice selection, then continue to captions once `transcript_status=available`. Add music only after `add-music` is explicitly requested or confirmed. Export at the end when requested. Before export, summarize the structure and verified checks.
 
 Pause only when available media cannot meet the goal, different interpretations would produce materially different edits, a generation charge or credits have not been accepted, existing work may be overwritten or deleted, or the user asked to review before continuing. Ask only about the most important unresolved choice and recommend an option.
 

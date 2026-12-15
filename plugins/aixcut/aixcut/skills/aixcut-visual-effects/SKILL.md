@@ -1,6 +1,6 @@
 ---
 name: aixcut-visual-effects
-description: "Edit Aixcut effects, transitions, masks, groups, composition nodes, components, generators, object motion and keyframes. Use for visual finishing and structural clip relationships. Do not use for basic clip trimming, captions or export. Chinese triggers: 特效、转场、蒙版、分组、关键帧、动画、生成器、组件节点."
+description: "Edit Aixcut effects, transitions, masks, groups, composition nodes, components, generators, object motion and property keyframes, including on text and caption nodes. Use only for finishing and structural clip relationships. Chinese triggers: 特效、转场、蒙版、分组、关键帧、动画、生成器、组件节点."
 ---
 
 # AIXcut Visual Effects
@@ -42,7 +42,9 @@ Use `aixcut_node`, `aixcut_component` and `aixcut_motion` for authored compositi
 
 Use `aixcut_generator` for source-free generated clips. Catalog availability is real capability information: an empty catalog means the capability is unavailable in this Project, not an invitation to invent a preset.
 
-Use `aixcut_keyframe` for relational animation tracks. The owner may be a clip or an `fx:`, `mask:` or `trn:` ref from read; the owner, property type, base value and keyframe value must agree, and the written `owner_kind` follows the ref you pass. Use `aixcut_motion` for authored phase programs.
+Read the owner's `keyframe_catalog` and the current curve. Add a point at a vacant time and use `update` with the returned `kf:` ref for a saved point. `add_group` records several properties in one edit. Omit an item's value to capture the current pose, and existing points at that time keep their value and interpolation.
+
+Measure `local_time_ms` from the current visible start of the owning clip, including for attached masks, effects and speed curves. Measure a transition's time from its start. Read the current ref and visible time again after trimming, retiming, or splitting. See [keyframe actions](references/actions.md) for composition nodes and property units.
 
 ## Ref prefixes
 

@@ -26,7 +26,7 @@ Same-name fields keep the same meaning across Tools:
 | `duration_ms` | Length of the result, always on the timeline | add/update and trim fields |
 | `target_ms` | End of the playback window in `playback_check` | `aixcut_frontend` |
 
-On split actions `to_ms` is only a legacy alias of `at_ms`; pass `at_ms`. A split value below the clip's `start_ms` is read as an offset inside the clip.
+On split actions `to_ms` is only a legacy alias of `at_ms`; pass `at_ms`. The split point must fall strictly inside the current timeline range. For a clip-relative offset, add the clip's current `start_ms` before calling split.
 
 Volume, fade lengths and text style are top-level fields of their action, not `values` entries: `aixcut_audio(action="update", target=…, volume=0.35)` and `aixcut_clip(action="update", target=…, volume=0.35)` for a video clip's own sound. Putting them inside `values` is rejected with a hint. A tool that edits audio clips needs an audio clip: pointing `aixcut_audio` at a video clip is refused with `MCP_REF_KIND_MISMATCH`.
 
@@ -190,7 +190,7 @@ For `aixcut_text(action="add")`, per-item `start_ms` and `duration_ms` belong in
 | aixcut_clip(action="split") | — | `target` | `at_ms`, `char_index`, `to_ms` | Split a clip into two |
 | aixcut_clip(action="move") | — | `target` | Track, time, columns | Move a clip to another time or track |
 | aixcut_clip(action="time") | — | `target` | Track, time, columns | Change a clip’s timeline position |
-| aixcut_clip(action="retime") | — | `target` | `rate` | Change playback rate without changing timeline duration |
+| aixcut_clip(action="retime") | — | `target` | `rate` | Keep the source window and recalculate the visible timeline duration at the new playback rate |
 | aixcut_clip(action="fade") | — | `target` | Fade fields | Update clip fades |
 | aixcut_clip(action="layout") | — | `target` | `preset` or `box`, `fit`, `opacity` | Set visual placement and size |
 | aixcut_clip(action="update") | — | `target` | Columns, time, fades | Update clip fields and overrides |
@@ -215,7 +215,7 @@ For `aixcut_text(action="add")`, per-item `start_ms` and `duration_ms` belong in
 | aixcut_audio(action="split") | — | `target` | `at_ms`, `to_ms` | Split an audio clip |
 | aixcut_audio(action="move") | — | `target` | Track, time, columns | Move an audio clip |
 | aixcut_audio(action="time") | — | `target` | Track, time, columns | Change an audio clip’s timeline position |
-| aixcut_audio(action="retime") | — | `target` | `rate` | Change playback rate without changing timeline duration |
+| aixcut_audio(action="retime") | — | `target` | `rate` | Keep the source window and recalculate the visible timeline duration at the new playback rate |
 | aixcut_audio(action="fade") | — | `target` | Fade fields | Update audio fades |
 | aixcut_audio(action="reorder") | — | `track`, `order` | — | Set the complete audio clip order for one track |
 | aixcut_audio(action="duplicate") | — | `target` | `start_ms` | Duplicate one audio clip with its design |

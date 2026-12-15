@@ -48,8 +48,6 @@ Use `error.code`, `error.type`, `error.retryable`, and `error.next_action` to ch
 - `MCP_PLAN_REQUIRED`: Attach the complete `plan_context` from `details.example`; use the current Project, Timeline and revision. Do not probe fields one at a time.
 - `MCP_PLAN_SCOPE_CONFLICT`: Correct only the reported refs/actions. For deletion, use `details.missing_delete_refs` or `details.required_delete_refs`; never put the Timeline id in `delete_refs`.
 - `MCP_ARGUMENT_UNKNOWN`: Use `details.accepted_fields` and retry with the declared field names only.
-- `MCP_PLAN_REVISION_STALE`: Re-read once, then retry the same intended change with the current revision. If the prior response included `MCP_CAPTION_AUTO_REGENERATED`, its final `revision_after` is authoritative; never replay the root write.
-- `MCP_CAPTION_AUTO_REGENERATED`: This is a derived-write warning, not a failed edit. Continue from the same response's `revision_after`; do not reuse the plan's pre-write revision.
 - `NLE_IDEMPOTENCY_CONFLICT`: The key is already bound to a different project, timeline, or action. Read the timeline and confirm whether the earlier write already achieved the intent before redoing. A same-key retry against the same target is reported as a replay instead, not as this error.
 - `MCP_TRACK_ENSURE_NOT_APPLIED`: Read-back found no track. Confirm the original receipt and current timeline before correcting anything; an absent projection alone does not authorize a new-key write.
 - `TIMELINE_ACTIVATION_DEFERRED`: The timeline mutation succeeded, but the visible Project page was not switched to the new timeline. Bring the target Project page online if needed, call `aixcut_frontend(action="activate_timeline", timeline_id=...)`, and verify the returned `status` is `ready` before reporting that the new timeline is visible.
@@ -95,7 +93,7 @@ Read the current draft before correcting unavailable paragraph numbers or change
 
 ## Transcript and source-analysis errors
 
-- `MCP_CAPTION_TRANSCRIPT_PENDING`: Voice audio exists or is on the timeline, but transcription is still running. Do not render voice again or fabricate captions. Reread the source later; run caption `regenerate` only when its status is `available`.
+- `NLE_TRANSCRIPT_UNAVAILABLE`: Voice audio exists or is on the timeline, but transcription is still running. Do not render voice again or fabricate captions. Reread the source later; run caption `regenerate` only when its status is `available`.
 - `MCP_SOURCE_TRANSCRIPT_MISSING`, `MCP_SOURCE_TRANSCRIPT_OUTDATED`, `MCP_SOURCE_TRANSCRIPT_EMPTY`: The source is already in the Project, but its transcript is missing, stale, or empty. Follow `transcript_status` in the error details; re-importing is not the remedy.
 - `MCP_SOURCE_WORD_TIME_LIMIT_INVALID`: A `source_lines` request for word-level timing has more than 50 rows. Lower `limit` or narrow the request with `selectors`.
 - `MCP_SOURCE_LINES_RESPONSE_TOO_LARGE`: A single transcript record exceeds the safe response size. Do not repeat the request. Continue any steps that can use text and timing, then report the oversized record.
