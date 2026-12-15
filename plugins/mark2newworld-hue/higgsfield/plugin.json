@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "higgsfield",
+  "version": "1.0.0",
+  "description": "Generate and edit images, videos, and audio with Higgsfield AI through the official @higgsfield/cli and your own Higgsfield account.",
+  "author": {
+    "name": "mark2newworld-hue",
+    "url": "https://github.com/mark2newworld-hue"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "higgsfield",
+    "image-generation",
+    "video-generation",
+    "ai-media"
+  ]
+}

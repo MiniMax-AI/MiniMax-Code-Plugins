@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "higgsfield",
+  "displayName": "Higgsfield",
+  "version": "1.0.0",
+  "description": "Generate and edit images, videos, and audio with Higgsfield AI through the official @higgsfield/cli and your own Higgsfield account.",
+  "author": "mark2newworld-hue",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Studio",
+  "exampleQueries": [
+    "Сгенерируй в Higgsfield картинку: уютная кофейня утром, мягкий свет",
+    "Сделай в Higgsfield видео 5 секунд по описанию: дрон летит над горами на рассвете",
+    "Покажи баланс кредитов и план Higgsfield"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/higgsfield/SKILL.md"
+  ]
+}
