@@ -40,7 +40,7 @@ Plan Usage 是一个 MiniMax Code 桌面端扩展（Desktop Extension），让�
 
 ## 数据与网络
 
-- **本地读取**：OpenCode 的 `auth.json`、MiniMax Code 的 `~/.minimax/config.yaml`（`custom_provider` 条目）、`~/.claude/settings.json`、上述可选配置文件以及相关环境变量。凭据只留在本机。
+- **本地读取**：OpenCode 的 `auth.json`、MiniMax Code 的 `~/.minimax/config.yaml`（`custom_provider` 条目）、`~/.claude/settings.json`、上述可选配置文件、相关环境变量，以及 MiniMax Agent 的 `minimax-agent-config.json`（仅读取 `config.language` 以决定界面语言）。凭据只留在本机。
 - **网络请求**：只请求服务方的用量接口：
   - `https://opencode.ai/zen/go/v1/usage`，请求头 `Authorization: Bearer <OpenCode Go key>`。
   - `https://open.bigmodel.cn/api/monitor/usage/quota/limit`（国内）或 `https://api.z.ai/api/monitor/usage/quota/limit`（国际），请求头 `Authorization: <智谱 key>`。
@@ -71,4 +71,4 @@ plan-usage/
 
 ## 界面语言
 
-当前扩展的状态栏与面板文案为中文。MiniMax Code 的扩展 API 目前没有暴露界面语言设置，所以暂不支持自动跟随 MCode 语言切换；英文界面可在后续版本补充。
+状态栏、面板与用量提示会自动跟随 MiniMax Code 的界面语言：自带 MCP 服务读取 MiniMax Agent 用户数据目录下 `minimax-agent-config.json` 的 `config.language`（读不到时回退到 `MAVIS_ELECTRON_LOCALE`、`LANGUAGE`/`LANG` 与系统语言），支持中文和英文。切换 MCode 语言后，下一次刷新（最长 1 分钟，或手动点「刷新」）即生效。

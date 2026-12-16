@@ -10,10 +10,99 @@ const TIMEOUT_MS = 9000;
 const OPENCODE_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
 const ZHIPU_BASES = { cn: 'https://open.bigmodel.cn', global: 'https://api.z.ai' };
 
+const TEXT = {
+  zh: {
+    toolDescription: '查询本机配置的 OpenCode Go 与智谱 Coding Plan 套餐用量（已用百分比与重置时间）。凭据只在本机读取，不返回密钥。',
+    langDescription: '界面语言：zh（默认）或 en',
+    networkFailed: '网络请求失败：',
+    invalidJson: '响应不是有效的 JSON',
+    authHint: '（凭据被拒绝，请确认 key 是否正确、是否属于该平台）',
+    opencodeMissing: '未找到 OpenCode Go 凭据。请先在 OpenCode 中登录 OpenCode Go（/connect），或设置环境变量 OPENCODE_GO_API_KEY，或在配置文件中填写 opencodeGoKey。',
+    opencodeNoUsage: '用量响应中缺少 usage 字段',
+    opencodeNoWindows: '用量响应中没有可识别的窗口（rolling / weekly / monthly）',
+    opencodeFailed: 'OpenCode Go 用量查询失败',
+    zhipuMissing: '未找到智谱 Coding Plan 凭据。请先在 OpenCode 中连接智谱（或在 Claude Code 中配置智谱），或设置环境变量 ZHIPU_API_KEY（国内）/ ZAI_API_KEY（国际），或在配置文件中填写 zhipuKey。',
+    zhipuNoLimits: '响应中缺少 limits 字段',
+    zhipuBadFormat: '响应格式无法识别',
+    zhipuNoWindows: '响应中没有可识别的额度窗口（TOKENS_LIMIT / TIME_LIMIT）',
+    zhipuFailed: '智谱用量查询失败',
+    rolling: ['5 小时', '5h'],
+    weekly: ['每周', '周'],
+    monthly: ['每月', '月'],
+    token: ['Token 额度', 'Token'],
+    token5h: ['5 小时 Token', '5h'],
+    tokenWeekly: ['每周 Token', '周'],
+    tokenUnit: ['Token 额度（unit=', ', number=', '）'],
+    mcp: ['MCP 月度额度', 'MCP'],
+    platformCn: '国内',
+    platformGlobal: '国际',
+  },
+  en: {
+    toolDescription: 'Query plan usage (used percentages and reset times) for OpenCode Go and Zhipu Coding Plan configured on this machine. Credentials are read locally and never returned.',
+    langDescription: 'Interface language: zh (default) or en',
+    networkFailed: 'Network request failed: ',
+    invalidJson: 'Response is not valid JSON',
+    authHint: ' (credentials rejected; check the key and whether it belongs to this platform)',
+    opencodeMissing: 'No OpenCode Go credentials found. Sign in to OpenCode Go in OpenCode (/connect), set the OPENCODE_GO_API_KEY environment variable, or add opencodeGoKey to the config file.',
+    opencodeNoUsage: 'The usage response has no usage field',
+    opencodeNoWindows: 'The usage response has no recognizable windows (rolling / weekly / monthly)',
+    opencodeFailed: 'OpenCode Go usage query failed',
+    zhipuMissing: 'No Zhipu Coding Plan credentials found. Connect Zhipu in OpenCode (or configure it in Claude Code), set ZHIPU_API_KEY (China) or ZAI_API_KEY (Global), or add zhipuKey to the config file.',
+    zhipuNoLimits: 'The response has no limits field',
+    zhipuBadFormat: 'Unrecognized response format',
+    zhipuNoWindows: 'The response has no recognizable quota windows (TOKENS_LIMIT / TIME_LIMIT)',
+    zhipuFailed: 'Zhipu usage query failed',
+    rolling: ['5-hour', '5h'],
+    weekly: ['Weekly', 'wk'],
+    monthly: ['Monthly', 'mo'],
+    token: ['Token quota', 'Token'],
+    token5h: ['5-hour tokens', '5h'],
+    tokenWeekly: ['Weekly tokens', 'wk'],
+    tokenUnit: ['Token quota (unit=', ', number=', ')'],
+    mcp: ['Monthly MCP quota', 'MCP'],
+    platformCn: 'China',
+    platformGlobal: 'Global',
+  },
+};
+
+function agentConfigPath() {
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming');
+    return join(appData, 'MiniMax Agent', 'minimax-agent-config.json');
+  }
+  if (process.platform === 'darwin') {
+    return join(homedir(), 'Library', 'Application Support', 'MiniMax Agent', 'minimax-agent-config.json');
+  }
+  const base = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
+  return join(base, 'MiniMax Agent', 'minimax-agent-config.json');
+}
+
+function toLang(value) {
+  const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (!v) return null;
+  return v.indexOf('zh') === 0 ? 'zh' : 'en';
+}
+
+function detectLanguage() {
+  const configFile = nonEmptyString(process.env.MCODE_AGENT_CONFIG) || agentConfigPath();
+  const cfg = readJsonFile(configFile);
+  const fromConfig = cfg && cfg.config && typeof cfg.config === 'object' ? toLang(cfg.config.language) : null;
+  if (fromConfig) return fromConfig;
+  for (const name of ['MAVIS_ELECTRON_LOCALE', 'LANGUAGE', 'LC_ALL', 'LC_MESSAGES', 'LANG']) {
+    const lang = toLang(process.env[name]);
+    if (lang) return lang;
+  }
+  return toLang(Intl.DateTimeFormat().resolvedOptions().locale) || 'zh';
+}
+
+function text(lang) {
+  return lang === 'en' ? TEXT.en : TEXT.zh;
+}
+
 const TOOLS = [
   {
     name: 'get_usage',
-    description: '查询本机配置的 OpenCode Go 与智谱 Coding Plan 套餐用量（已用百分比与重置时间）。凭据只在本机读取，不返回密钥。',
+    description: TEXT.zh.toolDescription + ' ' + TEXT.en.toolDescription,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ];
@@ -235,13 +324,26 @@ function pad2(value) {
   return String(value).padStart(2, '0');
 }
 
-function formatReset(resetAt, now) {
+function formatReset(resetAt, now, lang) {
   if (typeof resetAt !== 'number' || !Number.isFinite(resetAt)) return null;
   const diff = resetAt - now;
-  if (diff <= 0) return '即将重置';
+  const en = lang === 'en';
+  if (diff <= 0) return en ? 'resets soon' : '即将重置';
   const totalMinutes = Math.max(1, Math.round(diff / 60000));
   let countdown;
-  if (totalMinutes < 60) {
+  if (en) {
+    if (totalMinutes < 60) {
+      countdown = totalMinutes + 'm';
+    } else if (totalMinutes < 24 * 60) {
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+      countdown = mins === 0 ? hours + 'h' : hours + 'h ' + mins + 'm';
+    } else {
+      const days = Math.floor(totalMinutes / (24 * 60));
+      const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+      countdown = hours === 0 ? days + 'd' : days + 'd ' + hours + 'h';
+    }
+  } else if (totalMinutes < 60) {
     countdown = totalMinutes + ' 分钟';
   } else if (totalMinutes < 24 * 60) {
     const hours = Math.floor(totalMinutes / 60);
@@ -259,47 +361,52 @@ function formatReset(resetAt, now) {
     && date.getDate() === current.getDate();
   const clock = pad2(date.getHours()) + ':' + pad2(date.getMinutes());
   const absolute = sameDay ? clock : (date.getMonth() + 1) + '/' + date.getDate() + ' ' + clock;
-  return countdown + '后（' + absolute + '）';
+  return en ? 'in ' + countdown + ' (' + absolute + ')' : countdown + '后（' + absolute + '）';
 }
 
-async function fetchJson(url, headers) {
+async function fetchJson(url, headers, lang) {
+  const t = text(lang);
   let res;
   try {
     res = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: '网络请求失败：' + message };
+    return { ok: false, error: t.networkFailed + message };
   }
-  let text = '';
+  let body = '';
   try {
-    text = await res.text();
+    body = await res.text();
   } catch {
-    text = '';
+    body = '';
   }
   if (!res.ok) {
-    const hint = res.status === 401 || res.status === 403 ? '（凭据被拒绝，请确认 key 是否正确、是否属于该平台）' : '';
+    const hint = res.status === 401 || res.status === 403 ? t.authHint : '';
     return { ok: false, status: res.status, error: 'HTTP ' + res.status + (res.statusText ? ' ' + res.statusText : '') + hint };
   }
   try {
-    return { ok: true, json: JSON.parse(text) };
+    return { ok: true, json: JSON.parse(body) };
   } catch {
-    return { ok: false, error: '响应不是有效的 JSON' };
+    return { ok: false, error: t.invalidJson };
   }
 }
 
-const OPENCODE_WINDOWS = [
-  ['rolling', '5 小时', '5h'],
-  ['weekly', '每周', '周'],
-  ['monthly', '每月', '月'],
-];
+function opencodeWindowDefs(lang) {
+  const t = text(lang);
+  return [
+    ['rolling', t.rolling[0], t.rolling[1]],
+    ['weekly', t.weekly[0], t.weekly[1]],
+    ['monthly', t.monthly[0], t.monthly[1]],
+  ];
+}
 
-async function queryOpencodeGo(config) {
+async function queryOpencodeGo(config, lang) {
+  const t = text(lang);
   const candidates = opencodeGoCandidates(config);
   if (candidates.length === 0) {
     return {
       status: 'unconfigured',
       configPath: config.file,
-      message: '未找到 OpenCode Go 凭据。请先在 OpenCode 中登录 OpenCode Go（/connect），或设置环境变量 OPENCODE_GO_API_KEY，或在配置文件中填写 opencodeGoKey。',
+      message: t.opencodeMissing,
     };
   }
   let lastError = null;
@@ -307,7 +414,7 @@ async function queryOpencodeGo(config) {
     const res = await fetchJson(OPENCODE_USAGE_URL, {
       authorization: 'Bearer ' + credential.key,
       accept: 'application/json',
-    });
+    }, lang);
     if (!res.ok) {
       lastError = { status: 'error', source: credential.source, error: res.error };
       if (res.status === 401 || res.status === 403) continue;
@@ -315,12 +422,12 @@ async function queryOpencodeGo(config) {
     }
     const usage = res.json && typeof res.json === 'object' ? res.json.usage : null;
     if (!usage || typeof usage !== 'object') {
-      lastError = { status: 'error', source: credential.source, error: '用量响应中缺少 usage 字段' };
+      lastError = { status: 'error', source: credential.source, error: t.opencodeNoUsage };
       continue;
     }
     const now = Date.now();
     const windows = [];
-    for (const [key, label, short] of OPENCODE_WINDOWS) {
+    for (const [key, label, short] of opencodeWindowDefs(lang)) {
       const item = usage[key];
       if (!item || typeof item !== 'object') continue;
       const percent = typeof item.percent === 'number' && Number.isFinite(item.percent) ? item.percent : null;
@@ -337,24 +444,25 @@ async function queryOpencodeGo(config) {
         short,
         percent,
         resetAt,
-        resetText: formatReset(resetAt, now),
+        resetText: formatReset(resetAt, now, lang),
         status: typeof item.status === 'string' ? item.status : 'ok',
       });
     }
     if (windows.length === 0) {
-      lastError = { status: 'error', source: credential.source, error: '用量响应中没有可识别的窗口（rolling / weekly / monthly）' };
+      lastError = { status: 'error', source: credential.source, error: t.opencodeNoWindows };
       continue;
     }
     return { status: 'ok', source: credential.source, windows };
   }
-  return lastError || { status: 'error', error: 'OpenCode Go 用量查询失败' };
+  return lastError || { status: 'error', error: t.opencodeFailed };
 }
 
-function normalizeZhipu(body, candidate, now) {
+function normalizeZhipu(body, candidate, now, lang) {
+  const t = text(lang);
   const payload = body && typeof body === 'object' && body.data && typeof body.data === 'object' ? body.data : body;
-  if (!payload || typeof payload !== 'object') return { error: '响应格式无法识别' };
+  if (!payload || typeof payload !== 'object') return { error: t.zhipuBadFormat };
   const limits = Array.isArray(payload.limits) ? payload.limits : null;
-  if (!limits) return { error: '响应中缺少 limits 字段' };
+  if (!limits) return { error: t.zhipuNoLimits };
   const windows = [];
   for (const item of limits) {
     if (!item || typeof item !== 'object') continue;
@@ -365,28 +473,28 @@ function normalizeZhipu(body, candidate, now) {
       const unit = item.unit;
       const number = item.number;
       let key = 'tokens';
-      let label = 'Token 额度';
-      let short = 'Token';
+      let label = t.token[0];
+      let short = t.token[1];
       if (unit === 3 && number === 5) {
         key = '5h';
-        label = '5 小时 Token';
-        short = '5h';
+        label = t.token5h[0];
+        short = t.token5h[1];
       } else if (unit === 6 && number === 1) {
         key = 'weekly';
-        label = '每周 Token';
-        short = '周';
+        label = t.tokenWeekly[0];
+        short = t.tokenWeekly[1];
       } else if (unit !== undefined || number !== undefined) {
         key = 'tokens-' + unit + '-' + number;
-        label = 'Token 额度（unit=' + unit + ', number=' + number + '）';
+        label = t.tokenUnit[0] + unit + t.tokenUnit[1] + number + t.tokenUnit[2];
       }
       const resetAt = typeof item.nextResetTime === 'number' && Number.isFinite(item.nextResetTime) ? item.nextResetTime : null;
-      windows.push({ key, label, short, percent, resetAt, resetText: formatReset(resetAt, now) });
+      windows.push({ key, label, short, percent, resetAt, resetText: formatReset(resetAt, now, lang) });
     } else if (type === 'TIME_LIMIT') {
       const resetAt = typeof item.nextResetTime === 'number' && Number.isFinite(item.nextResetTime) ? item.nextResetTime : null;
       const currentValue = typeof item.currentValue === 'number' ? item.currentValue : null;
       const total = typeof item.usage === 'number' ? item.usage : null;
       const detail = currentValue !== null && total !== null ? currentValue + ' / ' + total : null;
-      windows.push({ key: 'mcp', label: 'MCP 月度额度', short: 'MCP', percent, resetAt, resetText: formatReset(resetAt, now), detail });
+      windows.push({ key: 'mcp', label: t.mcp[0], short: t.mcp[1], percent, resetAt, resetText: formatReset(resetAt, now, lang), detail });
     }
   }
   const order = { '5h': 0, weekly: 1, mcp: 2 };
@@ -395,10 +503,10 @@ function normalizeZhipu(body, candidate, now) {
     const right = Object.prototype.hasOwnProperty.call(order, b.key) ? order[b.key] : 9;
     return left - right;
   });
-  if (windows.length === 0) return { error: '响应中没有可识别的额度窗口（TOKENS_LIMIT / TIME_LIMIT）' };
+  if (windows.length === 0) return { error: t.zhipuNoWindows };
   const result = {
     status: 'ok',
-    source: candidate.source + (candidate.platform === 'cn' ? ' · 国内' : ' · 国际'),
+    source: candidate.source + ' · ' + (candidate.platform === 'cn' ? t.platformCn : t.platformGlobal),
     windows,
   };
   const planRaw = payload.level !== undefined ? payload.level : payload.plan !== undefined ? payload.plan : payload.planType;
@@ -406,13 +514,14 @@ function normalizeZhipu(body, candidate, now) {
   return result;
 }
 
-async function queryZhipu(config) {
+async function queryZhipu(config, lang) {
+  const t = text(lang);
   const candidates = zhipuCandidates(config);
   if (candidates.length === 0) {
     return {
       status: 'unconfigured',
       configPath: config.file,
-      message: '未找到智谱 Coding Plan 凭据。请先在 OpenCode 中连接智谱（或在 Claude Code 中配置智谱），或设置环境变量 ZHIPU_API_KEY（国内）/ ZAI_API_KEY（国际），或在配置文件中填写 zhipuKey。',
+      message: t.zhipuMissing,
     };
   }
   let lastError = null;
@@ -423,41 +532,44 @@ async function queryZhipu(config) {
       accept: 'application/json',
       'content-type': 'application/json',
       'accept-language': 'en-US,en',
-    });
-    const platformName = candidate.platform === 'cn' ? '国内' : '国际';
+    }, lang);
+    const platformName = candidate.platform === 'cn' ? t.platformCn : t.platformGlobal;
     if (!res.ok) {
       lastError = { status: 'error', source: candidate.source + '（' + platformName + '）', error: res.error };
       if (res.status === 401 || res.status === 403) continue;
       break;
     }
-    const normalized = normalizeZhipu(res.json, candidate, Date.now());
+    const normalized = normalizeZhipu(res.json, candidate, Date.now(), lang);
     if (normalized && normalized.status === 'ok') return normalized;
     lastError = {
       status: 'error',
       source: candidate.source + '（' + platformName + '）',
-      error: normalized && normalized.error ? normalized.error : '响应格式无法识别',
+      error: normalized && normalized.error ? normalized.error : t.zhipuBadFormat,
     };
   }
-  return lastError || { status: 'error', error: '智谱用量查询失败' };
+  return lastError || { status: 'error', error: t.zhipuFailed };
 }
 
-async function safeQuery(query, config) {
+async function safeQuery(query, config, lang) {
   try {
-    return await query(config);
+    return await query(config, lang);
   } catch (error) {
     return { status: 'error', error: error instanceof Error ? error.message : String(error) };
   }
 }
 
-async function getUsage() {
+async function getUsage(lang) {
   const config = readConfig();
-  const results = await Promise.all([safeQuery(queryOpencodeGo, config), safeQuery(queryZhipu, config)]);
-  return { fetchedAt: Date.now(), providers: { opencodeGo: results[0], zhipu: results[1] } };
+  const results = await Promise.all([
+    safeQuery(queryOpencodeGo, config, lang),
+    safeQuery(queryZhipu, config, lang),
+  ]);
+  return { fetchedAt: Date.now(), lang, providers: { opencodeGo: results[0], zhipu: results[1] } };
 }
 
 async function callTool(name) {
   if (name === 'get_usage') {
-    const payload = await getUsage();
+    const payload = await getUsage(detectLanguage());
     return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
   }
   return { content: [{ type: 'text', text: 'Unknown tool ' + String(name) }], isError: true };

@@ -5,11 +5,96 @@ export { state } from './state';
 
 // 套餐用量：输入框上方两行状态栏（每家一行，点“详情”打开侧边面板）。
 // 数据由本包内置的本地 MCP 服务（usage-server.mjs）读取本机凭据后查询官方接口。
+// 界面语言：MCP 服务自动读取 MiniMax Code 的语言设置并在 payload.lang 中返回（zh / en），
+// 状态栏、面板与提示文案据此切换；不在界面中提供手动切换。
 
 const POLL_MS = 60 * 1000;
 const MIN_GAP_MS = 15 * 1000;
 const WARN_PERCENT = 80;
 const DANGER_PERCENT = 100;
+
+type Lang = 'zh' | 'en';
+
+const STRINGS = {
+  zh: {
+    bandOpenCode: 'OpenCode Go',
+    bandZhipu: '智谱 Coding',
+    paneTitle: '套餐用量',
+    cardZhipu: '智谱 Coding Plan',
+    details: '详情',
+    tagHigh: '偏高',
+    tagExhausted: '已用尽',
+    unconfiguredShort: '未配置',
+    queryFailed: '查询失败',
+    refreshFailed: '刷新失败',
+    queryingShort: '查询中…',
+    notQueried: '尚未查询',
+    noWindowData: '暂无窗口数据',
+    refresh: '刷新',
+    refreshing: '刷新中…',
+    notQueriedLong: '尚未查询；每 1 分钟自动刷新。',
+    queryingLong: '正在查询套餐用量…',
+    updated: '最近更新 ',
+    refreshingSuffix: ' · 正在刷新…',
+    autoRefreshSuffix: ' · 每 1 分钟自动刷新',
+    credMissing: '未配置凭据',
+    noCredentials: '未找到可用的凭据。',
+    configFile: '配置文件：',
+    unknownError: '未知错误',
+    noUsageYet: '尚未获取用量数据。',
+    queryingUsage: '正在查询用量…',
+    noRecognizableWindows: '接口没有返回可识别的用量窗口。',
+    resetsPrefix: '重置：',
+    aboutTitle: '说明',
+    aboutBody: '用量来自 OpenCode 与智谱的官方用量接口；凭据只在本机读取，不会经过对话，也不保存在扩展状态中。',
+    linkOpenCode: 'OpenCode Go 控制台',
+    linkZhipu: '智谱开放平台',
+  },
+  en: {
+    bandOpenCode: 'OpenCode Go',
+    bandZhipu: 'Zhipu Coding',
+    paneTitle: 'Plan Usage',
+    cardZhipu: 'Zhipu Coding Plan',
+    details: 'Details',
+    tagHigh: 'High',
+    tagExhausted: 'Exhausted',
+    unconfiguredShort: 'Not configured',
+    queryFailed: 'Query failed',
+    refreshFailed: 'Refresh failed',
+    queryingShort: 'Querying…',
+    notQueried: 'Not queried',
+    noWindowData: 'No window data',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing…',
+    notQueriedLong: 'Not queried yet; refreshes every minute.',
+    queryingLong: 'Querying plan usage…',
+    updated: 'Updated ',
+    refreshingSuffix: ' · refreshing…',
+    autoRefreshSuffix: ' · refreshes every minute',
+    credMissing: 'Credentials not found',
+    noCredentials: 'No usable credentials were found.',
+    configFile: 'Config file: ',
+    unknownError: 'Unknown error',
+    noUsageYet: 'No usage data yet.',
+    queryingUsage: 'Querying usage…',
+    noRecognizableWindows: 'The API returned no recognizable usage windows.',
+    resetsPrefix: 'Resets: ',
+    aboutTitle: 'About',
+    aboutBody: 'Usage comes from the official OpenCode and Zhipu usage endpoints. Credentials are read locally and never pass through the conversation or extension state.',
+    linkOpenCode: 'OpenCode Go console',
+    linkZhipu: 'Zhipu Open Platform',
+  },
+};
+
+type Strings = Record<keyof typeof STRINGS.zh, string>;
+
+function strings(lang: Lang): Strings {
+  return STRINGS[lang];
+}
+
+function normalizeLang(value: unknown): Lang {
+  return value === 'en' ? 'en' : 'zh';
+}
 
 type WindowSnap = {
   key: string;
@@ -34,13 +119,13 @@ type ProviderSnap = {
 
 type UsageSnapshot = {
   fetchedAt: number;
+  lang?: string;
   providers: {
     opencodeGo?: ProviderSnap;
     zhipu?: ProviderSnap;
   };
 };
 
-// Passing these callbacks (built inside a hook) keeps ctx calls in full form for the validator.
 type RefreshIo = {
   isLoading: () => boolean;
   now: () => number;
@@ -66,9 +151,9 @@ function formatPercent(percent: number): string {
   return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + '%';
 }
 
-function stateTag(percent: number): { label: string; tone: 'warning' | 'danger' } | null {
-  if (percent >= DANGER_PERCENT) return { label: '已用尽', tone: 'danger' };
-  if (percent >= WARN_PERCENT) return { label: '偏高', tone: 'warning' };
+function stateTag(percent: number, s: Strings): { label: string; tone: 'warning' | 'danger' } | null {
+  if (percent >= DANGER_PERCENT) return { label: s.tagExhausted, tone: 'danger' };
+  if (percent >= WARN_PERCENT) return { label: s.tagHigh, tone: 'warning' };
   return null;
 }
 
@@ -83,7 +168,7 @@ function highestPercent(provider: ProviderSnap | undefined): number | null {
   return highest;
 }
 
-function summaryText(provider: ProviderSnap): string {
+function summaryText(provider: ProviderSnap, s: Strings): string {
   const windows = Array.isArray(provider.windows) ? provider.windows : [];
   const parts: string[] = [];
   for (const item of windows) {
@@ -91,7 +176,7 @@ function summaryText(provider: ProviderSnap): string {
       parts.push((item.short || item.label) + ' ' + formatPercent(item.percent));
     }
   }
-  return parts.length > 0 ? parts.join(' · ') : '暂无窗口数据';
+  return parts.length > 0 ? parts.join(' · ') : s.noWindowData;
 }
 
 async function refreshUsage(io: RefreshIo, force: boolean): Promise<void> {
@@ -106,16 +191,16 @@ async function refreshUsage(io: RefreshIo, force: boolean): Promise<void> {
       .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text.trim() : ''))
       .filter(Boolean)
       .join('\n');
-    if (result.isError) throw new Error(text || '用量服务返回错误');
-    if (!text) throw new Error('用量服务没有返回数据');
+    if (result.isError) throw new Error(text || 'usage service error');
+    if (!text) throw new Error('usage service returned no data');
     const payload = JSON.parse(text) as UsageSnapshot;
     if (!payload || typeof payload !== 'object' || !payload.providers) {
-      throw new Error('用量服务返回的数据格式无法识别');
+      throw new Error('usage service returned an unrecognized payload');
     }
     await io.setSnapshot(payload);
     await io.setLastError(null);
   } catch (error) {
-    await io.setLastError(errorText(error) || '用量刷新失败');
+    await io.setLastError(errorText(error) || 'usage refresh failed');
   } finally {
     await io.setLoading(false);
   }
@@ -128,28 +213,29 @@ function renderProviderRow(
   loading: boolean,
   lastError: string | null,
   onDetails: (() => Promise<void>) | null,
+  s: Strings,
 ): RenderTree {
   const provider = snapshot && snapshot.providers ? snapshot.providers[key] : undefined;
   const children: RenderTree[] = [Text({ key: 'name', size: 'sm', weight: 'medium', children: name })];
   if (provider && provider.status === 'ok') {
-    children.push(Text({ key: 'stats', size: 'sm', tone: 'secondary', children: summaryText(provider) }));
+    children.push(Text({ key: 'stats', size: 'sm', tone: 'secondary', children: summaryText(provider, s) }));
     const high = highestPercent(provider);
-    const tag = high === null ? null : stateTag(high);
+    const tag = high === null ? null : stateTag(high, s);
     if (tag) children.push(Tag({ key: 'state', label: tag.label, tone: tag.tone }));
   } else if (provider && provider.status === 'unconfigured') {
-    children.push(Tag({ key: 'state', label: '未配置', tone: 'warning' }));
+    children.push(Tag({ key: 'state', label: s.unconfiguredShort, tone: 'warning' }));
   } else if (provider && provider.status === 'error') {
-    children.push(Tag({ key: 'state', label: '查询失败', tone: 'danger' }));
+    children.push(Tag({ key: 'state', label: s.queryFailed, tone: 'danger' }));
   } else if (lastError) {
-    children.push(Tag({ key: 'state', label: '刷新失败', tone: 'warning' }));
+    children.push(Tag({ key: 'state', label: s.refreshFailed, tone: 'warning' }));
   } else {
-    children.push(Text({ key: 'pending', size: 'sm', tone: 'secondary', children: loading ? '查询中…' : '尚未查询' }));
+    children.push(Text({ key: 'pending', size: 'sm', tone: 'secondary', children: loading ? s.queryingShort : s.notQueried }));
   }
   if (onDetails) {
     children.push(
       Button({
         key: 'open-details',
-        label: '详情',
+        label: s.details,
         size: 'sm',
         icon: 'list',
         onPress: onDetails,
@@ -163,14 +249,14 @@ function pad2(value: number): string {
   return value < 10 ? '0' + value : String(value);
 }
 
-function freshnessText(snapshot: UsageSnapshot | null, loading: boolean): string {
+function freshnessText(snapshot: UsageSnapshot | null, loading: boolean, s: Strings): string {
   if (!snapshot || typeof snapshot.fetchedAt !== 'number') {
-    return loading ? '正在查询套餐用量…' : '尚未查询；每 1 分钟自动刷新。';
+    return loading ? s.queryingLong : s.notQueriedLong;
   }
   const date = new Date(snapshot.fetchedAt);
   const time = pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds());
-  const suffix = loading ? ' · 正在刷新…' : ' · 每 1 分钟自动刷新';
-  return '最近更新 ' + time + suffix;
+  const suffix = loading ? s.refreshingSuffix : s.autoRefreshSuffix;
+  return s.updated + time + suffix;
 }
 
 function renderProviderCard(
@@ -179,6 +265,7 @@ function renderProviderCard(
   provider: ProviderSnap | undefined,
   loading: boolean,
   lastError: string | null,
+  s: Strings,
 ): RenderTree {
   const head: RenderTree[] = [Text({ key: 'title', size: 'sm', weight: 'medium', children: title })];
   if (provider && provider.status === 'ok' && provider.plan) {
@@ -190,33 +277,33 @@ function renderProviderCard(
 
   if (!provider) {
     if (loading) {
-      children.push(Spinner({ key: 'loading', label: '正在查询用量…' }));
+      children.push(Spinner({ key: 'loading', label: s.queryingUsage }));
     } else if (lastError) {
-      children.push(Tag({ key: 'failed', label: '查询失败', tone: 'danger' }));
+      children.push(Tag({ key: 'failed', label: s.queryFailed, tone: 'danger' }));
       children.push(Text({ key: 'reason', size: 'sm', tone: 'secondary', maxLines: 4, children: lastError }));
     } else {
-      children.push(Text({ key: 'empty', size: 'sm', tone: 'secondary', children: '尚未获取用量数据。' }));
+      children.push(Text({ key: 'empty', size: 'sm', tone: 'secondary', children: s.noUsageYet }));
     }
   } else if (provider.status === 'unconfigured') {
-    children.push(Tag({ key: 'setup', label: '未配置凭据', tone: 'warning' }));
-    children.push(Text({ key: 'hint', size: 'sm', tone: 'secondary', children: provider.message || '未找到可用的凭据。' }));
+    children.push(Tag({ key: 'setup', label: s.credMissing, tone: 'warning' }));
+    children.push(Text({ key: 'hint', size: 'sm', tone: 'secondary', children: provider.message || s.noCredentials }));
     if (provider.configPath) {
-      children.push(Text({ key: 'path', size: 'xs', tone: 'tertiary', mono: true, children: '配置文件：' + provider.configPath }));
+      children.push(Text({ key: 'path', size: 'xs', tone: 'tertiary', mono: true, children: s.configFile + provider.configPath }));
     }
   } else if (provider.status === 'error') {
-    children.push(Tag({ key: 'failed', label: '查询失败', tone: 'danger' }));
-    children.push(Text({ key: 'reason', size: 'sm', tone: 'secondary', maxLines: 4, children: provider.error || '未知错误' }));
+    children.push(Tag({ key: 'failed', label: s.queryFailed, tone: 'danger' }));
+    children.push(Text({ key: 'reason', size: 'sm', tone: 'secondary', maxLines: 4, children: provider.error || s.unknownError }));
   } else {
     const windows = Array.isArray(provider.windows) ? provider.windows : [];
     if (windows.length === 0) {
-      children.push(Text({ key: 'empty', size: 'sm', tone: 'secondary', children: '接口没有返回可识别的用量窗口。' }));
+      children.push(Text({ key: 'empty', size: 'sm', tone: 'secondary', children: s.noRecognizableWindows }));
     }
     for (const item of windows) {
-      const tag = stateTag(item.percent);
+      const tag = stateTag(item.percent, s);
       const meta: RenderTree[] = [];
       if (tag) meta.push(Tag({ key: 'state', label: tag.label, tone: tag.tone }));
       if (item.detail) meta.push(Text({ key: 'detail', size: 'xs', tone: 'secondary', children: item.detail }));
-      if (item.resetText) meta.push(Text({ key: 'reset', size: 'xs', tone: 'secondary', children: '重置：' + item.resetText }));
+      if (item.resetText) meta.push(Text({ key: 'reset', size: 'xs', tone: 'secondary', children: s.resetsPrefix + item.resetText }));
       const windowChildren: RenderTree[] = [
         Progress({
           key: 'bar',
@@ -235,7 +322,7 @@ function renderProviderCard(
   return Box({ key, direction: 'column', border: true, radius: 'md', padding: '4', gap: '3', children });
 }
 
-function renderAboutCard(): RenderTree {
+function renderAboutCard(s: Strings): RenderTree {
   return Box({
     key: 'about',
     direction: 'column',
@@ -244,21 +331,16 @@ function renderAboutCard(): RenderTree {
     padding: '4',
     gap: '2',
     children: [
-      Text({ key: 'title', size: 'sm', weight: 'medium', children: '说明' }),
-      Text({
-        key: 'desc',
-        size: 'sm',
-        tone: 'secondary',
-        children: '用量来自 OpenCode 与智谱的官方用量接口；凭据只在本机读取，不会经过对话，也不保存在扩展状态中。',
-      }),
+      Text({ key: 'title', size: 'sm', weight: 'medium', children: s.aboutTitle }),
+      Text({ key: 'desc', size: 'sm', tone: 'secondary', children: s.aboutBody }),
       Box({
         key: 'links',
         direction: 'row',
         gap: '3',
         wrap: true,
         children: [
-          Link({ key: 'opencode', href: 'https://opencode.ai/console/go', label: 'OpenCode Go 控制台', size: 'sm' }),
-          Link({ key: 'zhipu', href: 'https://open.bigmodel.cn/', label: '智谱开放平台', size: 'sm' }),
+          Link({ key: 'opencode', href: 'https://opencode.ai/console/go', label: s.linkOpenCode, size: 'sm' }),
+          Link({ key: 'zhipu', href: 'https://open.bigmodel.cn/', label: s.linkZhipu, size: 'sm' }),
         ],
       }),
     ],
@@ -316,32 +398,34 @@ export const register: Register = (on) => {
   });
 
   on('ui.render', { site: 'above-prompt' }, (ctx) => {
-const snapshotValue = ctx.state.get('snapshot');
+    const snapshotValue = ctx.state.get('snapshot');
     const snapshot = snapshotValue && typeof snapshotValue === 'object' && !Array.isArray(snapshotValue)
       ? (snapshotValue as unknown as UsageSnapshot)
       : null;
     const loading = ctx.state.get('loading');
     const lastError = ctx.state.get('lastError');
+    const s = strings(normalizeLang(snapshot ? snapshot.lang : undefined));
     const openDetails = async () => {
-      await ctx.ui.open({ id: 'plan-usage', title: '套餐用量', focus: true });
+      await ctx.ui.open({ id: 'plan-usage', title: s.paneTitle, focus: true });
     };
     return Box({
       direction: 'column',
       gap: '1',
       children: [
-        renderProviderRow('opencodeGo', 'OpenCode Go', snapshot, loading, lastError, openDetails),
-        renderProviderRow('zhipu', '智谱 Coding', snapshot, loading, lastError, null),
+        renderProviderRow('opencodeGo', s.bandOpenCode, snapshot, loading, lastError, openDetails, s),
+        renderProviderRow('zhipu', s.bandZhipu, snapshot, loading, lastError, null, s),
       ],
     });
   });
 
   on('ui.render', { site: 'pane', id: 'plan-usage' }, async (ctx, e, next) => {
-const snapshotValue = ctx.state.get('snapshot');
+    const snapshotValue = ctx.state.get('snapshot');
     const snapshot = snapshotValue && typeof snapshotValue === 'object' && !Array.isArray(snapshotValue)
       ? (snapshotValue as unknown as UsageSnapshot)
       : null;
     const loading = ctx.state.get('loading');
     const lastError = ctx.state.get('lastError');
+    const s = strings(normalizeLang(snapshot ? snapshot.lang : undefined));
     const providers = snapshot ? snapshot.providers : undefined;
     const refresh = async () => {
       await refreshUsage(
@@ -367,32 +451,33 @@ const snapshotValue = ctx.state.get('snapshot');
       );
     };
     const content: RenderTree[] = [
-      Text({ key: 'title', size: 'lg', weight: 'semibold', children: '套餐用量' }),
-      Text({ key: 'freshness', size: 'sm', tone: 'secondary', children: freshnessText(snapshot, loading) }),
+      Text({ key: 'title', size: 'lg', weight: 'semibold', children: s.paneTitle }),
+      Text({ key: 'freshness', size: 'sm', tone: 'secondary', children: freshnessText(snapshot, loading, s) }),
       Box({
         key: 'actions',
         direction: 'row',
         align: 'center',
         gap: '2',
+        wrap: true,
         children: [
           Button({
             key: 'refresh',
-            label: loading ? '刷新中…' : '刷新',
+            label: loading ? s.refreshing : s.refresh,
             size: 'sm',
             icon: 'refresh',
             disabled: loading,
             onPress: refresh,
           }),
-          ...(lastError ? [Tag({ key: 'refresh-failed', label: '刷新失败', tone: 'warning' })] : []),
+          ...(lastError ? [Tag({ key: 'refresh-failed', label: s.refreshFailed, tone: 'warning' })] : []),
         ],
       }),
     ];
     if (lastError) {
       content.push(Text({ key: 'last-error', size: 'sm', tone: 'secondary', maxLines: 3, children: lastError }));
     }
-    content.push(renderProviderCard('card-opencode', 'OpenCode Go', providers ? providers.opencodeGo : undefined, loading, lastError));
-    content.push(renderProviderCard('card-zhipu', '智谱 Coding Plan', providers ? providers.zhipu : undefined, loading, lastError));
-    content.push(renderAboutCard());
+    content.push(renderProviderCard('card-opencode', s.bandOpenCode, providers ? providers.opencodeGo : undefined, loading, lastError, s));
+    content.push(renderProviderCard('card-zhipu', s.cardZhipu, providers ? providers.zhipu : undefined, loading, lastError, s));
+    content.push(renderAboutCard(s));
     content.push(await next());
     return Box({ direction: 'column', gap: '4', children: content });
   });

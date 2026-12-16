@@ -12,6 +12,7 @@ Plan Usage is a MiniMax Code Desktop Extension that shows how much of your **Ope
 - **Details pane:** click `详情` in the band to open a side panel with progress bars, used percentages, reset countdowns, and a manual refresh button.
 - **Warnings:** a window at 80% or more shows a `偏高` tag; 100% or more shows `已用尽`.
 - **Automatic refresh:** on session start, every 1 minute, after each agent turn (throttled to one refresh per 15 seconds), and on demand from the pane.
+- **Interface language:** follows MiniMax Code's language setting. The bundled server reads `config.language` from MiniMax Agent's `minimax-agent-config.json` (falling back to `MAVIS_ELECTRON_LOCALE` and the system locale) and reports `zh` or `en`; the band, pane and messages update on the next refresh.
 - **Clear states:** missing credentials, HTTP errors and network failures are explained in the pane, and the last good snapshot stays visible when a refresh fails.
 
 ## Example
@@ -40,7 +41,7 @@ Expected result: the band shows two rows such as `OpenCode Go 5h 2% · 周 13% �
 
 ## Data and network
 
-- **Reads locally:** OpenCode's `auth.json`, MiniMax Code's `~/.minimax/config.yaml` (`custom_provider` entries), `~/.claude/settings.json`, the optional config file above, and related environment variables. Credentials stay on this machine.
+- **Reads locally:** OpenCode's `auth.json`, MiniMax Code's `~/.minimax/config.yaml` (`custom_provider` entries), `~/.claude/settings.json`, the optional config file above, related environment variables, and MiniMax Agent's `minimax-agent-config.json` (only `config.language`, to choose the interface language). Credentials stay on this machine.
 - **Network destinations:** only the providers' usage endpoints:
   - `https://opencode.ai/zen/go/v1/usage` with `Authorization: Bearer <OpenCode Go key>`.
   - `https://open.bigmodel.cn/api/monitor/usage/quota/limit` (China) or `https://api.z.ai/api/monitor/usage/quota/limit` (Global) with `Authorization: <Zhipu key>`.

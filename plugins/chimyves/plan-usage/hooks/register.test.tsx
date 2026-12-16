@@ -2,8 +2,8 @@ import { expect, findAll, find, mount, press, test, waitFor } from '@minimax/mco
 
 import { register } from './register';
 
-function snapshot(providers: Record<string, unknown>, fetchedAt = 1765860000000) {
-  return { fetchedAt, providers };
+function snapshot(providers: Record<string, unknown>, lang = 'zh', fetchedAt = 1765860000000) {
+  return { fetchedAt, lang, providers };
 }
 
 const opencodeOk = {
@@ -25,8 +25,31 @@ const zhipuOk = {
   ],
 };
 
+const opencodeOkEn = {
+  status: 'ok',
+  windows: [
+    { key: 'rolling', label: '5-hour', short: '5h', percent: 4, resetAt: null, resetText: 'in 2h 13m (14:09)' },
+    { key: 'weekly', label: 'Weekly', short: 'wk', percent: 29, resetAt: null, resetText: 'in 4d (12/20 00:00)' },
+    { key: 'monthly', label: 'Monthly', short: 'mo', percent: 14, resetAt: null, resetText: 'in 29d (1/14 13:53)' },
+  ],
+};
+
+const zhipuOkEn = {
+  status: 'ok',
+  plan: 'pro',
+  windows: [
+    { key: '5h', label: '5-hour tokens', short: '5h', percent: 40, resetAt: null, resetText: 'in 3h 30m (16:30)' },
+    { key: 'weekly', label: 'Weekly tokens', short: 'wk', percent: 52, resetAt: null, resetText: 'in 5d (12/21 00:00)' },
+    { key: 'mcp', label: 'Monthly MCP quota', short: 'MCP', percent: 12, resetAt: null, resetText: null, detail: '123 / 1000' },
+  ],
+};
+
 function okSnapshot() {
   return snapshot({ opencodeGo: opencodeOk, zhipu: zhipuOk });
+}
+
+function okSnapshotEn() {
+  return snapshot({ opencodeGo: opencodeOkEn, zhipu: zhipuOkEn }, 'en');
 }
 
 function reply(payload: unknown) {
@@ -144,4 +167,28 @@ test('timer refresh and failures keep the last snapshot visible', async () => {
   await waitFor(() => expect(find(site, { text: '刷新失败' })).toBeDefined());
   expect(find(site, { text: /boom/ })).toBeDefined();
   expect(findAll(site, { type: 'Progress' }).length).toBe(6);
+});
+
+test('interface follows the language reported by the usage server', async () => {
+  const calls: Array<{ server: string; tool: string; args: unknown }> = [];
+  const site = await mount({
+    register,
+    site: 'pane',
+    id: 'plan-usage',
+    mcp: async (server, tool, args) => {
+      calls.push({ server, tool, args });
+      return reply(okSnapshotEn());
+    },
+  });
+  await waitFor(() => expect(findAll(site, { type: 'Progress' }).length).toBe(6));
+  expect(find(site, { text: 'Plan Usage' })).toBeDefined();
+  expect(find(site, { label: 'Refresh' })).toBeDefined();
+  expect(find(site, { text: '5-hour' })).toBeDefined();
+  expect(find(site, { text: 'Monthly MCP quota' })).toBeDefined();
+  expect(calls[calls.length - 1]).toEqual({ server: 'plan-usage', tool: 'get_usage', args: {} });
+
+  const band = await mount({ register, site: 'above-prompt', mcp: async () => reply(okSnapshotEn()) });
+  await waitFor(() => expect(find(band, { text: 'Zhipu Coding' })).toBeDefined());
+  expect(find(band, { text: '5h 4% · wk 29% · mo 14%' })).toBeDefined();
+  expect(find(band, { label: 'Details' })).toBeDefined();
 });
