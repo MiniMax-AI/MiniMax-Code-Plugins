@@ -10,7 +10,7 @@ Plan Usage is a MiniMax Code Desktop Extension that shows how much of your **Ope
   - `OpenCode Go` — 5-hour, weekly and monthly windows.
   - `智谱 Coding` — 5-hour token, weekly token and monthly MCP windows.
   - If no supported plan is added (or it is disabled), the band stays hidden.
-- **Details pane:** click `详情` in the band to open a side panel with progress bars, used percentages, reset countdowns, and a manual refresh button.
+- **Details pane:** click `详情` in the band to open a side panel with progress bars, used percentages, reset countdowns, and a manual refresh button. The About card lists only the console links for plans you have added.
 - **Warnings:** a window at 80% or more shows a `偏高` tag; 100% or more shows `已用尽`.
 - **Automatic refresh:** on session start, every 1 minute, after each agent turn (throttled to one refresh per 15 seconds), and on demand from the pane.
 - **Interface language:** follows MiniMax Code's language setting. The bundled server reads `config.language` from MiniMax Agent's `minimax-agent-config.json` (falling back to `MAVIS_ELECTRON_LOCALE` and the system locale) and reports `zh` or `en`; the band, pane and messages update on the next refresh.

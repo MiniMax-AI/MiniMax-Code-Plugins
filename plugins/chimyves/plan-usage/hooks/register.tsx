@@ -46,7 +46,7 @@ const STRINGS = {
     noRecognizableWindows: '接口没有返回可识别的用量窗口。',
     resetsPrefix: '重置：',
     aboutTitle: '说明',
-    aboutBody: '用量来自 OpenCode 与智谱的官方用量接口；凭据只在本机读取，不会经过对话，也不保存在扩展状态中。',
+    aboutBody: '用量来自所添加套餐服务方的官方用量接口；凭据只在本机读取，不会经过对话，也不保存在扩展状态中。',
     linkOpenCode: 'OpenCode Go 控制台',
     linkZhipu: '智谱开放平台',
     noProviders: '未在 MiniMax Code 中添加支持用量查询的自定义模型套餐（当前支持 OpenCode Go、智谱 Coding Plan）。',
@@ -81,7 +81,7 @@ const STRINGS = {
     noRecognizableWindows: 'The API returned no recognizable usage windows.',
     resetsPrefix: 'Resets: ',
     aboutTitle: 'About',
-    aboutBody: 'Usage comes from the official OpenCode and Zhipu usage endpoints. Credentials are read locally and never pass through the conversation or extension state.',
+    aboutBody: 'Usage comes from the official usage endpoints of the added plan providers. Credentials are read locally and never pass through the conversation or extension state.',
     linkOpenCode: 'OpenCode Go console',
     linkZhipu: 'Zhipu Open Platform',
     noProviders: 'No supported custom model plan is added in MiniMax Code (currently supported: OpenCode Go, Zhipu Coding Plan).',
@@ -333,7 +333,27 @@ function renderProviderCard(
   return Box({ key, direction: 'column', border: true, radius: 'md', padding: '4', gap: '3', children });
 }
 
-function renderAboutCard(s: Strings): RenderTree {
+function renderAboutCard(s: Strings, keys: ProviderKey[]): RenderTree {
+  const links: RenderTree[] = [];
+  if (keys.includes('opencodeGo')) {
+    links.push(Link({ key: 'opencode', href: 'https://opencode.ai/console/go', label: s.linkOpenCode, size: 'sm' }));
+  }
+  if (keys.includes('zhipu')) {
+    links.push(Link({ key: 'zhipu', href: 'https://open.bigmodel.cn/', label: s.linkZhipu, size: 'sm' }));
+  }
+  const children: RenderTree[] = [
+    Text({ key: 'title', size: 'sm', weight: 'medium', children: s.aboutTitle }),
+    Text({ key: 'desc', size: 'sm', tone: 'secondary', children: s.aboutBody }),
+  ];
+  if (links.length > 0) {
+    children.push(Box({
+      key: 'links',
+      direction: 'row',
+      gap: '3',
+      wrap: true,
+      children: links,
+    }));
+  }
   return Box({
     key: 'about',
     direction: 'column',
@@ -341,20 +361,7 @@ function renderAboutCard(s: Strings): RenderTree {
     radius: 'md',
     padding: '4',
     gap: '2',
-    children: [
-      Text({ key: 'title', size: 'sm', weight: 'medium', children: s.aboutTitle }),
-      Text({ key: 'desc', size: 'sm', tone: 'secondary', children: s.aboutBody }),
-      Box({
-        key: 'links',
-        direction: 'row',
-        gap: '3',
-        wrap: true,
-        children: [
-          Link({ key: 'opencode', href: 'https://opencode.ai/console/go', label: s.linkOpenCode, size: 'sm' }),
-          Link({ key: 'zhipu', href: 'https://open.bigmodel.cn/', label: s.linkZhipu, size: 'sm' }),
-        ],
-      }),
-    ],
+    children,
   });
 }
 
@@ -517,7 +524,7 @@ export const register: Register = (on) => {
         ));
       }
     }
-    content.push(renderAboutCard(s));
+    content.push(renderAboutCard(s, keys));
     content.push(await next());
     return Box({ direction: 'column', gap: '4', children: content });
   });

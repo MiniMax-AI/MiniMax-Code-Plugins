@@ -120,6 +120,8 @@ test('pane shows quota windows, plan and refreshes on demand', async () => {
   expect(find(site, { text: '智谱 Coding Plan' })).toBeDefined();
   expect(find(site, { text: 'pro' })).toBeDefined();
   expect(find(site, { text: '123 / 1000' })).toBeDefined();
+  expect(find(site, { text: '用量来自所添加套餐服务方的官方用量接口；凭据只在本机读取，不会经过对话，也不保存在扩展状态中。' })).toBeDefined();
+  expect(findAll(site, { type: 'Link' }).length).toBe(2);
   expect(calls).toBe(1);
   await press(site, { label: '刷新' });
   await waitFor(() => expect(calls).toBe(2));
@@ -180,6 +182,7 @@ test('only providers added in MiniMax Code are shown', async () => {
   await waitFor(() => expect(findAll(pane, { type: 'Progress' }).length).toBe(3));
   expect(find(pane, { text: 'OpenCode Go' })).toBeDefined();
   expect(find(pane, { text: '智谱 Coding Plan' })).toBe(undefined);
+  expect(findAll(pane, { type: 'Link' }).length).toBe(1);
 
   const empty = snapshot({});
   let emptyCalls = 0;
@@ -195,6 +198,7 @@ test('only providers added in MiniMax Code are shown', async () => {
 
   const emptyPane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(empty) });
   await waitFor(() => expect(find(emptyPane, { text: /未在 MiniMax Code 中添加/ })).toBeDefined());
+  expect(findAll(emptyPane, { type: 'Link' }).length).toBe(0);
 });
 
 test('interface follows the language reported by the usage server', async () => {
@@ -213,6 +217,7 @@ test('interface follows the language reported by the usage server', async () => 
   expect(find(site, { label: 'Refresh' })).toBeDefined();
   expect(find(site, { text: '5-hour' })).toBeDefined();
   expect(find(site, { text: 'Monthly MCP quota' })).toBeDefined();
+  expect(find(site, { text: 'Usage comes from the official usage endpoints of the added plan providers. Credentials are read locally and never pass through the conversation or extension state.' })).toBeDefined();
   expect(calls[calls.length - 1]).toEqual({ server: 'plan-usage', tool: 'get_usage', args: {} });
 
   const band = await mount({ register, site: 'above-prompt', mcp: async () => reply(okSnapshotEn()) });
