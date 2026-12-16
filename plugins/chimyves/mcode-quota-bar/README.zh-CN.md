@@ -2,7 +2,19 @@
 
 [English](README.md) | 简体中文
 
+<p align="center"><img src="icon.png" width="96" alt="mcode-quota-bar icon" /></p>
+
 **mcode-quota-bar**（在 MiniMax Code 中显示为「套餐用量」）是一个 MiniMax Code 桌面端扩展（Desktop Extension），让你不用离开对话，就能看到 **OpenCode Go** 与 **智谱 GLM Coding Plan** 订阅的套餐用量。
+
+## 预览
+
+输入框上方状态栏：
+
+![状态栏](docs/preview-band-zh.png)
+
+详情面板：
+
+![套餐用量面板](docs/preview-pane-zh.png)
 
 ## 功能
 
@@ -78,6 +90,7 @@ mcode-quota-bar/
   hooks/register.test.tsx       扩展宿主测试
   usage.mcp.json                自带 stdio MCP 服务定义
   usage-server.mjs              本地用量查询服务（Node.js）
+  docs/preview-*.png            README 预览截图（中文与英文）
   icon.png, README.md, README.zh-CN.md, LICENSE
 ```
 

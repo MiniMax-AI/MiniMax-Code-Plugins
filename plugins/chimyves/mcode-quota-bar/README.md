@@ -1,19 +1,31 @@
 # mcode-quota-bar (Plan Usage)
 
-English | [简体中文](README.zh-CN.md)
+English | [Simplified Chinese](README.zh-CN.md)
 
-**mcode-quota-bar** (displayed as 套餐用量 in MiniMax Code) is a MiniMax Code Desktop Extension that shows how much of your **OpenCode Go** and **Zhipu GLM Coding Plan** subscriptions you have used, without leaving the conversation.
+<p align="center"><img src="icon.png" width="96" alt="mcode-quota-bar icon" /></p>
+
+**mcode-quota-bar** is a MiniMax Code Desktop Extension that shows how much of your **OpenCode Go** and **Zhipu GLM Coding Plan** subscriptions you have used, without leaving the conversation.
+
+## Preview
+
+Status band above the composer:
+
+![Status band](docs/preview-band-en.png)
+
+Details pane:
+
+![Plan Usage pane](docs/preview-pane-en.png)
 
 ## What it does
 
 - **Status band (above the message box):** one compact row for each supported plan added and enabled in MiniMax Code's custom model providers (`custom_provider` in `~/.minimax/config.yaml`), showing used percentages for each quota window:
-  - `OpenCode Go` — 5-hour, weekly and monthly windows.
-  - `智谱 Coding` — 5-hour token, weekly token and monthly MCP windows.
+  - `OpenCode Go` - 5-hour, weekly and monthly windows (`5h`, `wk`, `mo`).
+  - `Zhipu Coding` - 5-hour token, weekly token and monthly MCP windows (`5h`, `wk`, `MCP`).
   - If no supported plan is added (or it is disabled), the band stays hidden.
-- **Details pane:** click `详情` in the band to open a side panel with progress bars, used percentages, reset countdowns, and a manual refresh button. The About card lists only the console links for plans you have added.
-- **Warnings:** a window at 80% or more shows a `偏高` tag; 100% or more shows `已用尽`.
+- **Details pane:** click `Details` in the band to open the `Plan Usage` side panel with progress bars, used percentages, reset countdowns, and a manual `Refresh` button. The `About` card lists only the console links for plans you have added.
+- **Warnings:** a window at 80% or more shows a `High` tag; 100% or more shows `Exhausted`.
 - **Automatic refresh:** on session start, every 1 minute, after each agent turn (throttled to one refresh per 15 seconds), and on demand from the pane.
-- **Interface language:** follows MiniMax Code's language setting. The bundled server reads `config.language` from MiniMax Agent's `minimax-agent-config.json` (falling back to `MAVIS_ELECTRON_LOCALE` and the system locale) and reports `zh` or `en`; the band, pane and messages update on the next refresh.
+- **Interface language:** follows MiniMax Code's language setting. The bundled server reads `config.language` from MiniMax Agent's `minimax-agent-config.json` (falling back to `MAVIS_ELECTRON_LOCALE` and the system locale) and reports `zh` or `en`; the band, pane and messages switch between the Chinese and English interfaces on the next refresh.
 - **Clear states and retry tolerance:** missing credentials, HTTP errors and network failures are explained in the pane. A failed refresh or provider error is shown only after two consecutive failed refreshes (about two minutes apart), so transient errors do not flash; the last good snapshot stays visible meanwhile, and the failure streak resets on success.
 
 ## Example
@@ -21,18 +33,18 @@ English | [简体中文](README.zh-CN.md)
 Try this prompt in a MiniMax Code Desktop conversation, or simply look at the band above the composer:
 
 ```text
-查看 OpenCode Go 和智谱 Coding Plan 的套餐用量
+Show OpenCode Go and Zhipu Coding Plan quota usage
 ```
 
-Expected result: the band shows two rows such as `OpenCode Go 5h 2% · 周 13% · 月 85%` and `智谱 Coding 5h 1% · 周 82% · MCP 9%`, with a `偏高` tag when a window is at 80% or above. Clicking **详情** opens the Plan Usage pane, where each window has a progress bar, its used percentage and its reset time.
+Expected result: the band shows two rows such as `OpenCode Go 5h 2% · wk 13% · mo 85%` and `Zhipu Coding 5h 1% · wk 82% · MCP 9%`, with a `High` tag when a window is at 80% or above. Clicking **Details** opens the Plan Usage pane, where each window has a progress bar, its used percentage and its reset time.
 
 ## Install in MiniMax Code
 
 This repository is itself a Desktop Extension package, and its root is the package root (`.minimax-plugin/plugin.json` is directly inside it). Install it in either way:
 
-**Import from the Git repository (Desktop):** open the **Import Plugin** dialog in MiniMax Code Desktop, choose **Import from Git Repository**, and paste `https://github.com/chimyves/mcode-quota-bar`. The source repository must be public; for GitHub, a repository subdirectory may also be specified. The dialog lists MiniMax Plugin among its recognized formats. After importing, make sure the 套餐用量 plugin is enabled in plugin management.
+**Import from the Git repository (Desktop):** open the **Import Plugin** dialog in MiniMax Code Desktop, choose **Import from Git Repository**, and paste `https://github.com/chimyves/mcode-quota-bar`. The source repository must be public; for GitHub, a repository subdirectory may also be specified. The dialog lists MiniMax Plugin among its recognized formats. After importing, make sure the plugin is enabled in plugin management.
 
-**Clone into the plugins directory:** clone or download the repository into the `mcode-quota-bar` folder inside MiniMax Code's plugins directory, then open MiniMax Code and confirm that the 套餐用量 plugin is enabled in plugin management (restart MiniMax Code if it does not appear right away). It is a local (personal) plugin and does not need a marketplace listing to run.
+**Clone into the plugins directory:** clone or download the repository into the `mcode-quota-bar` folder inside MiniMax Code's plugins directory, then open MiniMax Code and confirm that the plugin is enabled in plugin management (restart MiniMax Code if it does not appear right away). It is a local (personal) plugin and does not need a marketplace listing to run.
 
 ```powershell
 git clone https://github.com/chimyves/mcode-quota-bar "$env:USERPROFILE\.minimax\plugins\mcode-quota-bar"
@@ -79,6 +91,7 @@ mcode-quota-bar/
   hooks/register.test.tsx       Extension host tests
   usage.mcp.json                Bundled stdio MCP server definition
   usage-server.mjs              Local usage query server (Node.js)
+  docs/preview-*.png            README preview screenshots (English and Chinese)
   icon.png, README.md, README.zh-CN.md, LICENSE
 ```
 

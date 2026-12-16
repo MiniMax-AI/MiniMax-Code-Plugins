@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "mcode-quota-bar",
   "displayName": "套餐用量",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "在输入框上方显示 OpenCode Go 与智谱 Coding Plan 的套餐用量（5 小时 / 周 / 月 / MCP），点击“详情”查看重置时间与明细。",
   "author": "chimyves",
   "icon": "icon.png",
