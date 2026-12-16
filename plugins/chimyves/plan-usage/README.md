@@ -6,9 +6,10 @@ Plan Usage is a MiniMax Code Desktop Extension that shows how much of your **Ope
 
 ## What it does
 
-- **Status band (above the message box):** two compact rows, one per provider, showing used percentages for each quota window:
+- **Status band (above the message box):** one compact row for each supported plan added and enabled in MiniMax Code's custom model providers (`custom_provider` in `~/.minimax/config.yaml`), showing used percentages for each quota window:
   - `OpenCode Go` — 5-hour, weekly and monthly windows.
   - `智谱 Coding` — 5-hour token, weekly token and monthly MCP windows.
+  - If no supported plan is added (or it is disabled), the band stays hidden.
 - **Details pane:** click `详情` in the band to open a side panel with progress bars, used percentages, reset countdowns, and a manual refresh button.
 - **Warnings:** a window at 80% or more shows a `偏高` tag; 100% or more shows `已用尽`.
 - **Automatic refresh:** on session start, every 1 minute, after each agent turn (throttled to one refresh per 15 seconds), and on demand from the pane.
@@ -29,7 +30,7 @@ Expected result: the band shows two rows such as `OpenCode Go 5h 2% · 周 13% �
 
 - MiniMax Code Desktop with Plugin Extension support (the Extension UI runs in Desktop local sessions only).
 - Node.js available as `node` on `PATH`: the bundled MCP server `usage-server.mjs` runs as `node ./usage-server.mjs`.
-- At least one of these subscriptions and its local credentials:
+- At least one supported plan added and enabled in MiniMax Code's custom model providers (`custom_provider` in `~/.minimax/config.yaml`), with its local credentials. Only plan types with a usage endpoint are shown (currently OpenCode Go and Zhipu GLM Coding Plan):
   - **OpenCode Go:** the key stored by OpenCode in `~/.local/share/opencode/auth.json` (provider `opencode-go`), the `OPENCODE_GO_API_KEY` environment variable, or the `custom_provider.opencode-go` entry in `~/.minimax/config.yaml`.
   - **Zhipu GLM Coding Plan:** the key from a Zhipu `custom_provider` entry in `~/.minimax/config.yaml` (for example `zhipu-ai-coding-plan`), the `ZHIPU_API_KEY` or `ZAI_API_KEY` environment variables, an OpenCode auth entry such as `zhipu` / `zai` / `zai-coding-plan`, or a Claude Code `~/.claude/settings.json` `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` pair pointing at `bigmodel.cn` or `z.ai`.
 - Optional override file: `~/.config/mcode-plan-usage/config.json` with `opencodeGoKey`, `zhipuKey` and `zhipuPlatform` (`"cn"` or `"global"`).

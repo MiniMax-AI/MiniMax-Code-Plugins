@@ -169,6 +169,34 @@ test('timer refresh and failures keep the last snapshot visible', async () => {
   expect(findAll(site, { type: 'Progress' }).length).toBe(6);
 });
 
+test('only providers added in MiniMax Code are shown', async () => {
+  const single = snapshot({ opencodeGo: opencodeOk });
+  const band = await mount({ register, site: 'above-prompt', mcp: async () => reply(single) });
+  await waitFor(() => expect(find(band, { text: 'OpenCode Go' })).toBeDefined());
+  expect(find(band, { text: '智谱 Coding' })).toBe(undefined);
+  expect(find(band, { label: '详情' })).toBeDefined();
+
+  const pane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(single) });
+  await waitFor(() => expect(findAll(pane, { type: 'Progress' }).length).toBe(3));
+  expect(find(pane, { text: 'OpenCode Go' })).toBeDefined();
+  expect(find(pane, { text: '智谱 Coding Plan' })).toBe(undefined);
+
+  const empty = snapshot({});
+  let emptyCalls = 0;
+  const hidden = await mount({ register, site: 'above-prompt', mcp: async () => {
+    emptyCalls += 1;
+    return reply(empty);
+  } });
+  await waitFor(() => expect(emptyCalls).toBe(1));
+  await waitFor(() => expect(hidden.state().snapshot).toBeDefined());
+  expect(find(hidden, { label: '详情' })).toBe(undefined);
+  expect(find(hidden, { text: 'OpenCode Go' })).toBe(undefined);
+  expect(find(hidden, { text: '智谱 Coding' })).toBe(undefined);
+
+  const emptyPane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(empty) });
+  await waitFor(() => expect(find(emptyPane, { text: /未在 MiniMax Code 中添加/ })).toBeDefined());
+});
+
 test('interface follows the language reported by the usage server', async () => {
   const calls: Array<{ server: string; tool: string; args: unknown }> = [];
   const site = await mount({

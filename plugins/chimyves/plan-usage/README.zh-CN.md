@@ -6,9 +6,10 @@ Plan Usage 是一个 MiniMax Code 桌面端扩展（Desktop Extension），让�
 
 ## 功能
 
-- **状态栏（输入框上方）**：两行紧凑的状态，每家服务一行，按额度窗口显示已用百分比：
+- **状态栏（输入框上方）**：为每个在 MiniMax Code 自定义模型（`~/.minimax/config.yaml` 的 `custom_provider`）中已添加并启用的受支持套餐显示一行紧凑状态，按额度窗口显示已用百分比：
   - `OpenCode Go`：5 小时、每周、每月窗口。
   - `智谱 Coding`：5 小时 Token、每周 Token、每月 MCP 窗口。
+  - 未添加任何受支持套餐或套餐已停用时，状态栏整体隐藏。
 - **详情面板**：点击状态栏中的 **详情** 按钮，在侧边面板中查看进度条、已用百分比、重置倒计时，并可手动刷新。
 - **提醒**：任一窗口达到 80% 显示「偏高」标签；达到 100% 显示「已用尽」标签。
 - **自动刷新**：会话启动时、每 1 分钟、每轮对话结束后（15 秒节流）以及手动刷新。
@@ -28,7 +29,7 @@ Plan Usage 是一个 MiniMax Code 桌面端扩展（Desktop Extension），让�
 
 - MiniMax Code 桌面端（支持 Plugin Extension；状态栏与面板只在桌面端本地会话中显示）。
 - `PATH` 中有 Node.js（`node`）：扩展自带的 MCP 服务 `usage-server.mjs` 通过 `node ./usage-server.mjs` 启动。
-- 至少有一个以下订阅及其本机凭据：
+- 在 MiniMax Code 自定义模型（`~/.minimax/config.yaml` → `custom_provider`）中至少添加并启用一个受支持套餐，并有其本机凭据。当前支持用量查询的套餐类型为 OpenCode Go 与智谱 Coding Plan；其他自定义模型没有公开用量接口，不会显示：
   - **OpenCode Go**：OpenCode 保存在 `~/.local/share/opencode/auth.json` 的 key（provider `opencode-go`）、环境变量 `OPENCODE_GO_API_KEY`，或 `~/.minimax/config.yaml` 中的 `custom_provider.opencode-go` 条目。
   - **智谱 GLM Coding Plan**：`~/.minimax/config.yaml` 中智谱 `custom_provider` 条目的 key（例如 `zhipu-ai-coding-plan`）、环境变量 `ZHIPU_API_KEY` 或 `ZAI_API_KEY`、OpenCode auth 条目（如 `zhipu` / `zai` / `zai-coding-plan`），或 Claude Code `~/.claude/settings.json` 中指向 `bigmodel.cn` / `z.ai` 的 `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL`。
 - 可选覆盖配置：`~/.config/mcode-plan-usage/config.json`，字段 `opencodeGoKey`、`zhipuKey`、`zhipuPlatform`（`"cn"` 或 `"global"`）。

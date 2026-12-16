@@ -12,7 +12,7 @@ const ZHIPU_BASES = { cn: 'https://open.bigmodel.cn', global: 'https://api.z.ai'
 
 const TEXT = {
   zh: {
-    toolDescription: '查询本机配置的 OpenCode Go 与智谱 Coding Plan 套餐用量（已用百分比与重置时间）。凭据只在本机读取，不返回密钥。',
+    toolDescription: '查询本机 MiniMax Code 中已添加的自定义模型套餐（当前支持 OpenCode Go 与智谱 Coding Plan）的用量（已用百分比与重置时间）。凭据只在本机读取，不返回密钥。',
     langDescription: '界面语言：zh（默认）或 en',
     networkFailed: '网络请求失败：',
     invalidJson: '响应不是有效的 JSON',
@@ -38,7 +38,7 @@ const TEXT = {
     platformGlobal: '国际',
   },
   en: {
-    toolDescription: 'Query plan usage (used percentages and reset times) for OpenCode Go and Zhipu Coding Plan configured on this machine. Credentials are read locally and never returned.',
+    toolDescription: 'Query usage (used percentages and reset times) for custom model plans added in MiniMax Code on this machine (currently OpenCode Go and Zhipu Coding Plan are supported). Credentials are read locally and never returned.',
     langDescription: 'Interface language: zh (default) or en',
     networkFailed: 'Network request failed: ',
     invalidJson: 'Response is not valid JSON',
@@ -203,7 +203,7 @@ function parseCustomProviders(text) {
     const key = raw.slice(0, colon).trim();
     const value = raw.slice(colon + 1).trim();
     if (indent === providerIndent) {
-      current = { id: key, name: '', baseURL: '', apiKey: '', api: '' };
+      current = { id: key, name: '', baseURL: '', apiKey: '', api: '', enabled: true };
       providers.push(current);
       inOptions = false;
       optionsIndent = null;
@@ -220,6 +220,7 @@ function parseCustomProviders(text) {
       optionsIndent = null;
       if (key === 'name') current.name = unquoteYaml(value);
       else if (key === 'api') current.api = unquoteYaml(value);
+      else if (key === 'enabled') current.enabled = unquoteYaml(value).toLowerCase() !== 'false';
       else if (key === 'apiKey' || key === 'api_key') current.apiKey = unquoteYaml(value);
       else if (key === 'baseURL' || key === 'baseUrl') current.baseURL = unquoteYaml(value);
       continue;
@@ -558,13 +559,40 @@ async function safeQuery(query, config, lang) {
   }
 }
 
+function configuredPlanKeys() {
+  const providers = readMcodeProviders().filter((provider) => provider.enabled !== false);
+  const keys = [];
+  const hasOpencode = providers.some((provider) => {
+    const marker = (provider.id + ' ' + provider.name + ' ' + provider.baseURL).toLowerCase();
+    return marker.includes('opencode');
+  });
+  if (hasOpencode) keys.push('opencodeGo');
+  const hasZhipu = providers.some((provider) => {
+    const marker = (provider.id + ' ' + provider.name + ' ' + provider.baseURL).toLowerCase();
+    if (provider.baseURL.includes('bigmodel.cn') || provider.baseURL.includes('z.ai')) return true;
+    return ['zhipu', 'bigmodel', 'glm', 'zai', 'z-ai'].some((needle) => marker.includes(needle));
+  });
+  if (hasZhipu) keys.push('zhipu');
+  return keys;
+}
+
 async function getUsage(lang) {
   const config = readConfig();
-  const results = await Promise.all([
-    safeQuery(queryOpencodeGo, config, lang),
-    safeQuery(queryZhipu, config, lang),
-  ]);
-  return { fetchedAt: Date.now(), lang, providers: { opencodeGo: results[0], zhipu: results[1] } };
+  const keys = configuredPlanKeys();
+  const providers = {};
+  const jobs = [];
+  if (keys.includes('opencodeGo')) {
+    jobs.push(safeQuery(queryOpencodeGo, config, lang).then((result) => {
+      providers.opencodeGo = result;
+    }));
+  }
+  if (keys.includes('zhipu')) {
+    jobs.push(safeQuery(queryZhipu, config, lang).then((result) => {
+      providers.zhipu = result;
+    }));
+  }
+  await Promise.all(jobs);
+  return { fetchedAt: Date.now(), lang, providers };
 }
 
 async function callTool(name) {

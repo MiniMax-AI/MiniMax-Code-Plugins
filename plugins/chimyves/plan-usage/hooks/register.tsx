@@ -49,6 +49,7 @@ const STRINGS = {
     aboutBody: '用量来自 OpenCode 与智谱的官方用量接口；凭据只在本机读取，不会经过对话，也不保存在扩展状态中。',
     linkOpenCode: 'OpenCode Go 控制台',
     linkZhipu: '智谱开放平台',
+    noProviders: '未在 MiniMax Code 中添加支持用量查询的自定义模型套餐（当前支持 OpenCode Go、智谱 Coding Plan）。',
   },
   en: {
     bandOpenCode: 'OpenCode Go',
@@ -83,6 +84,7 @@ const STRINGS = {
     aboutBody: 'Usage comes from the official OpenCode and Zhipu usage endpoints. Credentials are read locally and never pass through the conversation or extension state.',
     linkOpenCode: 'OpenCode Go console',
     linkZhipu: 'Zhipu Open Platform',
+    noProviders: 'No supported custom model plan is added in MiniMax Code (currently supported: OpenCode Go, Zhipu Coding Plan).',
   },
 };
 
@@ -94,6 +96,15 @@ function strings(lang: Lang): Strings {
 
 function normalizeLang(value: unknown): Lang {
   return value === 'en' ? 'en' : 'zh';
+}
+
+type ProviderKey = 'opencodeGo' | 'zhipu';
+const PROVIDER_ORDER: ProviderKey[] = ['opencodeGo', 'zhipu'];
+
+function activeProviderKeys(snapshot: UsageSnapshot | null): ProviderKey[] {
+  const providers = snapshot ? snapshot.providers : undefined;
+  if (!providers) return [];
+  return PROVIDER_ORDER.filter((key) => providers[key] !== undefined);
 }
 
 type WindowSnap = {
@@ -402,6 +413,8 @@ export const register: Register = (on) => {
     const snapshot = snapshotValue && typeof snapshotValue === 'object' && !Array.isArray(snapshotValue)
       ? (snapshotValue as unknown as UsageSnapshot)
       : null;
+    const keys = activeProviderKeys(snapshot);
+    if (keys.length === 0) return undefined;
     const loading = ctx.state.get('loading');
     const lastError = ctx.state.get('lastError');
     const s = strings(normalizeLang(snapshot ? snapshot.lang : undefined));
@@ -411,10 +424,15 @@ export const register: Register = (on) => {
     return Box({
       direction: 'column',
       gap: '1',
-      children: [
-        renderProviderRow('opencodeGo', s.bandOpenCode, snapshot, loading, lastError, openDetails, s),
-        renderProviderRow('zhipu', s.bandZhipu, snapshot, loading, lastError, null, s),
-      ],
+      children: keys.map((key, index) => renderProviderRow(
+        key,
+        key === 'opencodeGo' ? s.bandOpenCode : s.bandZhipu,
+        snapshot,
+        loading,
+        lastError,
+        index === 0 ? openDetails : null,
+        s,
+      )),
     });
   });
 
@@ -475,8 +493,30 @@ export const register: Register = (on) => {
     if (lastError) {
       content.push(Text({ key: 'last-error', size: 'sm', tone: 'secondary', maxLines: 3, children: lastError }));
     }
-    content.push(renderProviderCard('card-opencode', s.bandOpenCode, providers ? providers.opencodeGo : undefined, loading, lastError, s));
-    content.push(renderProviderCard('card-zhipu', s.cardZhipu, providers ? providers.zhipu : undefined, loading, lastError, s));
+    const keys = activeProviderKeys(snapshot);
+    if (!snapshot) {
+      if (loading) {
+        content.push(Spinner({ key: 'loading', label: s.queryingLong }));
+      } else if (lastError) {
+        content.push(Tag({ key: 'failed', label: s.queryFailed, tone: 'danger' }));
+        content.push(Text({ key: 'reason', size: 'sm', tone: 'secondary', maxLines: 4, children: lastError }));
+      } else {
+        content.push(Text({ key: 'empty', size: 'sm', tone: 'secondary', children: s.noUsageYet }));
+      }
+    } else if (keys.length === 0) {
+      content.push(Text({ key: 'no-providers', size: 'sm', tone: 'secondary', children: s.noProviders }));
+    } else {
+      for (const key of keys) {
+        content.push(renderProviderCard(
+          'card-' + key,
+          key === 'opencodeGo' ? s.bandOpenCode : s.cardZhipu,
+          providers ? providers[key] : undefined,
+          loading,
+          lastError,
+          s,
+        ));
+      }
+    }
     content.push(renderAboutCard(s));
     content.push(await next());
     return Box({ direction: 'column', gap: '4', children: content });
