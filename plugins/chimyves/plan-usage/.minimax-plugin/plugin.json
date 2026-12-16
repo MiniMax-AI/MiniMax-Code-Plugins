@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "name": "plan-usage",
+  "displayName": "套餐用量",
+  "version": "1.0.0",
+  "description": "在输入框上方显示 OpenCode Go 与智谱 Coding Plan 的套餐用量（5 小时 / 周 / 月 / MCP），点击“详情”查看重置时间与明细。",
+  "author": "chimyves",
+  "icon": "icon.png",
+  "category": "Other",
+  "exampleQueries": [
+    "查看 OpenCode Go 和智谱 Coding Plan 的套餐用量",
+    "打开套餐用量详情面板"
+  ],
+  "apps": [],
+  "mcpServers": ["usage.mcp.json"],
+  "skills": [],
+  "hooks": ["hooks/hooks.json"]
+}

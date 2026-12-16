@@ -1,0 +1,147 @@
+import { expect, findAll, find, mount, press, test, waitFor } from '@minimax/mcode-plugin-extension/testing';
+
+import { register } from './register';
+
+function snapshot(providers: Record<string, unknown>, fetchedAt = 1765860000000) {
+  return { fetchedAt, providers };
+}
+
+const opencodeOk = {
+  status: 'ok',
+  windows: [
+    { key: 'rolling', label: '5 小时', short: '5h', percent: 4, resetAt: null, resetText: '2 小时 13 分钟后（14:09）' },
+    { key: 'weekly', label: '每周', short: '周', percent: 29, resetAt: null, resetText: '4 天后（12/20 00:00）' },
+    { key: 'monthly', label: '每月', short: '月', percent: 14, resetAt: null, resetText: '29 天后（1/14 13:53）' },
+  ],
+};
+
+const zhipuOk = {
+  status: 'ok',
+  plan: 'pro',
+  windows: [
+    { key: '5h', label: '5 小时 Token', short: '5h', percent: 40, resetAt: null, resetText: '3 小时 30 分钟后（16:30）' },
+    { key: 'weekly', label: '每周 Token', short: '周', percent: 52, resetAt: null, resetText: '5 天后（12/21 00:00）' },
+    { key: 'mcp', label: 'MCP 月度额度', short: 'MCP', percent: 12, resetAt: null, resetText: null, detail: '123 / 1000' },
+  ],
+};
+
+function okSnapshot() {
+  return snapshot({ opencodeGo: opencodeOk, zhipu: zhipuOk });
+}
+
+function reply(payload: unknown) {
+  return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+}
+
+test('band shows both providers usage from the bundled MCP server', async () => {
+  const calls: string[] = [];
+  const site = await mount({
+    register,
+    site: 'above-prompt',
+    mcp: async (server, tool) => {
+      calls.push(server + '/' + tool);
+      return reply(okSnapshot());
+    },
+  });
+  await waitFor(() => expect(find(site, { text: 'OpenCode Go' })).toBeDefined());
+  expect(find(site, { text: '5h 4% · 周 29% · 月 14%' })).toBeDefined();
+  expect(find(site, { text: '智谱 Coding' })).toBeDefined();
+  expect(find(site, { text: '5h 40% · 周 52% · MCP 12%' })).toBeDefined();
+  expect(find(site, { label: '详情' })).toBeDefined();
+  expect(calls).toEqual(['plan-usage/get_usage']);
+});
+
+test('details button opens the plan-usage pane', async () => {
+  const site = await mount({ register, site: 'above-prompt', mcp: async () => reply(okSnapshot()) });
+  await waitFor(() => expect(find(site, { label: '详情' })).toBeDefined());
+  await press(site, { label: '详情' });
+  const opened = site.effects.filter((effect) => effect.type === 'ui.open');
+  expect(opened.length).toBe(1);
+  const effect = opened[0];
+  expect(effect.type === 'ui.open' ? effect.id : '').toBe('plan-usage');
+  expect(effect.type === 'ui.open' ? effect.title : '').toBe('套餐用量');
+  expect(effect.type === 'ui.open' ? effect.focus : undefined).toBe(true);
+});
+
+test('band flags windows near or over the limit', async () => {
+  const payload = snapshot({
+    opencodeGo: {
+      status: 'ok',
+      windows: [{ key: 'rolling', label: '5 小时', short: '5h', percent: 85, resetAt: null, resetText: null }],
+    },
+    zhipu: {
+      status: 'ok',
+      windows: [{ key: '5h', label: '5 小时 Token', short: '5h', percent: 104, resetAt: null, resetText: null }],
+    },
+  });
+  const site = await mount({ register, site: 'above-prompt', mcp: async () => reply(payload) });
+  await waitFor(() => expect(find(site, { text: '5h 85%' })).toBeDefined());
+  expect(find(site, { text: '偏高' })).toBeDefined();
+  expect(find(site, { text: '已用尽' })).toBeDefined();
+});
+
+test('pane shows quota windows, plan and refreshes on demand', async () => {
+  let calls = 0;
+  const site = await mount({
+    register,
+    site: 'pane',
+    id: 'plan-usage',
+    mcp: async () => {
+      calls += 1;
+      return reply(okSnapshot());
+    },
+  });
+  await waitFor(() => expect(findAll(site, { type: 'Progress' }).length).toBe(6));
+  expect(find(site, { text: '套餐用量' })).toBeDefined();
+  expect(find(site, { text: 'OpenCode Go' })).toBeDefined();
+  expect(find(site, { text: '智谱 Coding Plan' })).toBeDefined();
+  expect(find(site, { text: 'pro' })).toBeDefined();
+  expect(find(site, { text: '123 / 1000' })).toBeDefined();
+  expect(calls).toBe(1);
+  await press(site, { label: '刷新' });
+  await waitFor(() => expect(calls).toBe(2));
+});
+
+test('band and pane show setup hints and errors', async () => {
+  const payload = snapshot({
+    opencodeGo: {
+      status: 'unconfigured',
+      message: '未找到 OpenCode Go 凭据。',
+      configPath: '/home/me/.config/mcode-plan-usage/config.json',
+    },
+    zhipu: { status: 'error', error: 'HTTP 401（凭据被拒绝）' },
+  });
+  const band = await mount({ register, site: 'above-prompt', mcp: async () => reply(payload) });
+  await waitFor(() => expect(find(band, { text: '未配置' })).toBeDefined());
+  expect(find(band, { text: '查询失败' })).toBeDefined();
+
+  const pane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(payload) });
+  await waitFor(() => expect(find(pane, { text: '未配置凭据' })).toBeDefined());
+  expect(find(pane, { text: '未找到 OpenCode Go 凭据。' })).toBeDefined();
+  expect(find(pane, { text: 'HTTP 401（凭据被拒绝）' })).toBeDefined();
+  expect(find(pane, { text: '查询失败' })).toBeDefined();
+});
+
+test('timer refresh and failures keep the last snapshot visible', async () => {
+  let calls = 0;
+  let fail = false;
+  const site = await mount({
+    register,
+    site: 'pane',
+    id: 'plan-usage',
+    mcp: async () => {
+      calls += 1;
+      if (fail) throw new Error('boom');
+      return reply(okSnapshot());
+    },
+  });
+  await waitFor(() => expect(findAll(site, { type: 'Progress' }).length).toBe(6));
+  expect(calls).toBe(1);
+  await site.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(2));
+  fail = true;
+  await press(site, { label: '刷新' });
+  await waitFor(() => expect(find(site, { text: '刷新失败' })).toBeDefined());
+  expect(find(site, { text: /boom/ })).toBeDefined();
+  expect(findAll(site, { type: 'Progress' }).length).toBe(6);
+});
