@@ -14,7 +14,7 @@ Plan Usage is a MiniMax Code Desktop Extension that shows how much of your **Ope
 - **Warnings:** a window at 80% or more shows a `偏高` tag; 100% or more shows `已用尽`.
 - **Automatic refresh:** on session start, every 1 minute, after each agent turn (throttled to one refresh per 15 seconds), and on demand from the pane.
 - **Interface language:** follows MiniMax Code's language setting. The bundled server reads `config.language` from MiniMax Agent's `minimax-agent-config.json` (falling back to `MAVIS_ELECTRON_LOCALE` and the system locale) and reports `zh` or `en`; the band, pane and messages update on the next refresh.
-- **Clear states:** missing credentials, HTTP errors and network failures are explained in the pane, and the last good snapshot stays visible when a refresh fails.
+- **Clear states and retry tolerance:** missing credentials, HTTP errors and network failures are explained in the pane. A failed refresh or provider error is shown only after two consecutive failed refreshes (about two minutes apart), so transient errors do not flash; the last good snapshot stays visible meanwhile, and the failure streak resets on success.
 
 ## Example
 

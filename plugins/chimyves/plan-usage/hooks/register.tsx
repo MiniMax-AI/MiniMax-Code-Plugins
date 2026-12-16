@@ -137,6 +137,11 @@ type UsageSnapshot = {
   };
 };
 
+type FailureState = {
+  mcp: number;
+  providers: Record<string, number>;
+};
+
 type RefreshIo = {
   isLoading: () => boolean;
   now: () => number;
@@ -144,6 +149,9 @@ type RefreshIo = {
   markAttempt: (value: number) => Promise<void>;
   setLoading: (value: boolean) => Promise<void>;
   callUsage: () => Promise<McpResult>;
+  getSnapshot: () => UsageSnapshot | null;
+  getFailureState: () => FailureState;
+  setFailureState: (value: FailureState) => Promise<void>;
   setSnapshot: (value: UsageSnapshot) => Promise<void>;
   setLastError: (value: string | null) => Promise<void>;
 };
@@ -190,6 +198,48 @@ function summaryText(provider: ProviderSnap, s: Strings): string {
   return parts.length > 0 ? parts.join(' · ') : s.noWindowData;
 }
 
+function asSnapshot(value: unknown): UsageSnapshot | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as unknown as UsageSnapshot;
+}
+
+function asFailureState(value: unknown): FailureState {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const raw = value as Record<string, unknown>;
+    const mcp = typeof raw.mcp === 'number' && Number.isFinite(raw.mcp) ? raw.mcp : 0;
+    const providers = raw.providers && typeof raw.providers === 'object' && !Array.isArray(raw.providers)
+      ? (raw.providers as unknown as Record<string, number>)
+      : {};
+    return { mcp, providers };
+  }
+  return { mcp: 0, providers: {} };
+}
+
+function mergePayload(prev: UsageSnapshot | null, payload: UsageSnapshot, failures: FailureState): { snapshot: UsageSnapshot; failures: FailureState } {
+  const prevProviders = prev && prev.providers ? prev.providers : {};
+  const nextProviders: { opencodeGo?: ProviderSnap; zhipu?: ProviderSnap } = {};
+  const nextStreaks: Record<string, number> = {};
+  for (const key of PROVIDER_ORDER) {
+    const incoming = payload.providers ? payload.providers[key] : undefined;
+    if (!incoming) continue;
+    if (incoming.status === 'error') {
+      const count = (typeof failures.providers[key] === 'number' ? failures.providers[key] : 0) + 1;
+      nextStreaks[key] = count;
+      if (count >= 2) {
+        nextProviders[key] = incoming;
+      } else if (prevProviders[key] !== undefined) {
+        nextProviders[key] = prevProviders[key];
+      }
+    } else {
+      nextProviders[key] = incoming;
+    }
+  }
+  return {
+    snapshot: { fetchedAt: payload.fetchedAt, lang: payload.lang, providers: nextProviders },
+    failures: { mcp: 0, providers: nextStreaks },
+  };
+}
+
 async function refreshUsage(io: RefreshIo, force: boolean): Promise<void> {
   if (io.isLoading()) return;
   const now = io.now();
@@ -208,10 +258,17 @@ async function refreshUsage(io: RefreshIo, force: boolean): Promise<void> {
     if (!payload || typeof payload !== 'object' || !payload.providers) {
       throw new Error('usage service returned an unrecognized payload');
     }
-    await io.setSnapshot(payload);
+    const merged = mergePayload(io.getSnapshot(), payload, io.getFailureState());
+    await io.setSnapshot(merged.snapshot);
+    await io.setFailureState(merged.failures);
     await io.setLastError(null);
   } catch (error) {
-    await io.setLastError(errorText(error) || 'usage refresh failed');
+    const failures = io.getFailureState();
+    const mcp = failures.mcp + 1;
+    await io.setFailureState({ mcp, providers: failures.providers });
+    if (mcp >= 2) {
+      await io.setLastError(errorText(error) || 'usage refresh failed');
+    }
   } finally {
     await io.setLoading(false);
   }
@@ -378,6 +435,11 @@ export const register: Register = (on) => {
         await ctx.state.set('loading', value);
       },
       callUsage: () => ctx.mcp.call('plan-usage', 'get_usage', {}),
+      getSnapshot: () => asSnapshot(ctx.state.get('snapshot')),
+      getFailureState: () => asFailureState(ctx.state.get('failureState')),
+      setFailureState: async (value) => {
+        await ctx.state.set('failureState', value as unknown as Json);
+      },
       setSnapshot: async (value) => {
         await ctx.state.set('snapshot', value as unknown as Json);
       },
@@ -404,6 +466,11 @@ export const register: Register = (on) => {
           await ctx.state.set('loading', value);
         },
         callUsage: () => ctx.mcp.call('plan-usage', 'get_usage', {}),
+        getSnapshot: () => asSnapshot(ctx.state.get('snapshot')),
+        getFailureState: () => asFailureState(ctx.state.get('failureState')),
+        setFailureState: async (value) => {
+          await ctx.state.set('failureState', value as unknown as Json);
+        },
         setSnapshot: async (value) => {
           await ctx.state.set('snapshot', value as unknown as Json);
         },
@@ -421,13 +488,26 @@ export const register: Register = (on) => {
       ? (snapshotValue as unknown as UsageSnapshot)
       : null;
     const keys = activeProviderKeys(snapshot);
-    if (keys.length === 0) return undefined;
     const loading = ctx.state.get('loading');
     const lastError = ctx.state.get('lastError');
     const s = strings(normalizeLang(snapshot ? snapshot.lang : undefined));
     const openDetails = async () => {
       await ctx.ui.open({ id: 'plan-usage', title: s.paneTitle, focus: true });
     };
+    if (keys.length === 0) {
+      if (!lastError) return undefined;
+      return Box({
+        direction: 'row',
+        wrap: true,
+        gap: '2',
+        align: 'center',
+        children: [
+          Text({ key: 'name', size: 'sm', weight: 'medium', children: s.paneTitle }),
+          Tag({ key: 'state', label: s.queryFailed, tone: 'danger' }),
+          Button({ key: 'open-details', label: s.details, size: 'sm', icon: 'list', onPress: openDetails }),
+        ],
+      });
+    }
     return Box({
       direction: 'column',
       gap: '1',
@@ -465,6 +545,11 @@ export const register: Register = (on) => {
             await ctx.state.set('loading', value);
           },
           callUsage: () => ctx.mcp.call('plan-usage', 'get_usage', {}),
+          getSnapshot: () => asSnapshot(ctx.state.get('snapshot')),
+          getFailureState: () => asFailureState(ctx.state.get('failureState')),
+          setFailureState: async (value) => {
+            await ctx.state.set('failureState', value as unknown as Json);
+          },
           setSnapshot: async (value) => {
             await ctx.state.set('snapshot', value as unknown as Json);
           },

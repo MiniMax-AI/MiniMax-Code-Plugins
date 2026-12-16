@@ -127,7 +127,7 @@ test('pane shows quota windows, plan and refreshes on demand', async () => {
   await waitFor(() => expect(calls).toBe(2));
 });
 
-test('band and pane show setup hints and errors', async () => {
+test('band and pane show setup hints and errors after repeated failures', async () => {
   const payload = snapshot({
     opencodeGo: {
       status: 'unconfigured',
@@ -138,12 +138,16 @@ test('band and pane show setup hints and errors', async () => {
   });
   const band = await mount({ register, site: 'above-prompt', mcp: async () => reply(payload) });
   await waitFor(() => expect(find(band, { text: '未配置' })).toBeDefined());
-  expect(find(band, { text: '查询失败' })).toBeDefined();
+  expect(find(band, { text: '查询失败' })).toBe(undefined);
+  await band.advance(60 * 1000);
+  await waitFor(() => expect(find(band, { text: '查询失败' })).toBeDefined());
 
   const pane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(payload) });
   await waitFor(() => expect(find(pane, { text: '未配置凭据' })).toBeDefined());
   expect(find(pane, { text: '未找到 OpenCode Go 凭据。' })).toBeDefined();
-  expect(find(pane, { text: 'HTTP 401（凭据被拒绝）' })).toBeDefined();
+  expect(find(pane, { text: '查询失败' })).toBe(undefined);
+  await pane.advance(60 * 1000);
+  await waitFor(() => expect(find(pane, { text: 'HTTP 401（凭据被拒绝）' })).toBeDefined());
   expect(find(pane, { text: '查询失败' })).toBeDefined();
 });
 
@@ -166,8 +170,16 @@ test('timer refresh and failures keep the last snapshot visible', async () => {
   await waitFor(() => expect(calls).toBe(2));
   fail = true;
   await press(site, { label: '刷新' });
+  await waitFor(() => expect(site.state().loading).toBe(false));
+  expect(find(site, { text: '刷新失败' })).toBe(undefined);
+  expect(findAll(site, { type: 'Progress' }).length).toBe(6);
+  await press(site, { label: '刷新' });
   await waitFor(() => expect(find(site, { text: '刷新失败' })).toBeDefined());
   expect(find(site, { text: /boom/ })).toBeDefined();
+  expect(findAll(site, { type: 'Progress' }).length).toBe(6);
+  fail = false;
+  await press(site, { label: '刷新' });
+  await waitFor(() => expect(find(site, { text: '刷新失败' })).toBe(undefined));
   expect(findAll(site, { type: 'Progress' }).length).toBe(6);
 });
 
@@ -224,4 +236,54 @@ test('interface follows the language reported by the usage server', async () => 
   await waitFor(() => expect(find(band, { text: 'Zhipu Coding' })).toBeDefined());
   expect(find(band, { text: '5h 4% · wk 29% · mo 14%' })).toBeDefined();
   expect(find(band, { label: 'Details' })).toBeDefined();
+});
+
+test('provider errors appear only after two consecutive failed refreshes', async () => {
+  let calls = 0;
+  const withZhipuError = snapshot({
+    opencodeGo: opencodeOk,
+    zhipu: { status: 'error', error: 'HTTP 500（上游错误）' },
+  });
+  const site = await mount({
+    register,
+    site: 'pane',
+    id: 'plan-usage',
+    mcp: async () => {
+      calls += 1;
+      return reply(calls === 1 ? okSnapshot() : withZhipuError);
+    },
+  });
+  await waitFor(() => expect(findAll(site, { type: 'Progress' }).length).toBe(6));
+  await site.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(site.state().loading).toBe(false));
+  expect(find(site, { text: '查询失败' })).toBe(undefined);
+  expect(find(site, { text: '智谱 Coding Plan' })).toBeDefined();
+  expect(findAll(site, { type: 'Progress' }).length).toBe(6);
+  await site.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(3));
+  await waitFor(() => expect(find(site, { text: '查询失败' })).toBeDefined());
+  expect(find(site, { text: 'HTTP 500（上游错误）' })).toBeDefined();
+  expect(findAll(site, { type: 'Progress' }).length).toBe(3);
+});
+
+test('an initial failure stays hidden until the second consecutive failure', async () => {
+  let calls = 0;
+  const site = await mount({
+    register,
+    site: 'above-prompt',
+    mcp: async () => {
+      calls += 1;
+      throw new Error('network down');
+    },
+  });
+  await waitFor(() => expect(calls).toBe(1));
+  await waitFor(() => expect(site.state().loading).toBe(false));
+  expect(site.state().lastError).toBe(null);
+  expect(find(site, { text: '查询失败' })).toBe(undefined);
+  await site.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(find(site, { text: '查询失败' })).toBeDefined());
+  expect(find(site, { label: '详情' })).toBeDefined();
+  expect(find(site, { text: 'network down' })).toBe(undefined);
 });

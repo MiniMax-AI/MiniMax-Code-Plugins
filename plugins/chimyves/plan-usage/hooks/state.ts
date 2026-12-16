@@ -5,6 +5,7 @@ export const state = defineState({
   loading: { default: false },
   lastError: { default: null as string | null },
   lastAttemptAt: { default: 0 },
+  failureState: { default: { mcp: 0, providers: {} } as unknown as Json },
 });
 
 // Gives `ctx.state` literal keys and value types in the editor.
