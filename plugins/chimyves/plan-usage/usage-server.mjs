@@ -102,8 +102,8 @@ function text(lang) {
 const TOOLS = [
   {
     name: 'get_usage',
-    description: TEXT.zh.toolDescription + ' ' + TEXT.en.toolDescription,
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: 'Query quota usage for OpenCode Go / Zhipu Coding Plan added in MiniMax Code (local credentials only).',
+    inputSchema: { type: 'object', properties: {} },
   },
 ];
 
