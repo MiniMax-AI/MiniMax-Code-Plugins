@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "muserush": {
+      "type": "streamable-http",
+      "url": "https://www.muserush.net/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MUSERUSH_API_KEY}"
+      }
+    }
+  }
+}
