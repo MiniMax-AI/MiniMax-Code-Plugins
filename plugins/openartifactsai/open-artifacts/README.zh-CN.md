@@ -12,9 +12,11 @@
 
 MiniMax 会给你一个本地链接。打开后可以直接编辑这三页幻灯片，也可以点“发送给代理”提出修改意见。如果客户端支持会话钩子，在原会话里继续就能收到意见。MiniMax Code 桌面版 3.1.24 会加载便携版的 Skill 和 MCP 工具。在这个版本里，可以让 MiniMax 主动读取页面评论。如果想让评论自动回到桌面版会话，可用 `open-artifacts agents install minimax` 安装原生版。两种版本只需安装一份。
 
+试试在评论里圈出一个标题，请 MiniMax 把它改短。评论会附上标注信息和本地截图路径。如果 MiniMax 读取截图，图片内容也会进入会话。
+
 ## 安装
 
-需要 MiniMax Code、能在终端运行的 Node.js 22.18 或更高版本，以及 Open Artifacts 0.26.3 或兼容的更新版本。如果 Open Artifacts Desktop 已经注册了运行时，可以直接装插件。也可以在终端运行一次：
+需要 MiniMax Code、能在终端运行的 Node.js 22.18 或更高版本，以及 Open Artifacts 0.28.6 或兼容的更新版本。如果 Open Artifacts Desktop 已经注册了运行时，可以直接装插件。也可以在终端运行一次：
 
 ```sh
 npm install --global @openartifactsai/cli
@@ -38,4 +40,4 @@ node skills/open-artifacts/scripts/open-artifacts.mjs runtime-path
 - 默认通过本机浏览器访问作品。项目已登记时，文件保存在项目的 `artifacts/` 目录里。没有登记项目时，使用 Open Artifacts 配置的存放位置。本地作品索引和会话记录在 `~/.agents/open-artifacts`。返回给 MiniMax 的工具结果和评论会进入对话。
 - 启动器本身不联网。手动运行 npm 安装命令会访问配置的 npm 仓库，默认是 `registry.npmjs.org`。如果配置了远程服务器并发布作品，所选文件会发到该服务器。调用模型或加载外部资源时，会访问你选择的服务或网址。
 
-Skill、参考文档和运行时查找逻辑来自 [Open Artifacts 0.26.3](https://github.com/openartifactsai/open-artifacts/releases/tag/v0.26.3)。社区目录版使用本机已安装的运行时。[源码及桌面版集成说明](https://github.com/openartifactsai/open-artifacts/tree/v0.26.3/plugins/minimax)。
+Skill、参考文档和运行时查找逻辑来自 [Open Artifacts 0.28.6](https://github.com/openartifactsai/open-artifacts/releases/tag/v0.28.6)。社区目录版使用本机已安装的运行时。[源码及桌面版集成说明](https://github.com/openartifactsai/open-artifacts/tree/v0.28.6/plugins/minimax)。

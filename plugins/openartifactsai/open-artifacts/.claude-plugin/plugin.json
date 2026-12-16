@@ -1,6 +1,6 @@
 {
   "name": "open-artifacts",
-  "version": "0.26.3",
+  "version": "0.28.6",
   "skills": [
     "./skills/open-artifacts/SKILL.md"
   ],
