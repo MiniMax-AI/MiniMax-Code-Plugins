@@ -434,7 +434,7 @@ export const register: Register = (on) => {
       setLoading: async (value) => {
         await ctx.state.set('loading', value);
       },
-      callUsage: () => ctx.mcp.call('plan-usage', 'get_usage', {}),
+      callUsage: () => ctx.mcp.call('mcode-quota-bar', 'get_usage', {}),
       getSnapshot: () => asSnapshot(ctx.state.get('snapshot')),
       getFailureState: () => asFailureState(ctx.state.get('failureState')),
       setFailureState: async (value) => {
@@ -465,7 +465,7 @@ export const register: Register = (on) => {
         setLoading: async (value) => {
           await ctx.state.set('loading', value);
         },
-        callUsage: () => ctx.mcp.call('plan-usage', 'get_usage', {}),
+        callUsage: () => ctx.mcp.call('mcode-quota-bar', 'get_usage', {}),
         getSnapshot: () => asSnapshot(ctx.state.get('snapshot')),
         getFailureState: () => asFailureState(ctx.state.get('failureState')),
         setFailureState: async (value) => {
@@ -492,7 +492,7 @@ export const register: Register = (on) => {
     const lastError = ctx.state.get('lastError');
     const s = strings(normalizeLang(snapshot ? snapshot.lang : undefined));
     const openDetails = async () => {
-      await ctx.ui.open({ id: 'plan-usage', title: s.paneTitle, focus: true });
+      await ctx.ui.open({ id: 'mcode-quota-bar', title: s.paneTitle, focus: true });
     };
     if (keys.length === 0) {
       if (!lastError) return undefined;
@@ -523,7 +523,7 @@ export const register: Register = (on) => {
     });
   });
 
-  on('ui.render', { site: 'pane', id: 'plan-usage' }, async (ctx, e, next) => {
+  on('ui.render', { site: 'pane', id: 'mcode-quota-bar' }, async (ctx, e, next) => {
     const snapshotValue = ctx.state.get('snapshot');
     const snapshot = snapshotValue && typeof snapshotValue === 'object' && !Array.isArray(snapshotValue)
       ? (snapshotValue as unknown as UsageSnapshot)
@@ -544,7 +544,7 @@ export const register: Register = (on) => {
           setLoading: async (value) => {
             await ctx.state.set('loading', value);
           },
-          callUsage: () => ctx.mcp.call('plan-usage', 'get_usage', {}),
+          callUsage: () => ctx.mcp.call('mcode-quota-bar', 'get_usage', {}),
           getSnapshot: () => asSnapshot(ctx.state.get('snapshot')),
           getFailureState: () => asFailureState(ctx.state.get('failureState')),
           setFailureState: async (value) => {

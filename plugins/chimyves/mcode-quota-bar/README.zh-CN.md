@@ -1,8 +1,8 @@
-# 套餐用量（Plan Usage）
+# mcode-quota-bar（套餐用量）
 
 [English](README.md) | 简体中文
 
-Plan Usage 是一个 MiniMax Code 桌面端扩展（Desktop Extension），让你不用离开对话，就能看到 **OpenCode Go** 与 **智谱 GLM Coding Plan** 订阅的套餐用量。
+**mcode-quota-bar**（在 MiniMax Code 中显示为「套餐用量」）是一个 MiniMax Code 桌面端扩展（Desktop Extension），让你不用离开对话，就能看到 **OpenCode Go** 与 **智谱 GLM Coding Plan** 订阅的套餐用量。
 
 ## 功能
 
@@ -25,19 +25,38 @@ Plan Usage 是一个 MiniMax Code 桌面端扩展（Desktop Extension），让�
 
 预期结果：状态栏显示两行，例如 `OpenCode Go 5h 2% · 周 13% · 月 85%` 和 `智谱 Coding 5h 1% · 周 82% · MCP 9%`；任一窗口达到 80% 会出现「偏高」标签。点击 **详情** 打开「套餐用量」面板，每个窗口都有进度条、已用百分比和重置时间。
 
-## 环境要求
+## 安装到 MiniMax Code
 
+本仓库本身就是一个桌面扩展包，仓库根目录就是扩展包根目录（`.minimax-plugin/plugin.json` 直接在根目录下）。有两种安装方式：
+
+**从 Git 仓库导入（桌面端）：** 在 MiniMax Code 桌面端打开「导入插件」对话框，选择「从 Git 仓库导入」，填入 `https://github.com/chimyves/mcode-quota-bar`。仓库必须公开；GitHub 仓库也可指定子目录。该界面可识别 MiniMax Plugin 格式的扩展包。导入完成后，在插件管理中确认「套餐用量」已启用。
+
+**克隆到插件目录：** 把仓库克隆或下载到 MiniMax Code 插件目录下的 `mcode-quota-bar` 文件夹，然后打开 MiniMax Code，在插件管理中确认「套餐用量」已启用（若未立即出现可重启 MiniMax Code）。它是本地插件，无需上架市场即可运行。
+
+```powershell
+git clone https://github.com/chimyves/mcode-quota-bar "$env:USERPROFILE\.minimax\plugins\mcode-quota-bar"
+```
+
+```bash
+git clone https://github.com/chimyves/mcode-quota-bar ~/.minimax/plugins/mcode-quota-bar
+```
+
+文件夹名保持为 `mcode-quota-bar`，且仓库根目录就是扩展包根目录，不要再套一层。如果 MiniMax Code 使用了自定义数据目录，则放到该数据目录的 `plugins/mcode-quota-bar` 下。
+
+更新已克隆的安装：在已安装的 `mcode-quota-bar` 文件夹中执行 `git pull` 后重新加载或重启 MiniMax Code（或重新从 Git 仓库导入）。如果从其他目录的开发副本复制，不要带 `.minimax-plugin/types/` 和 `tsconfig.json`（它们由扩展工具生成）。
+
+## 环境要求
 - MiniMax Code 桌面端（支持 Plugin Extension；状态栏与面板只在桌面端本地会话中显示）。
 - `PATH` 中有 Node.js（`node`）：扩展自带的 MCP 服务 `usage-server.mjs` 通过 `node ./usage-server.mjs` 启动。
 - 在 MiniMax Code 自定义模型（`~/.minimax/config.yaml` → `custom_provider`）中至少添加并启用一个受支持套餐，并有其本机凭据。当前支持用量查询的套餐类型为 OpenCode Go 与智谱 Coding Plan；其他自定义模型没有公开用量接口，不会显示：
   - **OpenCode Go**：OpenCode 保存在 `~/.local/share/opencode/auth.json` 的 key（provider `opencode-go`）、环境变量 `OPENCODE_GO_API_KEY`，或 `~/.minimax/config.yaml` 中的 `custom_provider.opencode-go` 条目。
   - **智谱 GLM Coding Plan**：`~/.minimax/config.yaml` 中智谱 `custom_provider` 条目的 key（例如 `zhipu-ai-coding-plan`）、环境变量 `ZHIPU_API_KEY` 或 `ZAI_API_KEY`、OpenCode auth 条目（如 `zhipu` / `zai` / `zai-coding-plan`），或 Claude Code `~/.claude/settings.json` 中指向 `bigmodel.cn` / `z.ai` 的 `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL`。
-- 可选覆盖配置：`~/.config/mcode-plan-usage/config.json`，字段 `opencodeGoKey`、`zhipuKey`、`zhipuPlatform`（`"cn"` 或 `"global"`）。
+- 可选覆盖配置：`~/.config/mcode-quota-bar/config.json`，字段 `opencodeGoKey`、`zhipuKey`、`zhipuPlatform`（`"cn"` 或 `"global"`）；可用环境变量 `MCODE_QUOTA_BAR_CONFIG` 指定其他路径。
 
 ## 支持的平台
 
 - Windows / macOS / Linux 上的 MiniMax Code 桌面端本地会话，且 `PATH` 中有 Node.js。
-- 主 Agent 也能看到本插件 `plan-usage` MCP 服务提供的单个无参数工具 `get_usage`。
+- 主 Agent 也能看到本插件 `mcode-quota-bar` MCP 服务提供的单个无参数工具 `get_usage`。
 
 ## 数据与网络
 
@@ -51,7 +70,7 @@ Plan Usage 是一个 MiniMax Code 桌面端扩展（Desktop Extension），让�
 ## 包结构
 
 ```text
-plan-usage/
+mcode-quota-bar/
   .minimax-plugin/plugin.json   扩展清单（hooks 与自带 MCP 服务）
   hooks/hooks.json              "modules": ["./register.tsx"]
   hooks/register.tsx            状态栏、面板与刷新逻辑
@@ -66,9 +85,8 @@ plan-usage/
 
 ## 开发与验证
 
-- 在 MiniMax Code 桌面端对包目录运行 `extension test`：6 个测试全部通过。
+- 在 MiniMax Code 桌面端对包目录运行 `extension test`：10 个测试全部通过。
 - 运行 `extension preview`：可在当前对话的状态栏与侧边面板中查看实时用量。
-- 在仓库根目录运行 `npm run check`。
 
 ## 界面语言
 

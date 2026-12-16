@@ -71,17 +71,17 @@ test('band shows both providers usage from the bundled MCP server', async () => 
   expect(find(site, { text: '智谱 Coding' })).toBeDefined();
   expect(find(site, { text: '5h 40% · 周 52% · MCP 12%' })).toBeDefined();
   expect(find(site, { label: '详情' })).toBeDefined();
-  expect(calls).toEqual(['plan-usage/get_usage']);
+  expect(calls).toEqual(['mcode-quota-bar/get_usage']);
 });
 
-test('details button opens the plan-usage pane', async () => {
+test('details button opens the mcode-quota-bar pane', async () => {
   const site = await mount({ register, site: 'above-prompt', mcp: async () => reply(okSnapshot()) });
   await waitFor(() => expect(find(site, { label: '详情' })).toBeDefined());
   await press(site, { label: '详情' });
   const opened = site.effects.filter((effect) => effect.type === 'ui.open');
   expect(opened.length).toBe(1);
   const effect = opened[0];
-  expect(effect.type === 'ui.open' ? effect.id : '').toBe('plan-usage');
+  expect(effect.type === 'ui.open' ? effect.id : '').toBe('mcode-quota-bar');
   expect(effect.type === 'ui.open' ? effect.title : '').toBe('套餐用量');
   expect(effect.type === 'ui.open' ? effect.focus : undefined).toBe(true);
 });
@@ -108,7 +108,7 @@ test('pane shows quota windows, plan and refreshes on demand', async () => {
   const site = await mount({
     register,
     site: 'pane',
-    id: 'plan-usage',
+    id: 'mcode-quota-bar',
     mcp: async () => {
       calls += 1;
       return reply(okSnapshot());
@@ -132,7 +132,7 @@ test('band and pane show setup hints and errors after repeated failures', async 
     opencodeGo: {
       status: 'unconfigured',
       message: '未找到 OpenCode Go 凭据。',
-      configPath: '/home/me/.config/mcode-plan-usage/config.json',
+      configPath: '/home/me/.config/mcode-quota-bar/config.json',
     },
     zhipu: { status: 'error', error: 'HTTP 401（凭据被拒绝）' },
   });
@@ -142,7 +142,7 @@ test('band and pane show setup hints and errors after repeated failures', async 
   await band.advance(60 * 1000);
   await waitFor(() => expect(find(band, { text: '查询失败' })).toBeDefined());
 
-  const pane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(payload) });
+  const pane = await mount({ register, site: 'pane', id: 'mcode-quota-bar', mcp: async () => reply(payload) });
   await waitFor(() => expect(find(pane, { text: '未配置凭据' })).toBeDefined());
   expect(find(pane, { text: '未找到 OpenCode Go 凭据。' })).toBeDefined();
   expect(find(pane, { text: '查询失败' })).toBe(undefined);
@@ -157,7 +157,7 @@ test('timer refresh and failures keep the last snapshot visible', async () => {
   const site = await mount({
     register,
     site: 'pane',
-    id: 'plan-usage',
+    id: 'mcode-quota-bar',
     mcp: async () => {
       calls += 1;
       if (fail) throw new Error('boom');
@@ -190,7 +190,7 @@ test('only providers added in MiniMax Code are shown', async () => {
   expect(find(band, { text: '智谱 Coding' })).toBe(undefined);
   expect(find(band, { label: '详情' })).toBeDefined();
 
-  const pane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(single) });
+  const pane = await mount({ register, site: 'pane', id: 'mcode-quota-bar', mcp: async () => reply(single) });
   await waitFor(() => expect(findAll(pane, { type: 'Progress' }).length).toBe(3));
   expect(find(pane, { text: 'OpenCode Go' })).toBeDefined();
   expect(find(pane, { text: '智谱 Coding Plan' })).toBe(undefined);
@@ -208,7 +208,7 @@ test('only providers added in MiniMax Code are shown', async () => {
   expect(find(hidden, { text: 'OpenCode Go' })).toBe(undefined);
   expect(find(hidden, { text: '智谱 Coding' })).toBe(undefined);
 
-  const emptyPane = await mount({ register, site: 'pane', id: 'plan-usage', mcp: async () => reply(empty) });
+  const emptyPane = await mount({ register, site: 'pane', id: 'mcode-quota-bar', mcp: async () => reply(empty) });
   await waitFor(() => expect(find(emptyPane, { text: /未在 MiniMax Code 中添加/ })).toBeDefined());
   expect(findAll(emptyPane, { type: 'Link' }).length).toBe(0);
 });
@@ -218,7 +218,7 @@ test('interface follows the language reported by the usage server', async () => 
   const site = await mount({
     register,
     site: 'pane',
-    id: 'plan-usage',
+    id: 'mcode-quota-bar',
     mcp: async (server, tool, args) => {
       calls.push({ server, tool, args });
       return reply(okSnapshotEn());
@@ -230,7 +230,7 @@ test('interface follows the language reported by the usage server', async () => 
   expect(find(site, { text: '5-hour' })).toBeDefined();
   expect(find(site, { text: 'Monthly MCP quota' })).toBeDefined();
   expect(find(site, { text: 'Usage comes from the official usage endpoints of the added plan providers. Credentials are read locally and never pass through the conversation or extension state.' })).toBeDefined();
-  expect(calls[calls.length - 1]).toEqual({ server: 'plan-usage', tool: 'get_usage', args: {} });
+  expect(calls[calls.length - 1]).toEqual({ server: 'mcode-quota-bar', tool: 'get_usage', args: {} });
 
   const band = await mount({ register, site: 'above-prompt', mcp: async () => reply(okSnapshotEn()) });
   await waitFor(() => expect(find(band, { text: 'Zhipu Coding' })).toBeDefined());
@@ -247,7 +247,7 @@ test('provider errors appear only after two consecutive failed refreshes', async
   const site = await mount({
     register,
     site: 'pane',
-    id: 'plan-usage',
+    id: 'mcode-quota-bar',
     mcp: async () => {
       calls += 1;
       return reply(calls === 1 ? okSnapshot() : withZhipuError);

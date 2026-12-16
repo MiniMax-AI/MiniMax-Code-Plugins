@@ -1,4 +1,4 @@
-// Local stdio MCP server for the plan-usage extension.
+// Local stdio MCP server for the mcode-quota-bar extension.
 // Reads OpenCode / Zhipu credentials from this machine and queries the official usage APIs.
 // Keys are never logged or returned in the response.
 import { createInterface } from 'node:readline';
@@ -141,9 +141,9 @@ function opencodeAuthPaths() {
 }
 
 function configFilePath() {
-  if (process.env.MCODE_PLAN_USAGE_CONFIG) return process.env.MCODE_PLAN_USAGE_CONFIG;
+  if (process.env.MCODE_QUOTA_BAR_CONFIG) return process.env.MCODE_QUOTA_BAR_CONFIG;
   const base = process.env.XDG_CONFIG_HOME || join(homedir(), '.config');
-  return join(base, 'mcode-plan-usage', 'config.json');
+  return join(base, 'mcode-quota-bar', 'config.json');
 }
 
 function readConfig() {
@@ -621,7 +621,7 @@ rl.on('line', async (line) => {
       result = {
         protocolVersion: params && params.protocolVersion ? params.protocolVersion : '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'plan-usage', version: '0.1.0' },
+        serverInfo: { name: 'mcode-quota-bar', version: '0.1.0' },
       };
     } else if (method === 'tools/list') {
       result = { tools: TOOLS };

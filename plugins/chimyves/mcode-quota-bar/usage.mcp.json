@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "mcpServers": {
-    "plan-usage": {
+    "mcode-quota-bar": {
       "type": "stdio",
       "command": "node",
       "args": ["./usage-server.mjs"],
