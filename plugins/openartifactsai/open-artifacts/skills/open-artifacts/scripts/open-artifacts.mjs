@@ -1,4 +1,4 @@
-// Open Artifacts v0.26.3, Apache-2.0. Local runtime discovery and process forwarding.
+// Open Artifacts v0.28.6, Apache-2.0. Local runtime discovery and process forwarding.
 
 // launcher.ts
 import { spawn } from "node:child_process";
@@ -437,7 +437,7 @@ var HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.c
 var RECENT_SESSION_WINDOW_MS = 24 * 60 * 6e4;
 
 // launcher.ts
-var required = "0.26.3";
+var required = "0.28.6";
 var home = resolveHome();
 var candidates = runtimeCandidates(home);
 var pin = readRuntimePin(home);
@@ -455,7 +455,7 @@ if (args[0] === "runtime-path") {
   env.OPEN_ARTIFACTS_HARNESS = "minimax";
   process.exitCode = await run(chosen.bin, args, env);
 } else if (args[0] !== "hook") {
-  console.error("Open Artifacts needs a registered runtime compatible with 0.26.3 and your version pin. See the plugin README for setup.");
+  console.error("Open Artifacts needs a registered runtime compatible with 0.28.6 and your version pin. See the plugin README for setup.");
   process.exitCode = 1;
 }
 function run(bin, args2, env) {

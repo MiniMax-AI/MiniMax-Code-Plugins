@@ -12,9 +12,11 @@ Ask MiniMax Code to build a slide deck, then edit a slide or leave a comment in 
 
 MiniMax should return a local link to an editable three-slide deck. Open it, change a title, or use **Send to agent** to ask for a revision. With a hook-enabled client, continue in the same session to receive the request. MiniMax Code Desktop 3.1.24 loads the portable Skill and MCP server. On that version, ask MiniMax to read the page's comments. For automatic delivery on Desktop 3.1.24, install the native edition with `open-artifacts agents install minimax` and keep only one edition enabled and installed.
 
+To try visual feedback, circle a heading in a comment and ask MiniMax to shorten it. The comment includes the marks and a local image path. If MiniMax reads the image, its contents enter the agent session.
+
 ## Setup
 
-Use MiniMax Code, Node.js 22.18 or later on PATH, and Open Artifacts 0.26.3 or a compatible newer runtime. Use Open Artifacts Desktop if it has already registered its runtime, or run these commands once in your terminal:
+Use MiniMax Code, Node.js 22.18 or later on PATH, and Open Artifacts 0.28.6 or a compatible newer runtime. Use Open Artifacts Desktop if it has already registered its runtime, or run these commands once in your terminal:
 
 ```sh
 npm install --global @openartifactsai/cli
@@ -36,4 +38,4 @@ The launcher uses the newest compatible registered or shared runtime allowed by 
 - By default, the local daemon serves the editable page over loopback. Artifact files go in the registered project's `artifacts/` folder, or the configured Open Artifacts location when there is no registered project. Open Artifacts stores its local library and session state under `~/.agents/open-artifacts`. Tool results and comments returned to MiniMax become part of the agent session.
 - The plugin launcher makes no network requests. The manual npm install contacts your configured npm registry (normally `registry.npmjs.org`). If you configure an Open Artifacts remote, publishing sends the selected artifact files to that server. Model-backed actions and external assets can contact the providers or URLs you choose.
 
-The skill, reference and runtime selection logic come from the [Open Artifacts 0.26.3 release](https://github.com/openartifactsai/open-artifacts/releases/tag/v0.26.3). The registry launcher uses an already installed runtime. [Source and Desktop integration notes](https://github.com/openartifactsai/open-artifacts/tree/v0.26.3/plugins/minimax).
+The skill, reference and runtime selection logic come from the [Open Artifacts 0.28.6 release](https://github.com/openartifactsai/open-artifacts/releases/tag/v0.28.6). The registry launcher uses an already installed runtime. [Source and Desktop integration notes](https://github.com/openartifactsai/open-artifacts/tree/v0.28.6/plugins/minimax).
