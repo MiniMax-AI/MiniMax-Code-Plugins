@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "ait-server",
+  "displayName": "AIT Server",
+  "version": "1.0.0",
+  "description": "通过 https://aitapp.cn/mcp 连接 AIT 服务器，查看并管理 AIT 上运行的 workspaces 与 agents，同时覆盖脚本、终端、定时任务、心跳、权限审批、供应商与用量等全部 AIT 能力。",
+  "author": "necokeine",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Tools",
+  "exampleQueries": [
+    "列出 AIT 上所有 workspaces 和正在运行的 agents",
+    "查看某个 workspace 里有哪些 agent 在跑、当前状态如何",
+    "把 AIT 上空闲的 agent 停掉（先给我确认清单）",
+    "查看 AIT 的定时任务和心跳，并汇报最近运行情况",
+    "帮我看看 AIT 上有哪些待审批的权限请求"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "ait.mcp.json"
+  ],
+  "skills": [
+    "skills/ait-server-ops/SKILL.md"
+  ]
+}

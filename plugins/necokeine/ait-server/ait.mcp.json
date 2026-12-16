@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "ait": {
+      "type": "streamable-http",
+      "url": "https://aitapp.cn/mcp",
+      "headers": {},
+      "description": "AIT 服务器的远程 MCP 端点，提供 workspaces、agents、scripts、terminals、schedules、heartbeats、permissions 等管理工具。",
+      "timeout": 60000
+    }
+  }
+}

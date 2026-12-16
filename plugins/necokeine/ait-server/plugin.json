@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ait-server",
+  "version": "1.0.0",
+  "description": "通过 https://aitapp.cn/mcp 连接 AIT 服务器，查看并管理 AIT 上运行的 workspaces 与 agents，同时覆盖脚本、终端、定时任务、心跳、权限审批、供应商与用量等全部 AIT 能力。",
+  "author": {
+    "name": "necokeine",
+    "url": "https://github.com/necokeine"
+  },
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins",
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "ait",
+    "mcp",
+    "agents",
+    "workspaces"
+  ]
+}
