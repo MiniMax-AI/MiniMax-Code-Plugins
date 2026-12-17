@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aixcut",
+  "version": "1.0.1",
+  "description": "Edit talking-head videos, assemble clips, add captions and verify editable Aixcut timelines with the included Aixcut MCP connection.",
+  "author": {
+    "name": "Aixcut",
+    "url": "https://github.com/aixcut"
+  },
+  "license": "MIT",
+  "keywords": [
+    "minimax-code",
+    "video-editing",
+    "captions",
+    "aixcut",
+    "mcp"
+  ],
+  "homepage": "https://web.aixcut.cn"
+}
