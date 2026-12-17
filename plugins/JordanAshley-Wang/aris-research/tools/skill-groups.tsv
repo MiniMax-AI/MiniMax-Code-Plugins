@@ -1,0 +1,82 @@
+# ARIS skill catalog for this package: group and skill records for the Skills
+# shipped here. Tab-separated.
+#
+# Record types:
+#   group <group-id> <display-name> <description>
+#   skill <skill-name> <group-id> <requires> <short-description>
+#
+# <requires> = skills the entry exercises in a DEFAULT run: unconditional pipeline
+# phases, default-on invocations, and hard artifact prerequisites. NOT requires:
+# opt-in branches, alternatives, input producers, downstream consumers, comparisons,
+# doc links. A single dash means none.
+# <short-description> = one concise line.
+# Every workflow skills/<name>/SKILL.md in this package appears exactly once;
+# skills/shared-references is a documentation library and is not listed.
+group	lit-search	文献检索	arXiv/OpenAlex/Semantic Scholar 等文献搜索、抓取与阅读
+group	ideation	选题与方向	找 idea、查新、方向打磨、research wiki 与总编排 pipeline
+group	review-loop	自动评审闭环	跨模型自动 review 循环与对抗性评审
+group	theory	公式与证明	公式推导、证明撰写与证明审查
+group	experiments	实验与算力	实验计划/执行/监控/分析与 GPU 集群、无服务器算力
+group	paper-core	论文写作主线	从大纲到 PDF 的写作、编译、数字/引用/诚信审计
+group	paper-visuals	配图与图示	插图、示意图与流程图
+group	submission	投稿与返修	返修 rebuttal 与被拒后重投 pipeline
+group	setup	安装与配置	插件接入、helper 校验与审稿后端检查
+skill	arxiv	lit-search	-	arXiv 搜索/下载/入库
+skill	alphaxiv	lit-search	-	单篇论文快速解读(AlphaXiv 摘要)
+skill	deepxiv	lit-search	-	DeepXiv 渐进式论文阅读
+skill	semantic-scholar	lit-search	-	正式发表论文检索(引用数/venue)
+skill	openalex	lit-search	-	OpenAlex 引用图谱与机构元数据
+skill	exa-search	lit-search	-	Exa AI 网页搜索+内容抽取
+skill	firecrawl-search	lit-search	-	Firecrawl 网页搜索+全文 Markdown 抓取
+skill	gemini-search	lit-search	-	Gemini 驱动的文献发现
+skill	research-lit	lit-search	-	文献综述与相关工作分析
+skill	idea-creator	ideation	-	给定方向生成并排序研究 idea
+skill	idea-discovery	ideation	idea-creator,novelty-check,research-lit,research-review,research-refine-pipeline,research-refine,render-html	W1:从方向到验证过的 idea 全流程
+skill	novelty-check	ideation	-	idea 查新(有没有人做过)
+skill	research-refine	ideation	-	粗糙方向打磨成聚焦提案
+skill	research-refine-pipeline	ideation	research-refine,experiment-plan	refine+实验计划一条龙
+skill	research-wiki	ideation	-	跨生命周期研究知识库
+skill	research-pipeline	ideation	idea-discovery,experiment-bridge,auto-review-loop,render-html	端到端总 pipeline:找 idea→实验→论文
+skill	research-review	review-loop	-	研究方案/结果批判性评审
+skill	auto-review-loop	review-loop	result-to-claim,training-check,render-html	外部模型多轮 review→修复循环
+skill	auto-review-loop-llm	review-loop	-	用任意 OpenAI 兼容 API 做 review
+skill	auto-review-loop-minimax	review-loop	-	用 MiniMax API 做 review
+skill	kill-argument	review-loop	render-html	对抗性双线程评审(最强拒稿论证)
+skill	formula-derivation	theory	-	公式推导与理论线组织
+skill	proof-writer	theory	-	撰写严格数学证明
+skill	proof-checker	theory	render-html	证明缺口审查与修复
+skill	lean-formalize	theory	-	按需 Lean 形式化、续写与审计：保真原命题、接通证明并核查最终定理
+skill	experiment-plan	experiments	-	claim 驱动的实验路线图
+skill	experiment-bridge	experiments	run-experiment,experiment-queue,monitor-experiment,training-check,ablation-planner	W1.5:从实验计划到跑通初步结果
+skill	experiment-queue	experiments	-	SSH 批量实验队列(OOM 重试)
+skill	run-experiment	experiments	-	部署运行实验(本地/远程/云 GPU)
+skill	monitor-experiment	experiments	-	监控实验进度收集结果
+skill	analyze-results	experiments	-	结果统计分析与对比表
+skill	training-check	experiments	-	训练健康度检查
+skill	dse-loop	experiments	-	设计空间探索自动调参循环
+skill	qzcli	experiments	-	启智平台 qzcli 作业管理
+skill	vast-gpu	experiments	-	Vast.ai 租卡跑实验
+skill	serverless-modal	experiments	-	Modal 无服务器 GPU
+skill	experiment-audit	experiments	-	实验诚实度审计(防假结果)
+skill	result-to-claim	experiments	-	结果能支撑什么 claim 的裁决
+skill	ablation-planner	experiments	-	消融实验规划
+skill	paper-writing	paper-core	paper-plan,paper-write,paper-compile,paper-figure,figure-spec,proof-checker,paper-claim-audit,citation-audit,auto-paper-improvement-loop,integrity-forensics,kill-argument	W3:从报告到投稿级 PDF 全流程
+skill	paper-plan	paper-core	-	论文大纲生成
+skill	paper-write	paper-core	-	按大纲逐节写 LaTeX
+skill	paper-compile	paper-core	-	LaTeX 编译修错出 PDF
+skill	paper-figure	paper-core	-	从实验结果出论文图表
+skill	citation-audit	paper-core	render-html	引用真实性/正确性核查
+skill	citation-crosscheck	paper-core	-	双盲 bib-vs-web 字段级交叉核对（作者顺序/年份/venue/DOI）
+skill	paper-claim-audit	paper-core	render-html	论文数字与原始结果核对
+skill	integrity-forensics	paper-core	-	投稿前诚信取证扫描
+skill	auto-paper-improvement-loop	paper-core	proof-checker,paper-claim-audit,kill-argument	论文 review→润色→重编译循环
+skill	overleaf-sync	paper-core	-	本地↔Overleaf 双向同步
+skill	render-html	paper-core	-	MD/JSON 工件渲染成 HTML 报告
+skill	paper-illustration	paper-visuals	-	AI 生成论文插图(Gemini)
+skill	paper-illustration-image2	paper-visuals	-	AI 插图备选(Codex 原生画图)
+skill	figure-spec	paper-visuals	-	确定性矢量架构/流程图(SVG)
+skill	mermaid-diagram	paper-visuals	-	Mermaid 流程/时序/类图
+skill	rebuttal	submission	render-html	W4:审稿意见解析与安全回复
+skill	resubmit-pipeline	submission	auto-paper-improvement-loop,proof-checker,paper-claim-audit,citation-audit,kill-argument,paper-compile,integrity-forensics	被拒后重投全流程
+skill	aris-setup	setup	-	一次性配置 ARIS：定位插件目录、校验 helper 与审稿人 MCP
+skill	experiment-queue-visualizer	experiments	experiment-queue	实验队列调度看板（GenUI 可视化）
