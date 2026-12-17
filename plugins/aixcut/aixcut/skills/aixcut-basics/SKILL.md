@@ -17,6 +17,8 @@ Shared Core policy lives in [orchestration](../../references/core/orchestration.
 
 Inspect `active_project_id`. If empty, ask for a Project name or `project_id`; never choose the first listed Project.
 
+For creator actions, use `aixcut_creator` only if listed by the host. Prefer an explicit confirmed `project_id`; omit it only if the active Project matches the intended target and the schema permits. On `MCP_PROJECT_CONTEXT_REQUIRED`, ask for a Project. Schedule creation and updates accept prompts up to 5000 characters, synthetic avatar previews up to 2000. Never truncate silently.
+
 Before the first edit of a new standalone video or deliverable, do not assume `active_project_id` is the intended target. Unless the user says to continue it or provides a `project_id`, ask once: create a new Project or continue `<title/id>`? Recommend a new Project. Never silently reuse or overwrite it.
 
 Read before writes; use returned refs. Reuse read evidence while Project, timeline, and revision are unchanged. A successful write invalidates `plan_context`; reread the affected Timeline, update `base_revision` from `revision_after`, and rebuild `plan_context` before the next mutation.
