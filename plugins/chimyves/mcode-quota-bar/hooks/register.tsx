@@ -27,6 +27,8 @@ const STRINGS = {
     unconfiguredShort: '未配置',
     queryFailed: '查询失败',
     refreshFailed: '刷新失败',
+    staleTag: '数据过期',
+    staleReason: '刷新失败：',
     queryingShort: '查询中…',
     notQueried: '尚未查询',
     noWindowData: '暂无窗口数据',
@@ -62,6 +64,8 @@ const STRINGS = {
     unconfiguredShort: 'Not configured',
     queryFailed: 'Query failed',
     refreshFailed: 'Refresh failed',
+    staleTag: 'Stale',
+    staleReason: 'Refresh failed: ',
     queryingShort: 'Querying…',
     notQueried: 'Not queried',
     noWindowData: 'No window data',
@@ -126,6 +130,8 @@ type ProviderSnap = {
   message?: string;
   error?: string;
   configPath?: string;
+  stale?: boolean;
+  staleError?: string;
 };
 
 type UsageSnapshot = {
@@ -223,19 +229,31 @@ function mergePayload(prev: UsageSnapshot | null, payload: UsageSnapshot, failur
     const incoming = payload.providers ? payload.providers[key] : undefined;
     if (!incoming) continue;
     if (incoming.status === 'error') {
+      const previous = prevProviders[key];
       const count = (typeof failures.providers[key] === 'number' ? failures.providers[key] : 0) + 1;
       nextStreaks[key] = count;
-      if (count >= 2) {
+      if (previous && previous.status === 'ok') {
+        nextProviders[key] = count >= 2
+          ? { ...previous, stale: true, staleError: incoming.error || incoming.message || '' }
+          : previous;
+      } else if (count >= 2) {
         nextProviders[key] = incoming;
-      } else if (prevProviders[key] !== undefined) {
-        nextProviders[key] = prevProviders[key];
+      } else if (previous !== undefined) {
+        nextProviders[key] = previous;
       }
     } else {
       nextProviders[key] = incoming;
     }
   }
+  const incomingHasOk = PROVIDER_ORDER.some((key) => {
+    const incoming = payload.providers ? payload.providers[key] : undefined;
+    return Boolean(incoming && incoming.status === 'ok');
+  });
+  const fetchedAt = incomingHasOk || !prev || typeof prev.fetchedAt !== 'number'
+    ? payload.fetchedAt
+    : prev.fetchedAt;
   return {
-    snapshot: { fetchedAt: payload.fetchedAt, lang: payload.lang, providers: nextProviders },
+    snapshot: { fetchedAt, lang: payload.lang, providers: nextProviders },
     failures: { mcp: 0, providers: nextStreaks },
   };
 }
@@ -290,6 +308,7 @@ function renderProviderRow(
     const high = highestPercent(provider);
     const tag = high === null ? null : stateTag(high, s);
     if (tag) children.push(Tag({ key: 'state', label: tag.label, tone: tag.tone }));
+    if (provider.stale) children.push(Tag({ key: 'stale', label: s.staleTag, tone: 'warning' }));
   } else if (provider && provider.status === 'unconfigured') {
     children.push(Tag({ key: 'state', label: s.unconfiguredShort, tone: 'warning' }));
   } else if (provider && provider.status === 'error') {
@@ -339,6 +358,9 @@ function renderProviderCard(
   if (provider && provider.status === 'ok' && provider.plan) {
     head.push(Tag({ key: 'plan', label: provider.plan }));
   }
+  if (provider && provider.status === 'ok' && provider.stale) {
+    head.push(Tag({ key: 'stale', label: s.staleTag, tone: 'warning' }));
+  }
   const children: RenderTree[] = [
     Box({ key: 'head', direction: 'row', align: 'center', justify: 'between', gap: '2', children: head }),
   ];
@@ -385,6 +407,15 @@ function renderProviderCard(
         windowChildren.push(Box({ key: 'meta', direction: 'row', align: 'center', gap: '2', wrap: true, children: meta }));
       }
       children.push(Box({ key: 'window-' + item.key, direction: 'column', gap: '1', children: windowChildren }));
+    }
+    if (provider.stale) {
+      children.push(Text({
+        key: 'stale-reason',
+        size: 'xs',
+        tone: 'secondary',
+        maxLines: 4,
+        children: s.staleReason + (provider.staleError || s.unknownError),
+      }));
     }
   }
   return Box({ key, direction: 'column', border: true, radius: 'md', padding: '4', gap: '3', children });

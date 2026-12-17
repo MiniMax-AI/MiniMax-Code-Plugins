@@ -26,7 +26,7 @@ Details pane:
 - **Warnings:** a window at 80% or more shows a `High` tag; 100% or more shows `Exhausted`.
 - **Automatic refresh:** on session start, every 1 minute, after each agent turn (throttled to one refresh per 15 seconds), and on demand from the pane.
 - **Interface language:** follows MiniMax Code's language setting. The bundled server reads `config.language` from MiniMax Agent's `minimax-agent-config.json` (falling back to `MAVIS_ELECTRON_LOCALE` and the system locale) and reports `zh` or `en`; the band, pane and messages switch between the Chinese and English interfaces on the next refresh.
-- **Clear states and retry tolerance:** missing credentials, HTTP errors and network failures are explained in the pane. A failed refresh or provider error is shown only after two consecutive failed refreshes (about two minutes apart), so transient errors do not flash; the last good snapshot stays visible meanwhile, and the failure streak resets on success.
+- **Resilient refresh and clear states:** missing credentials, HTTP errors and network failures are explained in the pane. The bundled server retries transient errors once (network failures, timeouts, HTTP 408/425/429/5xx, invalid JSON, or responses without the expected fields; it respects `Retry-After` and never retries 401/403), caches successful results for 20 seconds, and coalesces simultaneous refreshes. A single failed refresh stays hidden. After two consecutive provider failures, the last good data remains visible with a `Stale` tag and the error reason; `Query failed` appears only when no earlier data exists. Failures of the usage service itself show `Refresh failed` after two consecutive failed refreshes.
 
 ## Example
 
@@ -99,5 +99,5 @@ This is a Desktop Extension package: it deliberately has no root `plugin.json`, 
 
 ## Development and verification
 
-- Run the Desktop `extension test` action with this package folder: all 10 tests pass.
+- Run the Desktop `extension test` action with this package folder: all 11 tests pass.
 - Run `extension preview` with this package folder in MiniMax Code Desktop to see the band and side panel in a live conversation.

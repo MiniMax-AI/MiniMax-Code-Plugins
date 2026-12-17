@@ -7,6 +7,11 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const TIMEOUT_MS = 9000;
+const MAX_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 600;
+const RETRY_AFTER_CAP_MS = 2000;
+const RETRY_ELAPSED_LIMIT_MS = 15000;
+const PROVIDER_CACHE_TTL_MS = 20 * 1000;
 const OPENCODE_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage';
 const ZHIPU_BASES = { cn: 'https://open.bigmodel.cn', global: 'https://api.z.ai' };
 
@@ -365,6 +370,25 @@ function formatReset(resetAt, now, lang) {
   return en ? 'in ' + countdown + ' (' + absolute + ')' : countdown + '后（' + absolute + '）';
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryAfterMs(res) {
+  try {
+    const value = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null;
+    if (!value) return 0;
+    const seconds = Number(value);
+    if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
+    const at = Date.parse(value);
+    if (Number.isFinite(at)) {
+      const wait = at - Date.now();
+      if (wait > 0) return Math.min(wait, RETRY_AFTER_CAP_MS);
+    }
+  } catch {}
+  return 0;
+}
+
 async function fetchJson(url, headers, lang) {
   const t = text(lang);
   let res;
@@ -372,7 +396,7 @@ async function fetchJson(url, headers, lang) {
     res = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: t.networkFailed + message };
+    return { ok: false, retryable: true, error: t.networkFailed + message };
   }
   let body = '';
   try {
@@ -382,12 +406,22 @@ async function fetchJson(url, headers, lang) {
   }
   if (!res.ok) {
     const hint = res.status === 401 || res.status === 403 ? t.authHint : '';
-    return { ok: false, status: res.status, error: 'HTTP ' + res.status + (res.statusText ? ' ' + res.statusText : '') + hint };
+    const retryable = res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500;
+    const retryAfterMs = retryable ? parseRetryAfterMs(res) : 0;
+    return {
+      ok: false,
+      status: res.status,
+      retryable,
+      retryAfterMs,
+      error: 'HTTP ' + res.status + (res.statusText ? ' ' + res.statusText : '') + hint,
+    };
   }
   try {
-    return { ok: true, json: JSON.parse(body) };
+    const json = JSON.parse(body);
+    if (json === null || typeof json !== 'object') return { ok: false, retryable: true, error: t.invalidJson };
+    return { ok: true, json };
   } catch {
-    return { ok: false, error: t.invalidJson };
+    return { ok: false, retryable: true, error: t.invalidJson };
   }
 }
 
@@ -417,13 +451,19 @@ async function queryOpencodeGo(config, lang) {
       accept: 'application/json',
     }, lang);
     if (!res.ok) {
-      lastError = { status: 'error', source: credential.source, error: res.error };
+      lastError = {
+        status: 'error',
+        source: credential.source,
+        error: res.error,
+        retryable: res.retryable === true,
+        retryAfterMs: res.retryAfterMs || 0,
+      };
       if (res.status === 401 || res.status === 403) continue;
       break;
     }
     const usage = res.json && typeof res.json === 'object' ? res.json.usage : null;
     if (!usage || typeof usage !== 'object') {
-      lastError = { status: 'error', source: credential.source, error: t.opencodeNoUsage };
+      lastError = { status: 'error', source: credential.source, error: t.opencodeNoUsage, retryable: true };
       continue;
     }
     const now = Date.now();
@@ -450,20 +490,38 @@ async function queryOpencodeGo(config, lang) {
       });
     }
     if (windows.length === 0) {
-      lastError = { status: 'error', source: credential.source, error: t.opencodeNoWindows };
+      lastError = { status: 'error', source: credential.source, error: t.opencodeNoWindows, retryable: true };
       continue;
     }
     return { status: 'ok', source: credential.source, windows };
   }
-  return lastError || { status: 'error', error: t.opencodeFailed };
+  return lastError || { status: 'error', error: t.opencodeFailed, retryable: false };
+}
+
+function zhipuErrorDetail(body, lang) {
+  if (!body || typeof body !== 'object') return '';
+  const parts = [];
+  const rawCode = body.code !== undefined ? body.code : body.errorCode !== undefined ? body.errorCode : body.error_code;
+  if (typeof rawCode === 'string' || typeof rawCode === 'number') {
+    const code = String(rawCode).trim();
+    if (code) parts.push('code=' + code.slice(0, 24));
+  }
+  const rawMessage = body.msg !== undefined ? body.msg : body.message !== undefined ? body.message : body.error !== undefined ? body.error : body.error_message;
+  if (typeof rawMessage === 'string' && rawMessage.trim()) {
+    const message = rawMessage.trim().replace(/\s+/g, ' ').slice(0, 96);
+    if (message) parts.push('msg=' + message);
+  }
+  if (parts.length === 0) return '';
+  return lang === 'en' ? ' (' + parts.join(', ') + ')' : '（' + parts.join('，') + '）';
 }
 
 function normalizeZhipu(body, candidate, now, lang) {
   const t = text(lang);
+  const detail = zhipuErrorDetail(body, lang);
   const payload = body && typeof body === 'object' && body.data && typeof body.data === 'object' ? body.data : body;
-  if (!payload || typeof payload !== 'object') return { error: t.zhipuBadFormat };
+  if (!payload || typeof payload !== 'object') return { error: t.zhipuBadFormat + detail, retryable: true };
   const limits = Array.isArray(payload.limits) ? payload.limits : null;
-  if (!limits) return { error: t.zhipuNoLimits };
+  if (!limits) return { error: t.zhipuNoLimits + detail, retryable: true };
   const windows = [];
   for (const item of limits) {
     if (!item || typeof item !== 'object') continue;
@@ -504,7 +562,7 @@ function normalizeZhipu(body, candidate, now, lang) {
     const right = Object.prototype.hasOwnProperty.call(order, b.key) ? order[b.key] : 9;
     return left - right;
   });
-  if (windows.length === 0) return { error: t.zhipuNoWindows };
+  if (windows.length === 0) return { error: t.zhipuNoWindows + detail, retryable: true };
   const result = {
     status: 'ok',
     source: candidate.source + ' · ' + (candidate.platform === 'cn' ? t.platformCn : t.platformGlobal),
@@ -536,7 +594,13 @@ async function queryZhipu(config, lang) {
     }, lang);
     const platformName = candidate.platform === 'cn' ? t.platformCn : t.platformGlobal;
     if (!res.ok) {
-      lastError = { status: 'error', source: candidate.source + '（' + platformName + '）', error: res.error };
+      lastError = {
+        status: 'error',
+        source: candidate.source + '（' + platformName + '）',
+        error: res.error,
+        retryable: res.retryable === true,
+        retryAfterMs: res.retryAfterMs || 0,
+      };
       if (res.status === 401 || res.status === 403) continue;
       break;
     }
@@ -546,9 +610,10 @@ async function queryZhipu(config, lang) {
       status: 'error',
       source: candidate.source + '（' + platformName + '）',
       error: normalized && normalized.error ? normalized.error : t.zhipuBadFormat,
+      retryable: normalized && normalized.retryable === true,
     };
   }
-  return lastError || { status: 'error', error: t.zhipuFailed };
+  return lastError || { status: 'error', error: t.zhipuFailed, retryable: false };
 }
 
 async function safeQuery(query, config, lang) {
@@ -557,6 +622,55 @@ async function safeQuery(query, config, lang) {
   } catch (error) {
     return { status: 'error', error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+function stripRetryMeta(result) {
+  if (!result || typeof result !== 'object') return result;
+  if ('retryable' in result) delete result.retryable;
+  if ('retryAfterMs' in result) delete result.retryAfterMs;
+  return result;
+}
+
+async function queryWithRetry(query, config, lang) {
+  const startedAt = Date.now();
+  let result = await safeQuery(query, config, lang);
+  let attempts = 1;
+  while (
+    attempts < MAX_ATTEMPTS
+    && result
+    && result.status === 'error'
+    && result.retryable === true
+    && Date.now() - startedAt < RETRY_ELAPSED_LIMIT_MS
+  ) {
+    const requested = typeof result.retryAfterMs === 'number' && Number.isFinite(result.retryAfterMs) ? result.retryAfterMs : 0;
+    const delay = requested > 0 ? requested : RETRY_DELAY_MS;
+    await sleep(Math.max(150, Math.min(delay, RETRY_AFTER_CAP_MS)));
+    attempts += 1;
+    result = await safeQuery(query, config, lang);
+  }
+  return stripRetryMeta(result);
+}
+
+const providerCache = new Map();
+const providerInflight = new Map();
+
+function queryProvider(key, query, config, lang) {
+  const cacheKey = key + '|' + lang;
+  const now = Date.now();
+  const hit = providerCache.get(cacheKey);
+  if (hit && now - hit.at < PROVIDER_CACHE_TTL_MS) return Promise.resolve(hit.result);
+  const pending = providerInflight.get(cacheKey);
+  if (pending) return pending;
+  const promise = queryWithRetry(query, config, lang).then((result) => {
+    if (result && result.status === 'ok') {
+      providerCache.set(cacheKey, { at: Date.now(), result });
+    }
+    return result;
+  }).finally(() => {
+    providerInflight.delete(cacheKey);
+  });
+  providerInflight.set(cacheKey, promise);
+  return promise;
 }
 
 function configuredPlanKeys() {
@@ -582,12 +696,12 @@ async function getUsage(lang) {
   const providers = {};
   const jobs = [];
   if (keys.includes('opencodeGo')) {
-    jobs.push(safeQuery(queryOpencodeGo, config, lang).then((result) => {
+    jobs.push(queryProvider('opencodeGo', queryOpencodeGo, config, lang).then((result) => {
       providers.opencodeGo = result;
     }));
   }
   if (keys.includes('zhipu')) {
-    jobs.push(safeQuery(queryZhipu, config, lang).then((result) => {
+    jobs.push(queryProvider('zhipu', queryZhipu, config, lang).then((result) => {
       providers.zhipu = result;
     }));
   }

@@ -238,12 +238,12 @@ test('interface follows the language reported by the usage server', async () => 
   expect(find(band, { label: 'Details' })).toBeDefined();
 });
 
-test('provider errors appear only after two consecutive failed refreshes', async () => {
+test('provider errors keep the last data and mark it stale after two consecutive failures', async () => {
   let calls = 0;
   const withZhipuError = snapshot({
     opencodeGo: opencodeOk,
     zhipu: { status: 'error', error: 'HTTP 500（上游错误）' },
-  });
+  }, 'zh', 1765860120000);
   const site = await mount({
     register,
     site: 'pane',
@@ -257,14 +257,74 @@ test('provider errors appear only after two consecutive failed refreshes', async
   await site.advance(60 * 1000);
   await waitFor(() => expect(calls).toBe(2));
   await waitFor(() => expect(site.state().loading).toBe(false));
+  expect(find(site, { text: '数据过期' })).toBe(undefined);
   expect(find(site, { text: '查询失败' })).toBe(undefined);
   expect(find(site, { text: '智谱 Coding Plan' })).toBeDefined();
   expect(findAll(site, { type: 'Progress' }).length).toBe(6);
   await site.advance(60 * 1000);
   await waitFor(() => expect(calls).toBe(3));
-  await waitFor(() => expect(find(site, { text: '查询失败' })).toBeDefined());
-  expect(find(site, { text: 'HTTP 500（上游错误）' })).toBeDefined();
-  expect(findAll(site, { type: 'Progress' }).length).toBe(3);
+  await waitFor(() => expect(find(site, { text: '数据过期' })).toBeDefined());
+  expect(find(site, { text: '查询失败' })).toBe(undefined);
+  expect(find(site, { text: /HTTP 500/ })).toBeDefined();
+  expect(find(site, { text: '智谱 Coding Plan' })).toBeDefined();
+  expect(findAll(site, { type: 'Progress' }).length).toBe(6);
+
+  let allCalls = 0;
+  const bothError = snapshot({
+    opencodeGo: { status: 'error', error: 'HTTP 503' },
+    zhipu: { status: 'error', error: 'HTTP 503' },
+  }, 'zh', 1765860120000);
+  const allFail = await mount({
+    register,
+    site: 'pane',
+    id: 'mcode-quota-bar',
+    mcp: async () => {
+      allCalls += 1;
+      return reply(allCalls === 1 ? okSnapshot() : bothError);
+    },
+  });
+  await waitFor(() => expect(findAll(allFail, { type: 'Progress' }).length).toBe(6));
+  await allFail.advance(60 * 1000);
+  await waitFor(() => expect(allCalls).toBe(2));
+  await waitFor(() => expect(allFail.state().loading).toBe(false));
+  expect((allFail.state().snapshot as { fetchedAt?: number }).fetchedAt).toBe(1765860000000);
+  await allFail.advance(60 * 1000);
+  await waitFor(() => expect(allCalls).toBe(3));
+  await waitFor(() => expect(find(allFail, { text: '数据过期' })).toBeDefined());
+  expect((allFail.state().snapshot as { fetchedAt?: number }).fetchedAt).toBe(1765860000000);
+  expect(findAll(allFail, { type: 'Progress' }).length).toBe(6);
+});
+
+test('stale band data stays visible and recovers after a successful refresh', async () => {
+  let calls = 0;
+  const withZhipuError = snapshot({
+    opencodeGo: opencodeOk,
+    zhipu: { status: 'error', error: 'HTTP 500（上游错误）' },
+  });
+  const band = await mount({
+    register,
+    site: 'above-prompt',
+    mcp: async () => {
+      calls += 1;
+      return reply(calls === 1 || calls >= 4 ? okSnapshot() : withZhipuError);
+    },
+  });
+  await waitFor(() => expect(find(band, { text: '智谱 Coding' })).toBeDefined());
+  await band.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(band.state().loading).toBe(false));
+  expect(find(band, { text: '数据过期' })).toBe(undefined);
+  await band.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(3));
+  await waitFor(() => expect(find(band, { text: '数据过期' })).toBeDefined());
+  expect(find(band, { text: '查询失败' })).toBe(undefined);
+  expect(find(band, { text: '智谱 Coding' })).toBeDefined();
+  expect(find(band, { text: '5h 40% · 周 52% · MCP 12%' })).toBeDefined();
+  expect(find(band, { label: '详情' })).toBeDefined();
+  await band.advance(60 * 1000);
+  await waitFor(() => expect(calls).toBe(4));
+  await waitFor(() => expect(find(band, { text: '数据过期' })).toBe(undefined));
+  expect(find(band, { text: '查询失败' })).toBe(undefined);
 });
 
 test('an initial failure stays hidden until the second consecutive failure', async () => {
