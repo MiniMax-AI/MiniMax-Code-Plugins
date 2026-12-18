@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "homelab-mcp-pack",
+  "version": "1.0.0",
+  "description": "Groups nine self-hosted homelab MCP servers (virtualisation, media, home automation, NAS, notifications, network inventory, download automation, torrents) behind one configurable MCP entry point.",
+  "author": {
+    "name": "Je-Bin",
+    "url": "https://github.com/Je-Bin"
+  },
+  "homepage": "https://github.com/Je-Bin/MiniMax-Code-Plugins/tree/main/plugins/Je-Bin/homelab-mcp-pack",
+  "repository": "https://github.com/Je-Bin/MiniMax-Code-Plugins",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcode",
+    "plugin",
+    "mcp",
+    "homelab",
+    "self-hosted",
+    "proxmox",
+    "home-assistant",
+    "plex",
+    "nas",
+    "network"
+  ]
+}

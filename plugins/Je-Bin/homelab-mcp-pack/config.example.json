@@ -1,0 +1,143 @@
+{
+  "$comment": [
+    "Copy this file to config.json next to the package (or to ~/.config/homelab-mcp-pack/config.json) and",
+    "replace every placeholder with your own value. Never commit a filled-in copy.",
+    "Every string may reference an environment variable with ${NAME} or ${NAME:-fallback}.",
+    "The hub reads the file from $HOMELAB_MCP_CONFIG, then $PLUGIN_DATA/config.json,",
+    "then ~/.config/homelab-mcp-pack/config.json, then ./config.json."
+  ],
+  "mcpServers": {
+    "proxmox": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "/opt/mcp/servers/proxmox-mcp/.venv/bin/proxmox-mcp",
+        "--env-file",
+        "/opt/mcp/servers/proxmox-mcp/.env"
+      ],
+      "description": "Proxmox VE control plane: guests, nodes, storages, backups, snapshots."
+    },
+    "plex": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "set -a; . /opt/mcp/servers/plex/.env; set +a; exec npx -y @dustinhansen/plex-mcp"
+      ],
+      "description": "Plex media server: libraries, playback, sessions, playlists."
+    },
+    "homeassistant": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "/opt/mcp/servers/ha-mcp/run.sh"
+      ],
+      "description": "Home Assistant: entities, areas, services, automations, configuration files."
+    },
+    "homeassistant-secondary": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${SECONDARY_SSH_KEY:-~/.ssh/id_ed25519_secondary}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ServerAliveInterval=30",
+        "mcpuser@203.0.113.20",
+        "/opt/mcp/servers/ha-mcp/run.sh"
+      ],
+      "description": "A second, off-site Home Assistant instance reached over SSH."
+    },
+    "qnap": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "/opt/mcp/servers/qnap/run.sh"
+      ],
+      "description": "QNAP NAS: shares, directory listings, file details, system report."
+    },
+    "ntfy": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "set -a; . /opt/mcp/servers/ntfy/.env; set +a; exec node /opt/mcp/servers/ntfy/node_modules/ntfy-me-mcp/build/index.js"
+      ],
+      "description": "ntfy push notifications: publish to a topic and read the cached topic feed."
+    },
+    "arrstack": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "set -a; . /opt/mcp/servers/arrstack/.env; set +a; exec /root/.local/bin/arrstack-mcp --config /opt/mcp/servers/arrstack/arrstack.toml"
+      ],
+      "description": "Arr stack: Sonarr, Radarr, Lidarr, Prowlarr and Seerr."
+    },
+    "rusttorrent": {
+      "type": "stdio",
+      "command": "ssh",
+      "args": [
+        "-i",
+        "${PROXMOX_SSH_KEY:-~/.ssh/id_ed25519_proxmox}",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "BatchMode=yes",
+        "root@192.0.2.10",
+        "set -a; . /opt/mcp/servers/rusttorrent/.env; set +a; exec /opt/mcp/servers/rusttorrent/.venv/bin/python /opt/mcp/servers/rusttorrent/server.py"
+      ],
+      "description": "BitTorrent client: torrent list, progress, peers, files, pause, resume, magnet add."
+    },
+    "netalertx": {
+      "type": "sse",
+      "url": "https://netalertx.example.com/mcp/sse",
+      "headers": {
+        "Authorization": "Bearer ${NETALERTX_TOKEN}"
+      },
+      "description": "Network inventory: discovered devices, topology, open ports, scan and wake-on-lan."
+    }
+  }
+}
