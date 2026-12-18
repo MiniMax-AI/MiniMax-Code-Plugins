@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "zhuque-detect": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server.js"
+      ],
+      "description": "朱雀 AIGC 文本检测：调用腾讯云 EdgeOne Makers 的 @makers/zhuque-text 模型判断文本是否由 AI 生成。",
+      "timeout": 60000
+    }
+  }
+}
