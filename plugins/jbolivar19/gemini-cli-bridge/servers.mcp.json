@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "gemini-bridge": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server.js"
+      ],
+      "env": {},
+      "description": "Expone los modelos del CLI de Gemini (Antigravity CLI) como herramientas: estado, modelos y consultas con modelo, esfuerzo y modo.",
+      "timeout": 900000
+    }
+  }
+}

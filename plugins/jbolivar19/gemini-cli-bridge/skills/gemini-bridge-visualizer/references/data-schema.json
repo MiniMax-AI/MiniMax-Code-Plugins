@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Uso agregado del CLI de Gemini",
+  "description": "Resultado de la herramienta MCP gemini_usage: uso agregado por combinacion de modelo y nivel de esfuerzo.",
+  "type": "object",
+  "required": ["generated_at", "source", "totals", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "generated_at": {
+      "type": "string",
+      "description": "Marca de tiempo ISO 8601 del momento en que se genero el agregado.",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string",
+      "description": "Procedencia del dato, para que el usuario sepa de donde sale."
+    },
+    "totals": {
+      "type": "object",
+      "required": ["calls", "total_tokens", "avg_duration_s", "combinations"],
+      "additionalProperties": false,
+      "properties": {
+        "calls": { "type": "integer", "minimum": 0, "description": "Consultas registradas en total." },
+        "total_tokens": { "type": "integer", "minimum": 0, "description": "Tokens consumidos en total." },
+        "avg_duration_s": { "type": "number", "minimum": 0, "description": "Latencia media en segundos, redondeada a un decimal." },
+        "combinations": { "type": "integer", "minimum": 0, "description": "Numero de combinaciones modelo/esfuerzo distintas." }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "description": "Una fila por combinacion de modelo y esfuerzo, ordenada por consultas descendentes.",
+      "items": {
+        "type": "object",
+        "required": ["id", "model", "effort", "model_label", "calls", "avg_duration_s", "avg_input_tokens", "avg_output_tokens", "avg_thinking_tokens", "total_tokens"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "Identificador estable de la fila, con forma model::effort." },
+          "model": { "type": "string", "description": "Id del modelo base, sin sufijo de esfuerzo." },
+          "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "description": "Nivel de esfuerzo de razonamiento." },
+          "model_label": { "type": "string", "description": "Nombre legible del modelo." },
+          "calls": { "type": "integer", "minimum": 0, "description": "Consultas hechas con esta combinacion." },
+          "avg_duration_s": { "type": "number", "minimum": 0, "description": "Latencia media en segundos." },
+          "avg_input_tokens": { "type": "integer", "minimum": 0, "description": "Tokens de entrada medios por consulta." },
+          "avg_output_tokens": { "type": "integer", "minimum": 0, "description": "Tokens de salida medios por consulta." },
+          "avg_thinking_tokens": { "type": "integer", "minimum": 0, "description": "Tokens de razonamiento medios por consulta." },
+          "total_tokens": { "type": "integer", "minimum": 0, "description": "Tokens totales de esta combinacion." },
+          "last_conversation_id": { "type": ["string", "null"], "description": "Ultima conversacion del CLI para esta combinacion, o null." }
+        }
+      }
+    }
+  }
+}
