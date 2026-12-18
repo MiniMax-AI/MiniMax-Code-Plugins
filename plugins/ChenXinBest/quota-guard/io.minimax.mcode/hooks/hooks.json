@@ -1,0 +1,17 @@
+{
+  "$schema": "https://minimax.io/schemas/mcode-hooks/0.1.0/hooks.schema.json",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "command": "node",
+        "args": [
+          "${PLUGIN_ROOT}/io.minimax.mcode/hooks/scripts/quota-guard-gate.mjs"
+        ],
+        "matcher": "^(bash|write|edit|task|web_fetch|web_search)$",
+        "regex": true,
+        "timeout": 10000,
+        "once": false
+      }
+    ]
+  }
+}

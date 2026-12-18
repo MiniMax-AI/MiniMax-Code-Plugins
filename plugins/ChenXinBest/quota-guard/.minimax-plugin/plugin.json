@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "quota-guard",
+  "displayName": "Quota Guard",
+  "version": "1.0.0",
+  "description": "Token Plan 窗口额度守卫：自动监控 mmx 套餐余额，时段额度用完且周额度未耗尽时拦截工作工具并安排定时任务在窗口刷新后自动继续。",
+  "author": "ChenXinBest",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "查看当前套餐窗口额度还剩多少",
+    "额度用完时暂停工作并在窗口刷新后继续"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": ["skills/quota-guard/SKILL.md"],
+  "hooks": ["hooks/hooks.json"]
+}

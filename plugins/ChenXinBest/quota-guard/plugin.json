@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "quota-guard",
+  "version": "1.0.0",
+  "description": "Token Plan 窗口额度守卫：自动监控 mmx 套餐余额，时段额度用完且周额度未耗尽时拦截工作工具并安排定时任务在窗口刷新后自动继续。",
+  "author": {
+    "name": "ChenXinBest",
+    "url": "https://github.com/ChenXinBest"
+  },
+  "license": "Apache-2.0",
+  "keywords": ["quota", "token-plan", "mcode", "hooks", "productivity"]
+}
