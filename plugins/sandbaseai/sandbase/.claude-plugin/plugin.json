@@ -1,0 +1,23 @@
+{
+  "name": "sandbase",
+  "version": "0.1.0",
+  "description": "Find AI models and data APIs, inspect current prices and inputs, and run selected tools using your SandBase account.",
+  "author": {
+    "name": "SandBase"
+  },
+  "homepage": "https://www.sandbase.ai",
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "sandbase": {
+      "type": "stdio",
+      "command": "mcp-remote",
+      "args": [
+        "https://api.sandbase.ai/v1/mcp",
+        "--transport",
+        "http-only",
+        "--header",
+        "Authorization:Bearer ${SANDBASE_API_KEY}"
+      ]
+    }
+  }
+}
