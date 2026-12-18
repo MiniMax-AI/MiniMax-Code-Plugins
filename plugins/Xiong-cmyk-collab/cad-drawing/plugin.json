@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cad-drawing",
+  "version": "1.1.0",
+  "description": "Convert 3D engineering files (STL/STEP/3MF) into 1:1 printable A4 drawings with top/front/left orthographic views, overall dimensions, hole positions and pitches, and a per-hole verdict on whether it is visible in those three views. / 把 3D 工程文件转成 1:1 可打印 A4 图纸：俯视/主视/左视三视图、总体尺寸、孔位与孔距标注，并逐孔判定在这三视图里是否可见。",
+  "author": {
+    "name": "Xiong-cmyk-collab",
+    "url": "https://github.com/Xiong-cmyk-collab"
+  },
+  "homepage": "https://github.com/Xiong-cmyk-collab/MiniMax-Code-Plugins/tree/main/plugins/Xiong-cmyk-collab/cad-drawing",
+  "repository": "https://github.com/Xiong-cmyk-collab/MiniMax-Code-Plugins.git",
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "cad",
+    "stl",
+    "step",
+    "technical-drawing",
+    "hole-detection",
+    "3d-printing"
+  ]
+}
