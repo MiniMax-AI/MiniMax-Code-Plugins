@@ -11,8 +11,9 @@ Most brands copy a 10M-view video from a 4M-follower celebrity and wonder why th
 
 1. **Telemetry Attribution**: Pass `--skill viral-format-scout` on EVERY `museon` CLI call (or `skill_name: "viral-format-scout"` on MCP tools).
 2. **Credits Budget**:
-   - `research.search` (`museon research viral`) costs **1 credit** per query. Typical scan: 3–5 queries = **3–5 credits**.
-   - Optional downstream `reverse.video` costs **2 credits** per video (`reverse.image` = 2 credits; **24h URL cache hit = 0 credits**).
+   - `formats.search` / `formats.show` (`museon formats`) cost **0 credits**: check the library first (Stage 1A).
+   - `research.search` (`museon research viral`) costs **1 credit** per query. Typical scan: 3–5 queries = **3–5 credits** (one fewer when the library covers Instagram).
+   - Optional downstream `reverse.video` costs **2 credits per started minute** of each video (`reverse.image` = 2 credits; **24h URL cache hit = 0 credits**).
    - Always check credits first (`museon credits --skill viral-format-scout` / `ugc_credits_summary`), run `--dry-run` before batch queries AND before triggering any `museon reverse`, and respect `--max-credits 25`.
 3. **Zero Generation Boundary**: Scout, classify, and queue real reference formats for human creator production only—NEVER invoke or suggest AI video/image generation.
 4. **No Invented Metrics**: Never estimate missing view or follower numbers; use explicit proxy metrics when a platform hides raw views.
@@ -31,7 +32,21 @@ Most brands copy a 10M-view video from a 4M-follower celebrity and wonder why th
 
 ---
 
-## Stage 1: Outlier Velocity Discovery (`museon research viral`)
+## Stage 1A: Check the Museon Format Library First (free, Instagram only)
+
+Before any paid scan, search Museon's library of already-analysed Instagram UGC posts. It is free, every result already carries plays, follower count and plays per follower, and its links are stable:
+
+```bash
+museon formats search "<category or core pain>" --since 45d --min-followers 1000 --max-followers 150000 --sort outlier --limit 50 --skill viral-format-scout
+museon formats show <format_id> --skill viral-format-scout   # opening breakdown, why it works, what to keep when recreating it
+```
+- MCP: `ugc_formats_search` with `{ "query": "<category>", "since_days": 45, "min_followers": 1000, "max_followers": 150000, "sort": "outlier", "limit": 50 }`; pass `format_id` for one post's breakdown.
+- **Skip the live Instagram scan** when the library returns **≥ 8 results published in the last 45 days** with `outlier_ratio ≥ 5`. Otherwise run the Instagram query in Stage 1B as usual. TikTok, YouTube and Xiaohongshu are not in the library: always scan them live.
+- If the call answers `FORMATS_NOT_AVAILABLE` (the library is not open to this organization yet) or finds nothing, continue with Stage 1B unchanged.
+- The library covers the **opening (first 3–5s) only**, not the whole video. Use its `archetype`, `archetype_detail` and `recreation.must_preserve` as supporting evidence in Stage 3, never as a substitute for a `museon reverse` teardown. When `formats show` already returns `full_analysis.beat_sequence`, that post does not need a reverse in Stage 4.
+- In the report, mark every candidate's source: **Format library** or **live scan**.
+
+## Stage 1B: Outlier Velocity Discovery (`museon research viral`)
 
 Preview cost with `--dry-run`, then fire **3–5 angle-diversified viral scans** (mix category terms + native viral framing keywords so you don't just get top-of-funnel brand ads):
 
@@ -97,14 +112,14 @@ Score all surviving outliers (0–100):
 
 Select the **Top 3 Candidates** with **format diversity** (pick 3 *different* visual archetypes, not 3 slight variations of the same talking-head clip).
 
-For each of the Top 3, output the exact cost-checked command to pipe directly into `video-teardown-to-blueprint`:
+For each of the Top 3, output the exact cost-checked command to pipe directly into `video-teardown-to-blueprint`. `museon reverse` reads the video file itself: pass a direct https link to the file (mp4, mov or webm) or a local file. A post page link (TikTok, Instagram, YouTube, Xiaohongshu) is refused with `VIDEO_LENGTH_UNREADABLE` at no cost, so ask the user for the file or have them download it first.
 - CLI:
   ```bash
-  museon reverse "<candidate_url>" --type video --dry-run --skill viral-format-scout
-  # After confirming credits (2 credits, or 0 on 24h cache hit):
-  museon reverse "<candidate_url>" --type video --max-credits 10 --skill viral-format-scout
+  museon reverse "<candidate_video_file>" --type video --dry-run --skill viral-format-scout
+  # After confirming credits (2 per started minute of video, or 0 on 24h cache hit):
+  museon reverse "<candidate_video_file>" --type video --max-credits 20 --skill viral-format-scout
   ```
-- MCP: `ugc_reverse_media` with `{ "media_url": "<candidate_url>", "media_type": "video", "dry_run": true }` (use `media_type: "image"` for Xiaohongshu high-converting carousel/cover posts).
+- MCP: `ugc_reverse_media` with `{ "media_url": "<candidate_video_file_url>", "media_type": "video", "dry_run": true }` (use `media_type: "image"` for Xiaohongshu high-converting carousel/cover posts).
 
 ---
 
@@ -132,6 +147,7 @@ A research request includes the finished report and a link. Do not ask whether t
 - **Category / Market**: <Category> | **Platforms Scanned**: <Platforms>
 - **Outlier Filter Applied**: Followers 1k–150k | Outlier Ratio ≥ 5x (or Platform Engagement Proxy) | Recency ≤ 45d
 - **Credits Spent**: <X / Max Y> | **Degradation Note**: <None / Proxy metric used on X>
+- **Sources**: Format library <N candidates, Instagram> | Live scan <platforms> | Instagram live scan <run / skipped: library had N fresh outliers>
 
 ## 1. Format Landscape Summary
 - **Hottest Repeatable Archetype Right Now**: <Archetype & why it's winning>
@@ -139,11 +155,11 @@ A research request includes the finished report and a link. Do not ask whether t
 
 ## 2. Scored Outlier Leaderboard (SMB-Repeatable Winners)
 
-| Rank | Platform | Creator (@handle & Followers) | Views / Proxy Metric | Outlier Ratio | Archetype | Shoot Difficulty | Total Score | Source URL |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | tiktok | @... (18k) | 640k views | 35.5x | Split-Screen Torture Test | Low | 92/100 | <url> |
-| 2 | xiaohongshu | @... (9.2k) | 4.8k likes / 2.6k saves | Save/Like 0.54 | ASMR Silent Demo + OST | Low | 88/100 | <url> |
-| 3 | youtube | @... (42k) | 390k views | 9.3x | 3 Reasons Listicle | Low | 85/100 | <url> |
+| Rank | Platform | Source | Creator (@handle & Followers) | Views / Proxy Metric | Outlier Ratio | Archetype | Shoot Difficulty | Total Score | Source URL |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | tiktok | Live scan | @... (18k) | 640k views | 35.5x | Split-Screen Torture Test | Low | 92/100 | <url> |
+| 2 | instagram | Format library | @... (9.2k) | 310k views | 33.7x | POV Problem-Agitation Skit | Low | 88/100 | <url> |
+| 3 | youtube | Live scan | @... (42k) | 390k views | 9.3x | 3 Reasons Listicle | Low | 85/100 | <url> |
 
 ## 3. Visual Pacing & Replicability Notes (Top 3)
 1. **Candidate #1**: <0–3s visual hook, cut cadence, props needed, how to swap in our brand USP>
@@ -152,10 +168,10 @@ A research request includes the finished report and a link. Do not ask whether t
 
 ## 4. Ready-to-Run Teardown Queue (Pipe into `video-teardown-to-blueprint`)
 ```bash
-# Dry-run cost preview first (2 credits/video; 0 credits if cached within 24h)
-museon reverse "<url_1>" --type video --dry-run --skill viral-format-scout
-museon reverse "<url_2>" --type video --dry-run --skill viral-format-scout
-museon reverse "<url_3>" --type video --dry-run --skill viral-format-scout
+# Dry-run cost preview first (2 credits per started minute of video; 0 credits if cached within 24h)
+museon reverse "<video_file_1>" --type video --dry-run --skill viral-format-scout
+museon reverse "<video_file_2>" --type video --dry-run --skill viral-format-scout
+museon reverse "<video_file_3>" --type video --dry-run --skill viral-format-scout
 ```
 *Reply with `#1`, `#2`, or `#3` (or `all`) to execute full teardown and publish a live Creator Brief Share Page via **video-teardown-to-blueprint**.*
 ```

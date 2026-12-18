@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "museon",
-  "version": "1.0.0",
-  "description": "Museon UGC Ops v2 MCP and social media growth skills: competitor radar, VOC pain-point mining, viral teardown, hook library, creator briefs, campaign diagnosis, account health audit, and API-only publishing.",
+  "version": "1.0.1",
+  "description": "MuseOn Social Growth — MuseOn connects your AI assistant to social media research, content creation, creator marketing, publishing, and analytics tools. Use it to understand your market, discover what content works, and turn insights into your next campaign.",
   "author": {
-    "name": "Museon",
+    "name": "MuseOn",
     "email": "ops@museon.ai",
     "url": "https://www.museon.ai"
   },
@@ -20,6 +20,10 @@
     "instagram",
     "youtube",
     "xiaohongshu",
-    "mcp"
+    "mcp",
+    "social-growth",
+    "influencer-marketing",
+    "competitor-analysis",
+    "ad-intelligence"
   ]
 }

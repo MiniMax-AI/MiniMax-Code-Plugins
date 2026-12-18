@@ -34,6 +34,17 @@ Cold-seeding random lifestyle accounts wastes up to 70% of SMB creator budgets o
 
 ## Stage 1: Multi-Competitor Creator Extraction (`museon research creator`)
 
+**Instagram: check the free creator library first.** It finds creators whose analysed posts mention the name you search:
+
+- CLI:
+  ```bash
+  museon creators search "<competitor_1>" --max-followers 150000 --limit 50 --skill creator-overlap-finder
+  museon creators show <username> --skill creator-overlap-finder
+  ```
+- MCP: `ugc_creators_search` (`query`, `max_followers`, `country`, `niche`), then `username` for one creator's best posts.
+
+Search each competitor. Open a creator's posts before counting the competitor as covered: a match can come from similar wording. Skip the paid Instagram query for a competitor once the library gives 8+ confirmed creators. Nothing found, or `FORMATS_NOT_AVAILABLE`: use the paid search below. The library covers Instagram only.
+
 Preview total cost with `--dry-run`, then query each competitor cleanly across the target platform(s):
 
 - **Overseas (`tiktok`, `instagram`, `youtube`)**:

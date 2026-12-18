@@ -29,7 +29,7 @@ High-converting UGC scripts are never invented in a meeting room—they are lift
    - **`selling_points`**: What our product genuinely solves (used in Stage 4 to separate actionable angles from out-of-scope product feedback).
    - **`forbidden_terms`**: Hard-blocked words/claims that must never enter scripts or hooks.
    - **`known_competitors`**: Top 2–4 direct competitors whose unhappy buyers are our cheapest acquisition pool.
-   - **`target_markets`**: Determines overseas (`tiktok`, `instagram`, `youtube`) vs domestic (`xiaohongshu`; research on `douyin` and `bilibili` is not available yet) query syntax and cultural register.
+   - **`target_markets`**: Determines overseas (`tiktok`, `instagram`, `youtube`, plus the community platforms `reddit`, `x` and `linkedin` for B2B) vs domestic (`xiaohongshu`; research on `douyin` and `bilibili` is not available yet) query syntax and cultural register.
 
 ---
 
@@ -44,7 +44,10 @@ Preview credits with `--dry-run` first, then run targeted `museon research voc` 
   museon research voc "<competitor> regret OR broke OR waste of money" --platform tiktok --limit 25 --dry-run --skill voc-painpoint-miner
   museon research voc "<competitor> regret OR broke OR waste of money" --platform tiktok --limit 25 --max-credits 20 --skill voc-painpoint-miner
   museon research voc "<category> stopped working OR hate" --platform youtube --limit 25 --max-credits 20 --skill voc-painpoint-miner
+  museon research voc "<competitor> regret OR waste of money" --platform reddit --limit 25 --max-credits 20 --skill voc-painpoint-miner
+  museon research voc "<reddit_post_url>" --platform reddit --limit 25 --max-credits 20 --skill voc-painpoint-miner
   ```
+  A post URL reads that thread's comments instead of searching (on `x`, a post ID works too).
 - **Domestic (`xiaohongshu`)**:
   ```bash
   museon research voc "<竞品> 踩雷 劝退 拔草" --platform xiaohongshu --limit 25 --max-credits 20 --skill voc-painpoint-miner

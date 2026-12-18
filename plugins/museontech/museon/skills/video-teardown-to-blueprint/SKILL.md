@@ -11,10 +11,10 @@ Handing a creator a raw TikTok or Douyin link with "shoot something like this" p
 
 1. **Telemetry Attribution**: Pass `--skill video-teardown-to-blueprint` on EVERY `museon` CLI call (or `skill_name: "video-teardown-to-blueprint"` on MCP tools).
 2. **Mandatory Cost Check & 24h Cache Leverage**:
-   - `reverse.video` and `reverse.image` each cost **2 credits**; **24-hour URL cache hit costs 0 credits**!
+   - `reverse.video` costs **2 credits per started minute** of the video (a 45-second video is 2, a 3-minute video is 6) and takes videos up to **10 minutes**; `reverse.image` costs **2 credits**; **24-hour URL cache hit costs 0 credits**!
    - `brief.create` costs **0 credits**.
-   - **ALWAYS** run `--dry-run` (or `dry_run: true` in `ugc_reverse_media`) BEFORE executing a reverse job so you see whether it is a 0-credit cache hit or a 2-credit fresh run, and verify balance via `museon credits --skill video-teardown-to-blueprint` (`ugc_credits_summary`).
-   - Enforce `--max-credits 10` for single teardowns (or `--max-credits 25` for multi-video batches).
+   - **ALWAYS** run `--dry-run` (or `dry_run: true` in `ugc_reverse_media`) BEFORE executing a reverse job so you see whether it is a 0-credit cache hit or what the fresh run costs for this video's length, and verify balance via `museon credits --skill video-teardown-to-blueprint` (`ugc_credits_summary`).
+   - Enforce `--max-credits 20` for single teardowns (the most a 10-minute video costs) and `--max-credits 25` for multi-video batches.
 3. **Strict No-Generation Boundary**: This skill produces human-shootable director blueprints and shareable Creator Briefs ONLY. NEVER invoke or promise AI video/image generation.
 4. **Compliance Redline**: Every spoken variant and `onscreen_text` MUST be scrubbed against `brand.forbidden_terms` before publishing the brief.
 
@@ -36,6 +36,7 @@ Handing a creator a raw TikTok or Douyin link with "shoot something like this" p
   - Target platform & aspect ratio (`tiktok`, `instagram`, `youtube` Shorts, `xiaohongshu`, `douyin`, `bilibili` — typically `9:16` vertical, or `16:9` for Bilibili/YouTube long-form, `3:4` for Xiaohongshu cover/图文).
 
 ### 0.2 Mandatory Dry-Run & Cache Check
+- `museon reverse` reads the video file itself: pass a direct https link to the file (mp4, mov or webm) or a local file. A post page link (TikTok, Instagram, YouTube, Xiaohongshu) is refused with `VIDEO_LENGTH_UNREADABLE` at no cost, so ask the user for the file or have them download it first.
 - CLI:
   ```bash
   # Video teardown dry-run (checks 24h URL cache + estimated credits)
@@ -45,7 +46,7 @@ Handing a creator a raw TikTok or Douyin link with "shoot something like this" p
   museon reverse "<media_url>" --type image --dry-run --skill video-teardown-to-blueprint
   ```
 - MCP: `ugc_reverse_media` with `{ "media_url": "<media_url>", "media_type": "video", "dry_run": true }`.
-- Confirm: if `cache_hit: true`, cost is **0 credits**; if fresh, confirm `estimated_credits` (2 for a video or an image) is within `--max-credits`.
+- Confirm: if `cache_hit: true`, cost is **0 credits**; if fresh, confirm `estimated_credits` (2 per started minute for a video, 2 for an image) is within `--max-credits`.
 
 ---
 
@@ -53,9 +54,9 @@ Handing a creator a raw TikTok or Douyin link with "shoot something like this" p
 
 - CLI:
   ```bash
-  museon reverse "<media_url>" --type video --max-credits 10 --skill video-teardown-to-blueprint
+  museon reverse "<media_url>" --type video --max-credits 20 --skill video-teardown-to-blueprint
   ```
-- MCP: `ugc_reverse_media` (`dry_run: false`, `max_credits: 10`). If resuming or inspecting an earlier teardown, call `ugc_reverse_get` with `reverse_id`.
+- MCP: `ugc_reverse_media` (`dry_run: false`, `max_credits: 20`). If resuming or inspecting an earlier teardown, call `ugc_reverse_get` with `reverse_id`.
 - Capture the returned `reverse_id`, `reference_video_url`, `reference_poster_url`, `reference_duration_sec`, keyframes, transcript, and scene segments.
 
 ---
@@ -123,10 +124,10 @@ Save the structured blueprint as a brief (`0 credits`). It is private until shar
 
 ## Graceful Degradation & Platform Fetch Failures
 
-- If the reference social URL is **geo-blocked, private, deleted, or rate-limited** during `museon reverse`:
+- If `museon reverse` cannot read the reference (a post page link instead of the file, or a file that is **geo-blocked, private, deleted, or rate-limited**):
   1. Surface the exact error code and `suggested_action` immediately—do NOT hallucinate timestamps, transcript lines, or unseen visual cuts.
   2. Offer 2 clean fallbacks:
-     - Ask the user for a direct downloadable media URL or alternate platform mirror (e.g., the same creator's YouTube Shorts / Xiaohongshu mirror).
+     - Ask the user for a direct https link to the video file (mp4, mov or webm) or the downloaded local file. A mirror on another platform does not help: its post page link is refused too.
      - If the user has keyframe screenshots or Xiaohongshu carousel images, run an image teardown instead (`museon reverse "<image_url>" --type image --dry-run --skill video-teardown-to-blueprint`, 2 credits) and still publish a clean Creator Brief via `museon brief create`.
 
 ---
@@ -140,7 +141,7 @@ Save the structured blueprint as a brief (`0 credits`). It is private until shar
 > *(Send this single link directly to creators—includes synced reference video, timecoded shot list, A/B hooks, and forbidden-term guardrails.)*
 
 - **Brand**: <Brand Name> | **Platform**: `<platform>` (`<aspect_ratio>`) | **Target Duration**: `<X>s`
-- **Reverse ID**: `<reverse_id>` | **Cache Hit**: `<Yes (0 credits) / No (2 credits)>`
+- **Reverse ID**: `<reverse_id>` | **Cache Hit**: `<Yes (0 credits) / No (<credits charged>)>`
 - **Forbidden Terms Compliance**: `PASS` (Blocked: `<brand.forbidden_terms>`)
 
 ## 1. Why the Reference Works (6-Layer Director Audit)

@@ -1,21 +1,20 @@
 ---
 name: hook-remix-for-brand
-description: Search Museon's hook library by keyword, download reference clips and subtitles, and rewrite 3 concrete brand-safe A/B/C 0-3s spoken, visual, and on-screen-text hooks across overseas (TikTok, Instagram, YouTube) and domestic (Xiaohongshu, Douyin, Bilibili) markets with zero media generation.
+description: Search Museon's library of analysed UGC posts for openings that work, study their breakdown, and rewrite 3 concrete brand-safe A/B/C 0-3s spoken, visual, and on-screen-text hooks across overseas (TikTok, Instagram, YouTube) and domestic (Xiaohongshu, Douyin, Bilibili) markets with zero media generation.
 ---
 
 # Hook Remix for Brand (高转化 Hook 套壳改写)
 
-In both organic short-form video and paid UGC (TikTok Spark Ads, Meta Reels, Douyin Dou+, Xiaohongshu 聚光), **~70% of creative performance variance happens in the first 3 seconds** (Thumbstop Rate / 3-second Hold Rate). Recording **one** core video body paired with **3 modular 0–3s hooks (A/B/C)** triples creative testing velocity at almost zero marginal creator cost. This skill pulls proven hook structures from Museon's Hook Library, downloads reference clips/subtitles for your creators, and rewrites razor-sharp, brand-compliant 0–3s hooks.
+In both organic short-form video and paid UGC (TikTok Spark Ads, Meta Reels, Douyin Dou+, Xiaohongshu 聚光), **~70% of creative performance variance happens in the first 3 seconds** (Thumbstop Rate / 3-second Hold Rate). Recording **one** core video body paired with **3 modular 0–3s hooks (A/B/C)** triples creative testing velocity at almost zero marginal creator cost. This skill pulls proven opening structures from Museon's Format library, links the original posts for your creators, and rewrites razor-sharp, brand-compliant 0–3s hooks.
 
 ## Operating Rules & Cost Guardrails
 
 1. **Telemetry Attribution**: Pass `--skill hook-remix-for-brand` on EVERY `museon` CLI call (or `skill_name: "hook-remix-for-brand"` on MCP tools).
 2. **Credits Budget**:
-   - `hooks.search` = **0 credits**
-   - `hooks.download` = **0 credits**
+   - `formats.search` / `formats.show` = **0 credits**
    - `brief.create` = **0 credits**
    - Verify account status with `museon credits --skill hook-remix-for-brand` (`ugc_credits_summary`). If the user also asks to combine this with an upstream `research` or `reverse` lookup, ALWAYS enforce `--dry-run` and `--max-credits 15` before any paid call.
-3. **Strict No-Generation Boundary**: Deliver human-shootable scripts, visual shooting directions, on-screen text specs, and downloaded reference hook assets ONLY. NEVER invoke or promise AI video/image generation.
+3. **Strict No-Generation Boundary**: Deliver human-shootable scripts, visual shooting directions, on-screen text specs, and links to the reference posts ONLY. NEVER invoke or promise AI video/image generation.
 4. **Zero Forbidden Terms**: Every single word in every A/B/C hook (both spoken script and on-screen text) MUST pass a strict check against `brand.forbidden_terms` and platform ad policies.
 
 ---
@@ -37,35 +36,32 @@ In both organic short-form video and paid UGC (TikTok Spark Ads, Meta Reels, Dou
 
 ---
 
-## Stage 1: Precision Hook Library Search (`museon hooks search`)
+## Stage 1: Find Reference Openings (`museon formats search`)
 
-Search with **2–3 different keywords** (the category, the core pain, the promised result) so your final A/B/C test matrix tests genuinely different psychological triggers rather than 3 rewordings of the same line. The library matches keywords only (no hook-type, platform or score filter), so sort each candidate into one of the 7 `hook_types` yourself from its `name`, `tags` and `pov_text`:
+Search with **2–3 different keywords** (the category, the core pain, the promised result) so your final A/B/C test matrix tests genuinely different psychological triggers rather than 3 rewordings of the same line. Sort each candidate into one of the 7 `hook_types` yourself from its `hook_name` and `opening`:
 
 - CLI:
   ```bash
-  museon hooks search "<category keyword>" --limit 20 --skill hook-remix-for-brand
-  museon hooks search "<core pain keyword>" --limit 20 --skill hook-remix-for-brand
-  museon hooks search "<promised result keyword>" --limit 20 --skill hook-remix-for-brand
-
-  # Domestic markets: search in Chinese
-  museon hooks search "<品类或痛点关键词>" --limit 20 --skill hook-remix-for-brand
+  museon formats search "<category keyword>" --since 90d --sort outlier --limit 20 --skill hook-remix-for-brand
+  museon formats search "<core pain keyword>" --since 90d --sort outlier --limit 20 --skill hook-remix-for-brand
+  museon formats search "<promised result keyword>" --since 90d --sort outlier --limit 20 --skill hook-remix-for-brand
   ```
-- MCP: `ugc_hooks_search` (`query`, `limit`).
-- Select **Top 2–3 Reference Hooks** that cover different `hook_types`, are shootable on an SMB smartphone budget, and fit our SKU structurally.
+- MCP: `ugc_formats_search` (`query`, `since_days`, `sort`, `limit`).
+- The library holds Instagram posts. For the other platforms take the structure and adapt its pacing and language.
+- Select **Top 2–3 Reference Openings** that cover different `hook_types`, are shootable on an SMB smartphone budget, and fit our SKU structurally.
 
 ---
 
-## Stage 2: Download Reference Clips & Subtitles (`museon hooks download`)
-
-Download the winning reference hook assets locally so creators and editors can match the exact opening timing, camera motion, and cadence:
+## Stage 2: Read Each Breakdown (`museon formats show`)
 
 - CLI:
   ```bash
-  museon hooks download <hook_id_1> --out ./hooks-pack/<brand_slug> --skill hook-remix-for-brand
-  museon hooks download <hook_id_2> --out ./hooks-pack/<brand_slug> --skill hook-remix-for-brand
+  museon formats show <format_id_1> --skill hook-remix-for-brand
+  museon formats show <format_id_2> --skill hook-remix-for-brand
   ```
-- MCP: `ugc_hooks_download` (`hook_id`).
-- Inspect the downloaded reference subtitle/SRT & timing metadata to extract the **0.0s–3.0s 3-Track Skeleton**:
+- MCP: `ugc_formats_search` with `format_id`.
+- Use `three_second_description`, `opening.on_screen_text`, `opening.audio_and_speech` and `recreation.must_preserve`. There is no video file to download: give creators the `permalink` to watch.
+- Extract the **0.0s–3.0s 3-Track Skeleton**:
   1. **Visual Beat (0.0s–1.5s)**: Exact motion/frame disruption that stops the thumb before audio even registers.
   2. **Spoken Cadence**: Strict breath/word budget—**≤ 12–15 English words** or **≤ 18–22 Chinese characters** so the hook completes cleanly inside 3.0 seconds without rushing.
   3. **On-Screen Text (OST)**: **≤ 6–8 English words** or **≤ 10 Chinese characters**, engineered for sound-off scrolling inside safe zones.
@@ -74,7 +70,7 @@ Download the winning reference hook assets locally so creators and editors can m
 
 ## Stage 3: Rewrite 3 Brand-Native A/B/C Modular Hooks
 
-For the target campaign/product, craft **3 concrete, shoot-ready 0–3s variants** anchored to the downloaded winning structures:
+For the target campaign/product, craft **3 concrete, shoot-ready 0–3s variants** anchored to the selected winning structures:
 
 - **Variant A — Direct Pain / Utility (`pain_point` / `result_first`)**:
   Calls out the exact buyer frustration + flashes visual relief within 1.5s.
@@ -110,16 +106,16 @@ If the user wants to hand these hooks directly to creators (or attach them to an
     --skill hook-remix-for-brand
   ```
   The brief is private until shared. After the user agrees that anyone with the link may read it: `museon brief share <brief_id> --yes --skill hook-remix-for-brand`.
-- MCP: `ugc_brief_create` — populate `hook_ids` with the downloaded hook IDs, put Variants A/B/C into `segments[0].spoken_variants` (`start_sec: 0`, `end_sec: 3`, `role: "hook"`), attach `selling_points` and `forbidden_terms`, and return the live **`/share/brief/<share_token>`** URL!
+- MCP: `ugc_brief_create` — put Variants A/B/C into `segments[0].spoken_variants` (`start_sec: 0`, `end_sec: 3`, `role: "hook"`), attach `selling_points` and `forbidden_terms`, and return the live **`/share/brief/<share_token>`** URL!
 
 ---
 
 ## Graceful Degradation & Sparse Hook Results
 
-- If `museon hooks search` returns sparse or zero hits for an ultra-niche category or a specific platform (or if a download mirror is temporarily rate-limited):
-  1. Broaden the search query to the parent category or problem archetype (e.g., `"acne serum"` -> `"skincare routine"`, `"便携咖啡机"` -> `"桌面好物"`).
-  2. Pull proven structural winners from a cross-platform equivalent (e.g., adapt a proven `comparison` hook structure to `douyin` or `xiaohongshu` pacing) and explicitly mark **`Cross-Platform Structural Adaptation`** in the deliverable.
-  3. If a single `hook_id` download fails, fall back to the next best candidate and report the skipped ID cleanly.
+- If `museon formats search` returns sparse or zero hits for an ultra-niche category:
+  1. Broaden the search query to the parent category or problem archetype (e.g., `"acne serum"` -> `"skincare routine"`, `"portable espresso maker"` -> `"desk setup"`), or drop `--since`.
+  2. Pull a proven structure from a neighbouring category and explicitly mark **`Cross-Category Structural Adaptation`** in the deliverable.
+- If the call answers `FORMATS_NOT_AVAILABLE` or is rate-limited, say so and write the variants from brand context alone, marked **`No Reference Opening`**.
 
 ---
 
@@ -129,27 +125,27 @@ If the user wants to hand these hooks directly to creators (or attach them to an
 # Modular 0–3s Hook Remix Pack — <Brand Name>
 
 - **Brand Context**: <Brand> (<Category>) | **Target Platform**: `<platform>`
-- **Credits Spent**: `0 credits` (Hook Library + Download + Optional Brief)
-- **Downloaded Reference Hooks**:
-  - `<hook_id_1>` (`<hook_type>`) -> Saved to `<local_dir_path>`
-  - `<hook_id_2>` (`<hook_type>`) -> Saved to `<local_dir_path>`
+- **Credits Spent**: `0 credits` (Format Library + Optional Brief)
+- **Reference Openings**:
+  - `<format_id_1>` (`<hook_type>`) -> `<permalink>`
+  - `<format_id_2>` (`<hook_type>`) -> `<permalink>`
 - **Optional Live Brief Share URL**: `<base_url>/share/brief/<share_token>` *(if created)*
 
 ## Modular A/B/C 0–3s Hook Cards (Film All 3 + 1 Shared Body)
 
-### Variant A — <Angle Name> (`<hook_type>`, Based on `<hook_id_1>`)
+### Variant A — <Angle Name> (`<hook_type>`, Based on `<format_id_1>`)
 - **Spoken Line (0.0–3.0s)**: `"<Native brand-safe spoken line, ≤15 EN words / ≤22 ZH chars>"`
 - **Visual Direction (0.0–3.0s)**: <Exact opening frame, hand motion, prop/product timing, cut at 1.2s>
 - **On-Screen Text (OST)**: `<≤8 EN words / ≤10 ZH chars, safe-zone placement>`
 - **Director Do / Don't**: **Do**: <...> | **Don't**: <...>
 
-### Variant B — <Angle Name> (`<hook_type>`, Based on `<hook_id_2>`)
+### Variant B — <Angle Name> (`<hook_type>`, Based on `<format_id_2>`)
 - **Spoken Line (0.0–3.0s)**: `"<...>"`
 - **Visual Direction (0.0–3.0s)**: <...>
 - **On-Screen Text (OST)**: `<...>`
 - **Director Do / Don't**: **Do**: <...> | **Don't**: <...>
 
-### Variant C — <Angle Name> (`<hook_type>`, Based on `<hook_id_3 or cross-structure>`)
+### Variant C — <Angle Name> (`<hook_type>`, Based on `<format_id_3 or cross-structure>`)
 - **Spoken Line (0.0–3.0s)**: `"<...>"`
 - **Visual Direction (0.0–3.0s)**: <...>
 - **On-Screen Text (OST)**: `<...>`

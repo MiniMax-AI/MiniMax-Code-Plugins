@@ -13,6 +13,7 @@ Launching a creator seeding or UGC campaign and reviewing results a month later 
 2. **Credits Budget**:
    - `campaign.diagnose` costs **0 credits**.
    - `campaign.list`, `watch.list`, `watch.create`, `events.pull`, and `telemetry.summary` all cost **0 credits**!
+   - `campaign.track` costs **1 credit a day per creator, their posts included, and 0.3 per post added by link, even when its creator is tracked**, only on days they are refreshed. Tracking pauses when credits run out and resumes when there are credits again.
    - Always check balance first (`museon credits --skill campaign-health-digest` / `ugc_credits_summary`). When diagnosing a batch of campaigns (>3), run `--dry-run` first and enforce `--max-credits 10`.
 3. **Tenancy & Scope**: Organization-only tenancy. Zero video/image generation tools or claims.
 4. **No False Creator Accusations**: Always check data freshness (`last_synced_at`) before marking a creator overdue or deleted; separate confirmed fulfillment gaps from platform sync lag.
@@ -24,7 +25,7 @@ Launching a creator seeding or UGC campaign and reviewing results a month later 
 1. If `campaign_id` is not explicitly provided, list active campaigns (`0 credits`):
    - CLI: `museon campaign list --skill campaign-health-digest`
    - MCP: `ugc_campaign_list`
-   *(If launching a brand-new campaign first, use `museon campaign create` / `ugc_campaign_create`, 0 credits. To enroll newly spotted creator handles or post URLs into tracking, run `museon campaign track <campaign_id> --creators "<urls>" --posts "<urls>" --skill campaign-health-digest` / `ugc_campaign_track`, 0 credits.)*
+   *(If launching a brand-new campaign first, use `museon campaign create` / `ugc_campaign_create`, 0 credits. To enroll newly spotted creator handles or post URLs into tracking, run `museon campaign track <campaign_id> --creators "<urls>" --posts "<urls>" --skill campaign-health-digest` / `ugc_campaign_track`, priced per day as above.)*
 2. Pull recent event history (`0 credits`) to inspect already-emitted alerts (`campaign.outlier_spike`, `campaign.hygiene_alert`, `quota.threshold`):
    - CLI: `museon events list --limit 50 --skill campaign-health-digest`
    - MCP: `ugc_events_pull`
@@ -124,7 +125,7 @@ A watch is an alert rule on a Campaign. It is checked **each time the Campaign i
 
 - **Reporting Window**: <Date / Last 24h or 7d> | **Platforms**: <Platforms>
 - **Sync Health & Degradation Note**: <All platforms fresh / Instagram sync delayed by Xh — held from penalty>
-- **Credits Spent**: `0` (diagnose, watches and events are free)
+- **Credits Spent**: `0` (diagnose, watches and events are free; tracking is charged per day)
 
 ## 1. Executive Scorecard
 | Metric | Current | Target / Baseline | Status |
@@ -157,7 +158,7 @@ A watch is an alert rule on a Campaign. It is checked **each time the Campaign i
 
 ## 5. P2 — Creative Iteration & Shareable Digest Handoff
 1. Reverse-engineer Top Outlier `#1` into next week's scaling brief via **video-teardown-to-blueprint**:
-   `museon reverse "<top_outlier_url>" --type video --dry-run --skill campaign-health-digest`
+   `museon reverse "<top_outlier_video_file>" --type video --dry-run --skill campaign-health-digest` (it needs the video file as a direct file link or a local file; a post page link is refused)
 2. Save this digest as a report page (`0 credits`). Keep it private; add `--public --yes` only after the user agrees to a link anyone can open:
    `museon report create --title "<Campaign Name> Weekly Health Digest" --body-file ./digest.md --campaign <campaign_id> --skill campaign-health-digest`
    (MCP: `ugc_report_publish` with `public: false`; the tool's own default is a public link, so always pass it, and set `public: true` only after the user agrees)
