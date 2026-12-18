@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "karpathy-skills",
+  "displayName": "Karpathy Guidelines",
+  "version": "1.0.0",
+  "description": "Behavioral guidelines that reduce common LLM coding mistakes: think before coding, keep it simple, change only what the task requires, and work to verifiable success criteria.",
+  "author": "forrestchang",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Code",
+  "exampleQueries": [
+    "Apply the Karpathy guidelines while you refactor this module.",
+    "Review my diff for overcomplication and unrelated edits.",
+    "Turn this vague feature request into verifiable success criteria.",
+    "Check whether this change stays surgical and minimal."
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/karpathy-guidelines/SKILL.md"
+  ],
+  "agents": [],
+  "hooks": []
+}
