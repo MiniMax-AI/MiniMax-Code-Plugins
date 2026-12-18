@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentapigate",
+  "version": "1.0.0",
+  "description": "Connect MiniMax Code to 300+ normalized real-time web search, news, B2B firmographic, ATS job, local places, and e-commerce pricing endpoints via AgentAPIGate Streamable HTTP MCP.",
+  "author": {
+    "name": "agentapigate-dev",
+    "url": "https://github.com/agentapigate-dev"
+  },
+  "homepage": "https://agentapigate.ai/mcp",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/agentapigate-dev/agentapigate",
+  "license": "MIT",
+  "keywords": [
+    "web-search",
+    "serp",
+    "b2b-data",
+    "job-postings",
+    "ecommerce",
+    "mcp",
+    "x402"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "agentapigate": {
+          "trust": "untrusted",
+          "timeout": 60
+        }
+      }
+    },
+    "com.openai.interface": {
+      "displayName": "AgentAPIGate Real-Time Web Data",
+      "shortDescription": "300+ normalized read-only SERP, social, B2B, jobs, and e-commerce MCP tools.",
+      "category": "Search & Data"
+    }
+  }
+}
