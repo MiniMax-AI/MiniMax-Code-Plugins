@@ -1,0 +1,12 @@
+{
+  "name": "frp-manager",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve-local.mjs",
+    "check:roundtrip": "node scripts/roundtrip-check.mjs"
+  },
+  "mcode": {
+    "schemaVersion": 2,
+    "miniApp": "./miniapp/miniapp.json"
+  }
+}
