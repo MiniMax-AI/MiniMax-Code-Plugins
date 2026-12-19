@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "prompt-enhance",
+  "displayName": "提示词增强",
+  "version": "0.1.0",
+  "description": "把输入框里的草稿重写为结构化提示词：按钮增强、/enhance 命令、侧栏面板展示，支持复制提示词、回填与撤销。",
+  "author": "dsh-prompt-enhance contributors",
+  "icon": "icon.png",
+  "category": "Other",
+  "exampleQueries": [
+    "帮我把这段草稿整理成结构化提示词：我想做一个批量重命名本地文件的小工具",
+    "用 /enhance 把这段需求描述改写得更清晰，方便交给开发执行",
+    "把输入框里的需求增强后复制到剪贴板，方便覆盖草稿"
+  ],
+  "apps": [],
+  "mcpServers": ["clipboard.mcp.json"],
+  "skills": [],
+  "hooks": ["hooks/hooks.json"]
+}
