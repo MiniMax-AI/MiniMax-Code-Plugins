@@ -31,7 +31,7 @@
 ## 依赖、平台与数据
 
 - **依赖**：无第三方 npm 依赖；扩展本体走宿主模型 `ctx.model.complete`；内置剪贴板 MCP 服务（`mcp/clipboard-server.mjs`）需要本机 `node`。
-- **平台**：MiniMax Code 桌面扩展；剪贴板依赖系统命令——Windows `clip.exe`、macOS `pbcopy`、Linux `wl-copy` / `xclip` / `xsel`（缺少时复制失败并提示）。
+- **平台**：MiniMax Code 桌面扩展；剪贴板依赖系统命令——Windows `powershell.exe`（`Set-Clipboard`，失败时回退 `clip.exe`）、macOS `pbcopy`、Linux `wl-copy` / `xclip` / `xsel`（缺少时复制失败并提示）。
 - **网络与数据**：扩展自身不发起网络请求、无遥测；增强时把输入框草稿文本发给用户当前会话配置的模型服务；剪贴板服务只在本地把文本写入系统剪贴板，不读文件、不联网。
 
 ---
@@ -67,7 +67,7 @@
    `{written:false, reason:'draft'}` 且**不改任何内容**。所以面板点「回填到输入框」前请先清空输入框；
    被拒绝时会明确提示「输入框已有内容：先点输入框按 Ctrl+A 全选、Delete 清空，再点「回填」。」「撤销」同理（它也是 `replace` 写回原文）。
 
-2. **剪贴板走内置 MCP 小服务。** 扩展 API 没有剪贴板接口，所以包内自带 `mcp/clipboard-server.mjs`（Windows `clip.exe` / macOS `pbcopy` / Linux `wl-copy`、`xclip`、`xsel`）。面板主按钮是「复制提示词」：复制后在输入框 Ctrl+A 全选、Ctrl+V 粘贴覆盖；输入框为空时也可用「回填到输入框」一键写回；「撤销」同样要求输入框为空。首次调用若弹授权卡（Allow once），允许即可；想在以后不再弹，可在 MCode 设置→权限里给 `copy_text` 加一条允许规则。
+2. **剪贴板走内置 MCP 小服务。** 扩展 API 没有剪贴板接口，所以包内自带 `mcp/clipboard-server.mjs`（Windows `powershell.exe` 的 `Set-Clipboard`，失败时回退 `clip.exe`；macOS `pbcopy`；Linux `wl-copy`、`xclip`、`xsel`）。面板主按钮是「复制提示词」：复制后在输入框 Ctrl+A 全选、Ctrl+V 粘贴覆盖；输入框为空时也可用「回填到输入框」一键写回；「撤销」同样要求输入框为空。首次调用若弹授权卡（Allow once），允许即可；想在以后不再弹，可在 MCode 设置→权限里给 `copy_text` 加一条允许规则。
 
 3. **没有快捷键 API。** 用 band 按钮或 `/enhance`。
 

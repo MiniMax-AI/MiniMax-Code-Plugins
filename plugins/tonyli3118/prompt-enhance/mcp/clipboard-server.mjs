@@ -18,14 +18,26 @@ const TOOLS = [
 function writeClipboard(text) {
   const input = Buffer.from(text, 'utf8');
   const tries = [];
-  if (process.platform === 'win32') tries.push(['clip.exe', []]);
-  else if (process.platform === 'darwin') tries.push(['pbcopy', []]);
-  else tries.push(['wl-copy', []], ['xclip', ['-selection', 'clipboard']], ['xsel', ['--clipboard', '--input']]);
+  if (process.platform === 'win32') {
+    // Decode stdin explicitly as UTF-8 inside PowerShell: clip.exe reads stdin using the
+    // console/ANSI code page, which garbles non-ASCII text when spawned without a console.
+    const ps = '$ms = New-Object System.IO.MemoryStream; [Console]::OpenStandardInput().CopyTo($ms); $t = [System.Text.Encoding]::UTF8.GetString($ms.ToArray()); Set-Clipboard -Value $t';
+    tries.push({ cmd: 'powershell.exe', args: ['-NoProfile', '-STA', '-Command', ps], input });
+    tries.push({ cmd: 'clip.exe', args: [], input });
+  } else if (process.platform === 'darwin') {
+    tries.push({ cmd: 'pbcopy', args: [], input });
+  } else {
+    tries.push(
+      { cmd: 'wl-copy', args: [], input },
+      { cmd: 'xclip', args: ['-selection', 'clipboard'], input },
+      { cmd: 'xsel', args: ['--clipboard', '--input'], input },
+    );
+  }
   const errors = [];
-  for (const [cmd, args] of tries) {
-    const r = spawnSync(cmd, args, { input, timeout: 5000 });
+  for (const t of tries) {
+    const r = spawnSync(t.cmd, t.args, { input: t.input, timeout: 8000 });
     if (!r.error && r.status === 0) return '';
-    errors.push(cmd + ': ' + (r.error ? r.error.message : 'exit ' + r.status));
+    errors.push(t.cmd + ': ' + (r.error ? r.error.message : 'exit ' + r.status));
   }
   return errors.join('; ');
 }
