@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "clipboard": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./mcp/clipboard-server.mjs"],
+      "env": {},
+      "description": "Writes one text to the system clipboard for the prompt-enhance panel.",
+      "timeout": 15000
+    }
+  }
+}
