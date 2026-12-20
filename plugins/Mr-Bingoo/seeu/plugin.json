@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "seeu",
+  "version": "2.0.0",
+  "description": "Background computer use: MiniMax Code reads app windows, clicks, types and scrolls on your Mac or Windows PC without taking your mouse in most cases, and checks whether each step worked.",
+  "author": {
+    "name": "@Mr_Bingoo",
+    "url": "https://github.com/Mr-Bingoo"
+  },
+  "homepage": "https://github.com/Mr-Bingoo/seeu-computeruse",
+  "repository": "https://github.com/Mr-Bingoo/seeu-computeruse",
+  "license": "MIT",
+  "keywords": ["computer-use", "desktop-automation", "accessibility", "macos", "windows", "mcp"]
+}
