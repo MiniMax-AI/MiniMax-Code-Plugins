@@ -19,7 +19,7 @@
 ## One folder is the release
 
 MiniMax Code Plugins is the community home for Agent Plugins that run in MiniMax Code. Put a
-portable Plugin under `plugins/<github-owner>/<plugin-name>`, open a pull request, and let CI check
+Plugin under `plugins/<github-owner>/<plugin-name>`, open a pull request, and let CI check
 the package users will actually install.
 
 ```text
@@ -30,6 +30,8 @@ No second repository. No catalog JSON. No commit pin to copy. Your Plugin source
 history live together.
 
 ## Ship your first Plugin
+
+Use Node.js >= 22.18.0.
 
 ```bash
 git clone https://github.com/<you>/MiniMax-Code-Plugins.git
@@ -82,16 +84,24 @@ plugin-root/
 └── skills/                   # optional
 ```
 
-This repository is for **Agent capabilities**. TUI Extensions are a separate system and are not
-loaded from this package format.
+### Plugin Extensions
+
+A Plugin Extension runs only in MiniMax Code Desktop. Scaffold one with the following command.
+
+```bash
+npm run create -- <github-owner>/<plugin-name> --extension
+```
+
+Keep `.minimax-plugin/plugin.json` and omit the root `plugin.json` so Desktop loads the Extension.
+See [`examples/hello-mcode-extension`](examples/hello-mcode-extension/) for a working package.
 
 ## The gate is simple
 
 A contribution must:
 
 - live at `plugins/<github-owner>/<plugin-name>`;
-- include `plugin.json`, `README.md`, and `LICENSE`;
-- expose at least one valid Skill or MCP server;
+- include the manifest for its package format, `README.md`, and `LICENSE`;
+- expose at least one valid Skill or MCP server in a portable package, or a Desktop Extension module;
 - document a copyable example, requirements, network access, and data use;
 - contain no secrets, private endpoints, hidden telemetry, native binaries, or symlinks;
 - pass `npm run check` and human review.

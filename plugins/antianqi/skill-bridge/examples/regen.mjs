@@ -1,6 +1,6 @@
 // examples/regen.mjs
 //
-// Regenerate examples/output/task-tracker/ by running the v0.2
+// Regenerate examples/output/task-tracker/ by running the v0.2.1
 // converter pipeline against examples/input/task-tracker/.
 //
 // This is the same code path the MCP `convert` tool uses — it just
@@ -28,6 +28,7 @@ const r = await transformSkill({
   report,
   classify: result,
   outDir,
+  force: true,
 });
 
 console.log('Wrote:');

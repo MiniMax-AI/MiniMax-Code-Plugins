@@ -1,0 +1,223 @@
+/**
+ * One-line descriptions for files and modules ("这个文件是干嘛的").
+ *
+ * Independent of the graph and of any LLM. Sources, highest priority first:
+ *   1. `.repowiki/descriptions.json`  — written by the AI (see SKILL.md) or by hand
+ *   2. the subtitle of a module chapter ("pi-schema — 零开销 JSON Schema 类型构建器")
+ *   3. the file's own leading doc comment / docstring
+ *   4. the module's package manifest description (package.json / Cargo.toml / pyproject.toml)
+ * Anything without a real source gets no description rather than a made-up one.
+ */
+import { existsSync, readFileSync, openSync, readSync, closeSync } from 'node:fs';
+import path from 'node:path';
+
+export const DESCRIPTIONS_FILE = 'descriptions.json';
+const MAX_WIDTH = 110;
+
+/** Read `.repowiki/descriptions.json` → { files: {path: text}, modules: {group: text} }. */
+export function loadDescriptionOverrides(wikiDir) {
+  const out = { files: {}, modules: {} };
+  const p = path.join(wikiDir, DESCRIPTIONS_FILE);
+  if (!existsSync(p)) return out;
+  try {
+    const raw = JSON.parse(readFileSync(p, 'utf8'));
+    for (const key of ['files', 'modules']) {
+      const src = raw && typeof raw[key] === 'object' ? raw[key] : {};
+      for (const [k, v] of Object.entries(src)) {
+        const text = clampSentence(String(v ?? ''));
+        if (text) out[key][k.replace(/\\/gu, '/')] = text;
+      }
+    }
+  } catch {
+    // A half-written or invalid file must never break the build.
+  }
+  return out;
+}
+
+/** Module group for a repo-relative path; must match the graph's grouping. */
+export function moduleGroupOf(relPath) {
+  const parts = relPath.split('/');
+  if (['packages', 'apps', 'crates', 'services'].includes(parts[0]) && parts.length >= 2) {
+    return `${parts[0]}/${parts[1]}`;
+  }
+  if (parts[0] === 'src' && parts.length >= 3) return `src/${parts[1]}`;
+  if (parts.length >= 2) return parts[0];
+  return 'root';
+}
+
+/**
+ * @param {string} repoRoot
+ * @param {string} wikiDir
+ * @param {string[]} relPaths files that need a description
+ * @param {Array<{title: string, referencedFiles?: string[], group?: string}>} pages wiki pages
+ */
+export function buildDescriptions(repoRoot, wikiDir, relPaths, pages = []) {
+  const overrides = loadDescriptionOverrides(wikiDir);
+  const files = {};
+  for (const rel of new Set(relPaths)) {
+    const text = overrides.files[rel] || extractLeadingComment(path.join(repoRoot, rel));
+    if (text) files[rel] = text;
+  }
+
+  const modules = {};
+  const groups = new Set(relPaths.map(moduleGroupOf));
+  for (const g of Object.keys(overrides.modules)) groups.add(g);
+  const fromPages = moduleSubtitlesFromPages(pages);
+  for (const g of groups) {
+    const text = overrides.modules[g] || fromPages.get(g) || manifestDescription(repoRoot, g);
+    if (text) modules[g] = text;
+  }
+  return { files, modules };
+}
+
+/** "pi-schema — 零开销 JSON Schema 类型构建器" → module of most cited files → subtitle. */
+function moduleSubtitlesFromPages(pages) {
+  const out = new Map();
+  for (const p of pages) {
+    const title = String(p.title || '').replace(/`/gu, '');
+    const m = title.match(/\s[—–]\s(.+)$/u);
+    if (!m || !Array.isArray(p.referencedFiles) || p.referencedFiles.length === 0) continue;
+    const counts = new Map();
+    for (const f of p.referencedFiles) counts.set(moduleGroupOf(f), (counts.get(moduleGroupOf(f)) || 0) + 1);
+    const [best, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    // Only trust it when the chapter is clearly about one module (overview pages cite everything).
+    if (n / p.referencedFiles.length >= 0.6 && !out.has(best)) {
+      const text = clampSentence(m[1].replace(/[（(][^（）()]*[）)]\s*$/u, ''));
+      if (text) out.set(best, text);
+    }
+  }
+  return out;
+}
+
+function manifestDescription(repoRoot, group) {
+  if (group === 'root') return '';
+  const dir = path.join(repoRoot, group);
+  try {
+    const pkg = path.join(dir, 'package.json');
+    if (existsSync(pkg)) {
+      const d = JSON.parse(readFileSync(pkg, 'utf8')).description;
+      if (d) return clampSentence(String(d));
+    }
+    for (const f of ['Cargo.toml', 'pyproject.toml']) {
+      const p = path.join(dir, f);
+      if (!existsSync(p)) continue;
+      const m = readFileSync(p, 'utf8').match(/^\s*description\s*=\s*"([^"]+)"/mu);
+      if (m) return clampSentence(m[1]);
+    }
+  } catch {
+    // ignore unreadable manifests
+  }
+  return '';
+}
+
+function readHead(absPath, bytes = 4096) {
+  let fd;
+  try {
+    fd = openSync(absPath, 'r');
+    const buf = Buffer.alloc(bytes);
+    const n = readSync(fd, buf, 0, bytes, 0);
+    return buf.subarray(0, n).toString('utf8');
+  } catch {
+    return '';
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+const NOISE =
+  /^(copyright|\(c\)|license|licensed|spdx|eslint|prettier|@ts-|tslint|jshint|biome|#!|@flow|@format|@jsx|@vitest|@jest|deno-|noinspection|istanbul|c8 |type: ?ignore|pylint|noqa|mypy|-\*-|go:build|\+build|auto-?generated|generated by|do not edit)/iu;
+
+/** First sentence of the file's leading comment / docstring, or '' when there is none. */
+export function extractLeadingComment(absPath) {
+  const head = readHead(absPath);
+  if (!head) return '';
+  const lines = head.split(/\r?\n/u);
+  let i = 0;
+  const skipBlank = () => {
+    while (i < lines.length && lines[i].trim() === '') i += 1;
+  };
+  skipBlank();
+  if (lines[i]?.startsWith('#!')) i += 1;
+
+  // Walk past license headers and tool directives until the first real comment block.
+  for (let guard = 0; guard < 6 && i < lines.length; guard += 1) {
+    skipBlank();
+    const line = lines[i]?.trim() ?? '';
+    let block = [];
+    if (line.startsWith('/*')) {
+      const start = i;
+      while (i < lines.length && !lines[i].includes('*/')) i += 1;
+      block = lines.slice(start, i + 1);
+      i += 1;
+      block = block.map((l) => l.replace(/^\s*\/\*+!?|\*+\/\s*$|^\s*\*\s?/gu, '').trim());
+    } else if (/^(\/\/[/!]?|#(?=\s|$))/u.test(line)) {
+      while (i < lines.length && /^\s*(\/\/[/!]?|#(?=\s|$))/u.test(lines[i])) {
+        block.push(lines[i].replace(/^\s*(\/\/[/!]?|#)\s?/u, '').trim());
+        i += 1;
+      }
+    } else if (/^[rRbBuU]?("""|''')/u.test(line)) {
+      const q = line.match(/("""|''')/u)[1];
+      const rest = line.slice(line.indexOf(q) + 3);
+      if (rest.includes(q)) {
+        block = [rest.slice(0, rest.indexOf(q))];
+        i += 1;
+      } else {
+        block = [rest];
+        i += 1;
+        while (i < lines.length && !lines[i].includes(q)) {
+          block.push(lines[i].trim());
+          i += 1;
+        }
+        if (i < lines.length) block.push(lines[i].slice(0, lines[i].indexOf(q)).trim());
+        i += 1;
+      }
+    } else if (/^(package|import|from|use|export|const|let|var|function|class|module|namespace|"use |'use )/u.test(line)) {
+      // Go: "// Package foo ..." sits right above `package`; already handled as a // block.
+      return '';
+    } else {
+      return '';
+    }
+    const text = cleanCommentBlock(block);
+    if (text) return text;
+  }
+  return '';
+}
+
+function cleanCommentBlock(block) {
+  const kept = [];
+  for (const raw of block) {
+    const l = raw.trim();
+    if (!l) {
+      if (kept.length) break; // first paragraph only
+      continue;
+    }
+    if (NOISE.test(l)) return ''; // license / directive block: not a description
+    if (/^[@=\-*#_~─━]{2,}|^@\w+/u.test(l)) {
+      if (kept.length) break; // JSDoc tags end the summary
+      continue;
+    }
+    kept.push(l.replace(/^[─━=\-\s]+|[─━=\-\s]+$/gu, ''));
+  }
+  return clampSentence(kept.join(' '));
+}
+
+/** Keep only the first sentence, strip markdown, cap the length. */
+export function clampSentence(s) {
+  let t = String(s || '')
+    .replace(/`([^`]+)`/gu, '$1')
+    .replace(/\*\*([^*]+)\*\*/gu, '$1')
+    .replace(/\{@link\s+([^}]+)\}/gu, '$1')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  const m = t.match(/^(.+?[。！？]|.+?[.!?](?=\s|$))/u);
+  if (m) t = m[1];
+  t = t.replace(/[\s。.,，;；:：/\\|-]+$/u, '').trim();
+  if (t.length < 4) return '';
+  // Cap by visual width: a CJK character is about two Latin letters wide.
+  let width = 0;
+  for (let k = 0; k < t.length; k += 1) {
+    width += /[⺀-￿]/u.test(t[k]) ? 2 : 1;
+    if (width > MAX_WIDTH) return t.slice(0, k).trimEnd() + '…';
+  }
+  return t;
+}

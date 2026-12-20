@@ -5,12 +5,12 @@
   "description": "The community home for MiniMax Code Agent Plugins.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "create": "node scripts/create-plugin.mjs",
     "check": "npm run validate && npm test",
-    "test": "node --test",
+    "test": "node scripts/run-tests.mjs",
     "validate": "node scripts/validate.mjs"
   },
   "license": "Apache-2.0"

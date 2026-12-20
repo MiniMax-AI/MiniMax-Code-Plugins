@@ -1,0 +1,80 @@
+{
+  "name": "open-artifacts",
+  "version": "0.26.3",
+  "skills": [
+    "./skills/open-artifacts/SKILL.md"
+  ],
+  "mcpServers": {
+    "open-artifacts": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./skills/open-artifacts/scripts/open-artifacts.mjs",
+        "mcp",
+        "--harness",
+        "minimax",
+        "--no-workspace"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${PLUGIN_ROOT}/skills/open-artifacts/scripts/open-artifacts.mjs",
+              "hook",
+              "SessionStart",
+              "--harness",
+              "minimax"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${PLUGIN_ROOT}/skills/open-artifacts/scripts/open-artifacts.mjs",
+              "hook",
+              "UserPromptSubmit",
+              "--harness",
+              "minimax"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${PLUGIN_ROOT}/skills/open-artifacts/scripts/open-artifacts.mjs",
+              "hook",
+              "Stop",
+              "--harness",
+              "minimax"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

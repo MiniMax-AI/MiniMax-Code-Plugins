@@ -30,9 +30,9 @@ The MCP server exposes four tools, named after the original v0.1 CLI subcommands
 | `detect(source)` | Identify UTF-8 vs GBK; restore mojibake if needed. |
 | `analyze(source)` | Full report: frontmatter, body, hardcoded paths, external commands. |
 | `classify(source)` | One of `pure` (translatable), `pure-wrapped-fix`, `wrapped-*`, or `abandon`. |
-| `convert(source, target_dir, force?, run_lint?)` | Run the full pipeline; write to `target_dir`. Lint runs unless `run_lint=false`. |
+| `convert(source, target_dir, force?, run_lint?)` | Run the full pipeline; write to `target_dir` (`force` defaults to `false`). Lint runs unless `run_lint=false`. |
 
-`source` accepts either an absolute path to a `SKILL.md` file or to a directory containing one. `target_dir` is an absolute path that will be created or replaced atomically.
+`source` accepts either an absolute path to a `SKILL.md` file or to a directory containing one. `target_dir` must be an absolute path under an allowed Skill root; existing directories are never overwritten unless `force: true` is explicitly passed and the existing directory conforms to the `skill-bridge` output contract.
 
 ## When to use this skill
 
@@ -49,11 +49,12 @@ Do **not** use this skill for:
 ## Inputs to collect
 
 - **Source path**: an absolute path to either a `SKILL.md` file or to a folder containing one. If the user gave a relative path, resolve it against the user's cwd before calling the tool.
-- **Output path**: an absolute path for the converted skill. Default: a folder whose basename matches the kebab-case name. If the user names a scope:
-  - user → `<homedir>/.minimax/skills/<name>/`
-  - agent → `<homedir>/.minimax/agents/mavis/skills/<name>/`
-  - project → `<repo>/.minimax/skills/<name>/`
-- **Force overwrite (optional)**: only confirm with the user if the target already exists. The server is safe to re-run; `force` is informational.
+- **Output path**: an absolute path inside an allowed Skill location whose basename matches the kebab-case skill name:
+  - user → `<homedir>/.minimax/skills/<name>`
+  - agent → `<homedir>/.minimax/agents/mavis/skills/<name>`
+  - project → `<repo>/.minimax/skills/<name>` or `<repo>/skills/<name>`
+  Paths outside allowed Skill directories (such as `/`, `$HOME`, `~/.minimax` top-level, a workspace root itself, `.git`, or any directory overlapping `source`) are rejected by the server.
+- **Force overwrite (optional, default `false`)**: by default `convert` refuses to overwrite any existing `target_dir`. Only pass `force: true` after confirming with the user that overwriting the existing converted skill at `target_dir` is intended. Even with `force: true`, the server refuses symlinks, non-directories, and non-skill directories containing unrelated project files.
 
 ## Procedure
 
@@ -63,7 +64,9 @@ Do **not** use this skill for:
 2. **Analyze** the full report. Call `analyze(source)` and check `hardcodedPaths` and `externalCommands`.
    - Non-empty `externalCommands` → the skill is likely `wrapped-*` (v0.2 only emits `pure`; stop and tell the user).
 3. **Classify**. Call `classify(source)`. In v0.2, proceed only if `tier === "pure"`.
-4. **Convert**. Call `convert(source, target_dir)`.
+4. **Convert**. Call `convert(source, target_dir)` (leaving `force` as `false` on first attempt).
+   - If the tool returns `ok: false` because `target_dir` already exists, ask the user before re-running with `force: true`.
+   - If the tool returns `ok: false` because `target_dir` is out of bounds or is a non-skill directory, do **not** bypass it — ask the user for a valid skill destination under `.minimax/skills/<name>` or `<repo>/skills/<name>`.
    - If the tool returns `ok: false` with `tier: "abandon"` or `tier: "wrapped"`, stop and explain why.
    - If `ok: true`, read `target_dir/conversion-report.md` and surface the `warnings` array to the user verbatim.
    - Skim `target_dir/SKILL.md`. If anything looks wrong (missing section, garbled encoding, broken path), tell the user **before** claiming success.
@@ -77,7 +80,7 @@ Do **not** use this skill for:
   - `conversion-report.md` — what was changed
   - optionally `references/<topic>.md` if the body was split
 
-The server replaces `target_dir` atomically: at every observable point in time the directory is either the OLD content or the NEW content, never empty or half-written. Re-running with the same `target_dir` is always safe.
+When `force: true` is explicitly passed on an existing converted skill directory, the server replaces `target_dir` atomically via a sibling staging and backup-rename dance. If both the swap and rollback fail, the `.bak-*` backup directory is preserved on disk for manual recovery.
 
 ## Failure handling
 
@@ -85,7 +88,8 @@ The server replaces `target_dir` atomically: at every observable point in time t
 - `tier: wrapped` in v0.2 → tell the user the server only supports `pure` right now; v0.3 will add `wrapped`.
 - `lint.ok === false` → do not claim success; show the `lint.stdout` and `lint.stderr` verbatim.
 - `encoding === "unknown"` → ask the user to confirm the source is genuinely UTF-8 before writing.
-- Target already exists → atomic replace happens by default; only ask the user if you want to confirm before overwriting.
+- `target_dir` already exists (`code: "TARGET_EXISTS"`) → `convert` refuses by default (`force: false`); ask the user for explicit overwrite confirmation before passing `force: true`.
+- `target_dir` rejected for path containment or non-skill contents (`TARGET_OUT_OF_BOUNDS`, `TARGET_NOT_SKILL_DIR`, `TARGET_SYMLINK`, `TARGET_OVERLAPS_SOURCE`) → report the reason and choose a clean Skill directory path; never delete unrelated project files manually to force a conversion.
 
 ## Examples
 
@@ -94,10 +98,10 @@ The server replaces `target_dir` atomically: at every observable point in time t
 **Good path**:
 1. `detect(...)` → `utf-8`, no replacement.
 2. `classify(...)` → `pure / pure-wrapped-fix` (one hardcoded path group).
-3. `convert(source, target_dir)` → `ok: true`, two warnings about path parameterization.
+3. `convert(source, "<homedir>/.minimax/skills/task-tracker")` → `ok: true`, two warnings about path parameterization.
 4. Confirm `lint.ok === true`, surface the two warnings to the user.
 
-**Bad path**: copy the `SKILL.md` to `<homedir>/.minimax/agents/mavis/skills/<name>/` directly. The user's previous attempt at this failed because (a) the path is not in the mavis scan list and (b) GBK content was not detected.
+**Bad path**: copy the `SKILL.md` directly without converting, or point `target_dir` at a project repository root instead of a dedicated `<repo>/.minimax/skills/<name>` or `<homedir>/.minimax/skills/<name>` directory.
 
 ## Additional resources
 
