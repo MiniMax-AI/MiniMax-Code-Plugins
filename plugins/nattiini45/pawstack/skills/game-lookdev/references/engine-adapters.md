@@ -1,0 +1,36 @@
+<!-- Adapted from z-stack (MIT), github.com/duolahypercho/z-stack at 61d2853, plugins/z-stack/skills/game-cinematic/references/engine-adapters.md. Licence notice: NOTICE.md in this skill's folder. -->
+# Engine & Pipeline Adapters
+
+How to map the `game-lookdev` pillars onto a target codebase or 3D tool. Setting and API names move between engine versions: confirm each one in the installed version's documentation or editor before relying on it, and label unconfirmed ones `unverified`.
+
+---
+
+## 1. Custom Real-Time Renderers (wgpu / Rust / WGSL, Vulkan, DX12, Metal, OpenGL)
+- **Kill fake fill:** Audit the main lit fragment shader for constant `ambient`, unoccluded `hemi`, unshadowed `rim`, and `shade_fill` lifts. Gate removals behind CLI/runtime flags (`--no-<feature>`) and compile-time shader feature defines so A/B runs use the same binary and stay inside GPU shader register/IR limits (watch Apple Metal AGX IR limits on complex fragment shaders).
+- **Aging & stairs:** Emit step-local attributes (`u_across`, `d_nosing`, `h_riser`) or UV2/vertex-color channels in the mesh builder, plus 1-segment chamfered nosing geometry where vertex budget allows. Sample 4K/2K tileable PBR micro-detail maps with `textureSampleGrad` and fold normal derivatives into GGX roughness (`lk_spec_aa_rough`).
+- **Wetness & AO:** Tighten near-field GTAO tangent bias (`~4–8 mm` close up), output bent normals alongside visibility, multiply specular IBL/SSR/RT by Lagarde/Filament `spec_occ`, and separate porosity diffuse darkening from water-film roughness collapse.
+- **Tone mapping & optics:** Keep HDR buffer `Rgba16Float`; apply `AgX` inset/outset + C¹ H&D toe/shoulder in the post pass; run stochastic grain strictly *after* TAA/upscale and display transform, followed by triangular 8-bit dither.
+- **Verification:** Add Rust/C++ unit tests for H&D monotonicity & grey-anchor invariance, run GPU frame captures (RenderDoc / Xcode Metal Debugger), and benchmark idle frame time against the target ms budget.
+
+## 2. Web 3D (Three.js, WebGL2, WebGPU / TSL, Babylon.js)
+- **Kill fake fill:** Remove `THREE.AmbientLight` and unoccluded `THREE.HemisphereLight` (or set intensity to `0`). Drive indirect lighting exclusively from a PMREM physical sky/HDRI `scene.environment` modulated by real baked/screen-space AO and bounce probes, plus one shadow-casting directional sun (`PCFSoftShadowMap` or CSM, tuned normal bias to prevent peter-panning).
+- **Aging & stairs:** Use `MeshPhysicalMaterial` (or custom TSL / `onBeforeCompile` node graph) with separate `roughnessMap`, high-frequency `normalMap` + micro-detail blend, vertex-color/UV2 wear masks (R = traffic polish, G = nosing chamfer/spall, B = inner-cove dirt/cavity), and `clearcoat` / `clearcoatRoughness` for wet films. Bevel stair geometry cleanly in `BufferGeometry`.
+- **Wetness & reflections:** Use GTAO (`GTAOPass` / N8AO) + SSR (`SSRPass` / WebGPU SSR node) or planar `Reflector` for hero wet ground; modulate `envMapIntensity` by specular occlusion in shader chunks so wet crevices don't glow.
+- **Tone mapping & optics:** Set `renderer.toneMapping = THREE.AgXToneMapping` (three.js r153+) or custom OCIO/AgX post pass; pair with `EffectComposer` / TSL `PostProcessing` running Bloom + subtle halation → `cos⁴` vignette → AgX + H&D toe → post-AA density-modulated film grain + dither.
+
+## 3. Blender (Cycles / EEVEE Next, Headless Python or MCP)
+- **Driving it:** with `ba` (Baku) installed, load `blender-baku`; otherwise headless Blender with Python.
+- **Kill fake fill:** Delete fill/rim area lights that lack physical motivation. Set World shader to the physical **Sky Texture** (Nishita model in Blender 4.x) (physical sun disc + Rayleigh/Mie atmosphere) or calibrated HDRI—never a flat grey world background. For interiors, add **Light Portals** at window openings (Cycles) and rely on real diffuse/glossy bounces (`max_bounces ≥ 8`, `diffuse_bounces ≥ 4`).
+- **Aging & stairs:** Add a real **Bevel Modifier** (`4–8 mm`, 2–3 segments, weighted normals) or **Bevel Shader Node** (Cycles) on stair nosings and architectural edges. Mix scanned PBR stone/concrete with a wear mask driven by **Geometry → Pointiness** / **Ambient Occlusion node (Inside + Outside)** + step-local UV wear corridor (polished roughness `0.38–0.52` in walking center vs. dusty `0.85–0.94` at corners, dark AO in riser coves).
+- **Wetness & rain:** Mix dry material with porous-wet state (`HSV Value × 0.50`, `Roughness → 0.04–0.22`, `Coat Weight = 1.0`, `Coat IOR = 1.333`, Voronoi rain-ripple bump on flattened `Normal.z > 0.9` puddles).
+- **Tone mapping & optics:** Set **Color Management → View Transform = `AgX`** (Blender 4.0+) (Look: `AgX - Punchy` or `Medium High Contrast` depending on user preference; Exposure tuned via False Color view first!). Add subtle compositor **Glare (Fog Glow + warm red halation threshold)**, subtle `cos⁴` Lens Distortion/vignette, and resolution-independent density-masked grain in the Compositor *after* denoising.
+
+## 4. Unreal Engine 5 (Lumen / Path Tracer)
+- **Kill fake fill:** Remove unmotivated fill point/rect lights and disable fake `SkyLight` lower-hemisphere solid color lifts (`Lower Hemisphere Is Solid Color = true` set to dark neutral or real capture). Rely on `DirectionalLight` + `SkyAtmosphere` + `SkyLight` (Real Time Capture) + **Lumen GI & Reflections** (or Hardware RT).
+- **Aging & stairs:** Use **Mesh Distance Fields / Ambient Occlusion** masks, vertex painting / world-aligned detail normals, chamfered Nanite bevels on step nosings, and roughness-contrast Material Layers (polished wear corridor + spalled edge mask + cavity dust). Enable normal-to-roughness **Composite Texture** mip filtering (Tokuyoshi-style roughness mip generation).
+- **Wetness & rain:** Material Function driving porosity diffuse darkening, height-lerped puddle masks (`Roughness = 0.02`, flattened normal, animated ripple flipbook), Lumen/Hit-Lighting wet reflections, and Contact Shadows + DFAO/GTAO.
+- **Tone mapping & optics:** Use **ACES** (UE5 Filmic Tonemapper: tune `Slope`, `Toe`, `Shoulder`, `Black Clip` carefully—avoid lifting black clip) or enable **OpenColorIO / AgX** view transform; tune Post Process Volume `Vignette Intensity` (~0.15–0.25 subtle), `Film Grain Intensity` (post-TSR), and custom post-process halation material.
+
+## 5. Unity (HDRP / URP) & Godot 4 (Forward+ / Vulkan)
+- **Unity HDRP:** Use **Physically Based Sky** + physical lux/candela units, disable fake ambient boosts, enable **SSAO/GTAO + Bent Normals + Specular Occlusion** (built into HDRP Lit!), **SSGI / RTGI**, **SSR / RTR**, Layered Lit materials for stair wear & puddles, and Volume **Tonemapping → ACES** (HDRP ships None/Neutral/ACES/Custom/External; AgX needs an External LUT or custom pass) + **Film Grain** + subtle **Vignette** (post-TAA).
+- **Godot 4:** Set `Environment.ambient_light_sky_contribution = 1.0` with `PhysicalSkyMaterial` (zero flat `ambient_light_color` floor); enable **SDFGI / VoxelGI**, **SSAO + SSIL**, **SSR** (for damp/rainy surfaces), `BaseMaterial3D` detail normal/roughness + ORM cavity maps + clearcoat wet film, and `Environment.tonemap_mode = TONEMAP_AGX` (Godot 4.4+; earlier 4.x: Filmic or ACES) with post-TAA film grain and subtle vignette shader.

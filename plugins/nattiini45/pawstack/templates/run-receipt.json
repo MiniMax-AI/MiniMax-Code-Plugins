@@ -1,0 +1,34 @@
+{
+  "revision": "0000000000000000000000000000000000000000",
+  "artifact_class": "runtime",
+  "artifact_hash": "",
+  "expected_postcondition": "Shipped user path succeeds under real runtime defaults",
+  "actual_readback": "Observed HTTP 200 and expected output on live target",
+  "probe_source": "live-route-or-device",
+  "command": "python -B scripts/check_budgets.py",
+  "environment": "target-os-and-runtime",
+  "exit_code": 0,
+  "test_count": 1,
+  "verifier": "non-author-agent",
+  "verifier_authored_change": false,
+  "stand_ins": [],
+  "unverified": [],
+  "evidence_paths": [],
+  "cleanup_performed": "Ephemeral scratch deleted after retaining cited proof",
+  "timestamp": "2026-01-01T00:00:00Z",
+  "status": "done",
+  "fallback_used": false,
+  "fallback_acceptance": "",
+  "tasks": [
+    {
+      "id": "example-check",
+      "status": "passed"
+    }
+  ],
+  "reviewers": [
+    {
+      "id": "non-author-verifier",
+      "status": "approved"
+    }
+  ]
+}
