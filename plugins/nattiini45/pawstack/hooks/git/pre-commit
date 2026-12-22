@@ -1,0 +1,7 @@
+#!/bin/sh
+# pawstack pre-commit hook: invokes hooks/git/pre_commit.py via Python 3 (-B).
+PY="${PAWSTACK_PYTHON:-}"
+if [ -z "$PY" ]; then
+  if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
+fi
+exec "$PY" -B "$(dirname "$0")/pre_commit.py" "$@"

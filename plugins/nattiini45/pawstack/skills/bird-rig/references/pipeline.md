@@ -1,0 +1,23 @@
+<!-- Adapted from z-stack (MIT), github.com/duolahypercho/z-stack at 61d2853, plugins/z-stack/skills/bird. Licence notice: NOTICE.md in this skill's folder. -->
+# Pipeline, step by step
+
+Run Blender steps as `blender -b --python-exit-code 1 --python <script> -- <flags>`; `-- --help` lists every flag.
+
+1. Gate the inputs. Meshes, calls and flap sounds are original or owner-authorized; no scraped or unlicensed assets. Mesh and audio come from any source the owner authorizes; paid generators only through `paid-spend` (ops-and-platform pack). A new bird look or sound starts with 2-3 cheap variants and the owner's pick (`look-change`). Mesh spec and reference-image rules: references/mesh-inputs.md.
+2. Prove the toolchain before real meshes. Needs Blender 4.0+ with numpy (`blender -b --python-expr "import numpy"`; Debian/Ubuntu packages need python3-numpy). On Linux without a display prefix `xvfb-run -a` or EEVEE aborts. Run scripts/make_test_bird.py `-- --out-dir <d>`, then steps 4 and 6 on its two GLBs: pass is `RIG_OK`, seven sheets, `DEMO_OK`. Then plant a fault: `--defect far-island` must make step 4 exit 2. The fixture proves the pipeline, not looks (boxy folded wings, flat tail, a small tear at the gape on the open-beak tile).
+3. Optional audio sync: `python3 scripts/analyze_audio.py --coo call.wav --flap flaps.wav --out audio_analysis.json` (stdlib; non-16-bit or .mp3 input needs ffmpeg). The call's per-frame RMS and 150-3000 Hz centroid drive beak gape, upper-beak lift and throat puff; wing-clap peaks lock the takeoff downstrokes. Without audio both run procedurally.
+4. Rig: scripts/rig_bird_blender.py `-- --open-glb O --closed-glb C --out-dir D --slug S` plus `--audio-json J --coo-audio A --flap-audio B` when step 3 ran. It aligns both meshes (crown 0.5517 m via `--height`, feet on Z=0, facing -Y, foot centroids matched), measures landmarks, builds the rig, keys six actions, binds, adds eyelids and inner mouth, then writes `S_skeleton.blend/.glb`, `S_rigged.blend`, `S_rig_report.json` and seven `critique_*.png`. Exit 2 with an `ERROR:` line means a check failed: fix the input, never loosen a threshold to go green. Bones, weights and solvers: references/rig-spec.md; actions and timeline: references/animation.md.
+5. Open all seven critique sheets (motion blur off) and write down every defect before rendering. Fix with the knobs (`--eye-offset dx,dy,dz`, `--eye-scale`, `--lid-color r,g,b`, `--rotate-open-z 180`, `--rotate-closed-z 180`, `--height`) or the mesh, re-run step 4, re-open every sheet. What each sheet must show: references/critique-sheets.md.
+6. Render: scripts/render_bird_demo.py `-- --blend D/S_rigged.blend --out-mp4 D/S_demo.mp4`: 1280x720 at 24 fps, EEVEE, 8 samples, motion blur, frames 1-396 (16.5 s), AAC when the blend carries sound strips, and `final_demo_contact.png` decoded from the finished MP4. Smoke runs: `--resolution-percent 25` or `--frame-start/--frame-end`; fps stays 24. Open the contact sheet; `ffprobe` the MP4 for frame count, 24 fps and the audio stream.
+7. Hand off for review as the real-fps MP4 (never GIF) with lossless source audio (`media-qa`, verify-and-qa pack). A visible change to an existing bird needs real-build before/after from the same camera (`look-change`).
+
+## Gotchas
+- Blender exits 0 on an uncaught Python error unless `--python-exit-code 1` is set; the scripts also exit nonzero themselves.
+- `landmark_fallbacks` in the report lists every landmark the mesh did not yield (legs, wing spar, eyes, beak step, head colour). Each one means a guessed bone or eyelid: check the matching sheet first.
+- Unweighted vertices farther than `--max-bind-distance` (0.30 x scale) from every bone fail the bind: stray islands, ground planes, mis-scaled parts. Raise it only for real geometry such as a long tail or crest.
+- Swapped inputs fail (open half-span under 0.25 x height, or closed mesh as wide as open).
+- Both meshes face -Y after an automatic 180-degree flip when the head sits behind the feet; a bird that still walks backwards needs `--rotate-*-z 180`.
+- The rigger tunes to a pigeon-like build (scale factor from height); long necks, long tails and raptors show their misfits in the sheets first.
+- `--custom-anim-script` runs Python inside Blender: owner-written or reviewed files only.
+- Ubuntu's Blender logs a Draco `ERROR` on every glTF export; it is harmless when the file is written.
+- Rigging a humanoid or quadruped with Rigify instead: place the meta-rig from mesh slices measured by height, give elbows and knees a slight bend (straight limbs crash the pole-angle step), never generate from a hidden meta-rig, bind with automatic weights, and check test poses from several views before animating.

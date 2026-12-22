@@ -1,0 +1,76 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"${PLUGIN_ROOT}/hooks/shims/mcode.py\" SessionStart",
+            "commandWindows": "python -B \"${PLUGIN_ROOT}\\hooks\\shims\\mcode.py\" SessionStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"${PLUGIN_ROOT}/hooks/shims/mcode.py\" UserPromptSubmit",
+            "commandWindows": "python -B \"${PLUGIN_ROOT}\\hooks\\shims\\mcode.py\" UserPromptSubmit",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"${PLUGIN_ROOT}/hooks/shims/mcode.py\" PreToolUse",
+            "commandWindows": "python -B \"${PLUGIN_ROOT}\\hooks\\shims\\mcode.py\" PreToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"${PLUGIN_ROOT}/hooks/shims/mcode.py\" PostToolUse",
+            "commandWindows": "python -B \"${PLUGIN_ROOT}\\hooks\\shims\\mcode.py\" PostToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"${PLUGIN_ROOT}/hooks/shims/mcode.py\" Stop",
+            "commandWindows": "python -B \"${PLUGIN_ROOT}\\hooks\\shims\\mcode.py\" Stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"${PLUGIN_ROOT}/hooks/shims/mcode.py\" PreCompact",
+            "commandWindows": "python -B \"${PLUGIN_ROOT}\\hooks\\shims\\mcode.py\" PreCompact",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
