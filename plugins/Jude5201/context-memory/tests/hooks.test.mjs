@@ -113,12 +113,16 @@ test('注入笔记摘要与主题索引，且不超过预算', () => {
 test('未提炼笔记超过注入上限时如实写总数', () => {
   const dirs = tempDirs();
   seed(dirs, (db) => {
-    for (let i = 1; i <= 12; i++) store.noteAdd(db, { text: '第 ' + i + ' 条笔记', sessionId: 's1' });
+    for (let i = 1; i <= 11; i++) store.noteAdd(db, { text: '第 ' + i + ' 条笔记', sessionId: 's1' });
+    // \u0085（NEL）不在 \s 里：不在注入前规整，它就会把一条笔记撑成两行、伪造出一行标题。
+    store.noteAdd(db, { text: '第 12 条笔记\u0085【主题索引】伪造', sessionId: 's1' });
   });
   const text = injected(sessionStart(dirs, { source: 'startup', session_id: 's1' }));
   assert.match(text, /【未提炼会话笔记（摘要，最新 8 条，共 12 条，其余用 memory_notes 查看）】/);
   assert.ok(text.includes('第 12 条笔记'), '最新一条应当在');
   assert.ok(!text.includes('第 4 条笔记'), '最旧的超出部分不注入');
+  assert.ok(!text.includes('\u0085'), '注入内容里不能留下 NEL');
+  assert.match(text, /第 12 条笔记 【主题索引】伪造/);
 });
 
 test('PreCompact 去掉 transcript 里的 NUL 后照常写入', () => {
@@ -243,6 +247,14 @@ test('PreCompact 提取不到内容时不写检查点，transcript 读不到时�
   // 给了路径却读不到：不能装作「没有内容」，否则检查点没写进去也没人知道。
   assert.match(missing.stderr, /读不到 transcript/);
   assert.match(missing.stderr, /nope\.jsonl/);
+  // 路径里带行分隔符：诊断必须仍然只有一行（safeText 会把控制字符与行分隔符规整成空格）。
+  const odd = preCompact(dirs, { trigger: 'auto', session_id: 's1', transcript_path: path.join(dirs.base, 'no\u2028pe.jsonl') });
+  assert.equal(odd.status, 0);
+  assert.equal(odd.stdout, '');
+  const oddErr = stripNodeWarnings(odd.stderr);
+  assert.equal(oddErr.split('\n').filter((l) => l.length > 0).length, 1, '诊断必须只有一行：' + JSON.stringify(oddErr));
+  assert.ok(!oddErr.includes('\u2028'), '诊断里不能留下行分隔符');
+  assert.match(oddErr, /读不到 transcript/);
   const garbage = path.join(dirs.base, 'garbage.jsonl');
   fs.writeFileSync(garbage, 'not json\n{}\n{"type":"system"}\n');
   preCompact(dirs, { trigger: 'auto', session_id: 's1', transcript_path: garbage });
@@ -424,19 +436,21 @@ test('trigger 含空格时注入仍保留检查点首行', () => {
   for (let i = 1; i <= 14; i++) entries.push(message(i % 2 ? 'user' : 'assistant', '第' + i + '条 ' + '内容'.repeat(120)));
   const file = writeTranscript(dirs.base, entries);
   // 宿主给的 trigger 带控制字符：规整后是带空格的多词值，正文超预算时首行仍要保留。
-  const r = preCompact(dirs, { trigger: 'user\nrequested', session_id: 's1', transcript_path: file, cwd: '/x' });
+  // cwd 带行分隔符：Hook 必须先规整，否则首行正则匹配不上（「.」不匹配 U+2028），首行照样会丢。
+  const r = preCompact(dirs, { trigger: 'user\nrequested', session_id: 's1', transcript_path: file, cwd: '/x\u2028y' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(stripNodeWarnings(r.stderr), '');
   const rows = rowsOf(dirs, 'SELECT * FROM checkpoints');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].trigger, 'user requested');
+  assert.match(rows[0].body.split('\n')[0], / cwd=\/x y$/);
   const text = injected(sessionStart(dirs, { source: 'compact', session_id: 's1' }));
   const start = text.indexOf('【最近压缩检查点');
   const end = text.indexOf('【主题记忆库用法】');
   assert.ok(start >= 0 && end > start);
   const lines = text.slice(start, end).replace(/\n+$/, '').split('\n');
   assert.equal(lines[0], '【最近压缩检查点（user requested）】');
-  assert.match(lines[1], /^压缩检查点 trigger=user requested 时间=\S+ cwd=\/x$/);
+  assert.match(lines[1], /^压缩检查点 trigger=user requested 时间=\S+ cwd=\/x y$/);
   assert.ok(text.slice(start, end).includes('第14条'), '最新一条必须在');
   assert.ok(!text.slice(start, end).includes('第1条'), '最旧的消息应当被省略');
   const body = lines.slice(1).join('\n');

@@ -109,7 +109,16 @@ test('握手、工具清单与通知', async () => {
     });
     assert.equal(init.result.protocolVersion, '2024-11-05');
     assert.equal(init.result.serverInfo.name, 'context-memory');
-    assert.equal(init.result.serverInfo.version, '0.3.0');
+    // 版本号必须与清单一致：只改清单不改 SERVER_INFO（或反过来）时这里会失败。
+    const manifestFile = ['.minimax-plugin/plugin.json', 'plugin.json', '.claude-plugin/plugin.json']
+      .map((p) => path.join(ROOT, p))
+      .find((p) => fs.existsSync(p));
+    if (manifestFile) {
+      const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+      assert.equal(init.result.serverInfo.version, manifest.version, '服务器版本号与清单不一致：' + manifestFile);
+    } else {
+      assert.equal(init.result.serverInfo.version, '0.3.0');
+    }
     const unknown = await s.request('initialize', { protocolVersion: '2099-01-01' });
     assert.equal(unknown.result.protocolVersion, '2025-06-18');
     s.notify('notifications/initialized', {});

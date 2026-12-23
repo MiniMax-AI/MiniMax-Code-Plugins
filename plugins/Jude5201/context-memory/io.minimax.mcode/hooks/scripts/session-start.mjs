@@ -112,7 +112,8 @@ try {
         total > notes.length
           ? '未提炼会话笔记（摘要，最新 ' + notes.length + ' 条，共 ' + total + ' 条，其余用 memory_notes 查看）'
           : '未提炼会话笔记（摘要，共 ' + total + ' 条）';
-      const lines = notes.map((n) => '- [#' + n.id + '] ' + clip(n.body.replace(/\s+/g, ' '), 160));
+      // \s 不匹配 \u0085（NEL）：它在不少渲染器里同样断行，不规整就会把一条笔记撑成两行。
+      const lines = notes.map((n) => '- [#' + n.id + '] ' + clip(n.body.replace(/[\s\u0085]+/g, ' '), 160));
       parts.push(section(label, lines.join('\n'), NOTES_BUDGET));
     }
 
