@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "fenxiang-saving-assistant": {
+      "type": "streamable-http",
+      "url": "https://api.fenxianglife.com/njia/mcp"
+    }
+  }
+}
