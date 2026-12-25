@@ -4,7 +4,7 @@ A community Plugin for MiniMax Code. 一个面向 MiniMax Code 的社区插件�
 
 ## English
 
-Swarm Mode turns one MiniMax Code conversation into a small agent team. A coordinator creates a shared team board, splits the work into tasks, then dispatches teammates who claim tasks on their own, talk to each other on the shared message board, and get checked by an independent verifier. Teammates can be independent sessions with their own context, or Plugin subagents when sessions are unavailable. The MCP server also serves a local read-only board on `127.0.0.1` while its process is running, and in MiniMax Code Desktop the coordinator can render an interactive team brief inside the chat.
+Swarm Mode turns one MiniMax Code conversation into a small agent team. A coordinator creates a shared team board, splits the work into tasks, then dispatches teammates who claim tasks on their own, talk to each other on the shared message board, and get checked by an independent verifier. Teammates can be independent sessions with their own context, or Plugin subagents when sessions are unavailable. The MCP server also serves a local read-only board on `127.0.0.1` while its process is running, with a message feed that includes private messages, and in MiniMax Code Desktop the coordinator can render an interactive team brief inside the chat.
 
 ### Try it
 
@@ -30,16 +30,16 @@ Another prompt: `用 swarm 模式帮我完成这次跨模块重构，并让 veri
 ### Data and network
 
 - Everything runs locally. Team state is an append-only JSONL log under the OS temp directory (`mcode-swarm`, overridable with `SWARM_STATE_DIR`).
-- The optional read-only board listens on `127.0.0.1` only while the MCP server process lives; restarting the process requires reopening it.
+- The optional read-only board listens on `127.0.0.1` only while an MCP server process lives. Its port is saved under the state directory and reused on later opens, so reopening the board after a restart usually returns the same address; if the old process is still serving, that board is reused directly.
 - No outbound network requests and no telemetry.
 
 ### Compatibility note
 
-This package ships both a portable root `plugin.json` (used when installing directly from this repository) and a MiniMax manifest at `.minimax-plugin/plugin.json` (used by MiniMax Code Desktop). Direct installs from this repository load only the three Skills (`swarm-mode`, `swarm-teammate`, `swarm-mode-visualizer`) and the `swarm-board` MCP server. The two subagents (`swarm-worker`, `swarm-verifier`), the icons, category, and example queries are declared only in the MiniMax manifest and apply when the Plugin is installed through MiniMax Code Desktop.
+This package ships both a portable root `plugin.json` (used when installing directly from this repository) and a MiniMax manifest at `.minimax-plugin/plugin.json` (used by MiniMax Code Desktop). Direct installs from this repository load only the three Skills (`swarm-mode`, `swarm-teammate`, `swarm-mode-visualizer`) and the `swarmboard` MCP server. The two subagents (`swarm-worker`, `swarm-verifier`), the icons, category, and example queries are declared only in the MiniMax manifest and apply when the Plugin is installed through MiniMax Code Desktop.
 
 ## 中文
 
-Swarm 模式把一次对话扩展成一个小型智能体集群。协调者创建共享的团队看板，把任务拆开，再派发队友。队友在共享任务板上自主认领任务，在消息板上直接交流进展与交接，并接受独立验证员的对抗式复核。队友默认为带独立上下文的会话，无法使用会话时降级为插件子代理。MCP 服务在进程存活期间还会在 `127.0.0.1` 上提供本机只读看板；在 MiniMax Code Desktop 中，协调者可以在对话里渲染一张交互式集群简报。
+Swarm 模式把一次对话扩展成一个小型智能体集群。协调者创建共享的团队看板，把任务拆开，再派发队友。队友在共享任务板上自主认领任务，在消息板上直接交流进展与交接，并接受独立验证员的对抗式复核。队友默认为带独立上下文的会话，无法使用会话时降级为插件子代理。MCP 服务在进程存活期间还会在 `127.0.0.1` 上提供本机只读看板，消息流包含私信页签；在 MiniMax Code Desktop 中，协调者可以在对话里渲染一张交互式集群简报。
 
 ### 试一试
 
@@ -65,11 +65,11 @@ Swarm 模式把一次对话扩展成一个小型智能体集群。协调者创�
 ### 数据与网络
 
 - 全部在本地运行。团队状态是系统临时目录下的追加式 JSONL 日志（目录名 `mcode-swarm`，可用 `SWARM_STATE_DIR` 覆盖）。
-- 可选的只读看板只在本机 `127.0.0.1` 监听，随 MCP 进程存活；进程重启后需要重新打开。
+- 可选的只读看板只在本机 `127.0.0.1` 监听，随 MCP 进程存活。端口会记录在状态目录并在下次打开时优先沿用，进程重启后重新打开通常仍是同一地址；旧进程仍在服务时直接复用它。
 - 无外发网络请求，无遥测。
 
 ### 兼容说明
 
-本包同时带有可移植根清单 `plugin.json`（从本仓库直接安装时使用）与 MiniMax 清单 `.minimax-plugin/plugin.json`（MiniMax Code Desktop 使用）。直接从本仓库安装时只加载三个 Skill（`swarm-mode`、`swarm-teammate`、`swarm-mode-visualizer`）与 `swarm-board` MCP 服务；两个子代理（`swarm-worker`、`swarm-verifier`）、图标、分类与示例查询只在 MiniMax 清单中声明，需通过 MiniMax Code Desktop 安装才会生效。
+本包同时带有可移植根清单 `plugin.json`（从本仓库直接安装时使用）与 MiniMax 清单 `.minimax-plugin/plugin.json`（MiniMax Code Desktop 使用）。直接从本仓库安装时只加载三个 Skill（`swarm-mode`、`swarm-teammate`、`swarm-mode-visualizer`）与 `swarmboard` MCP 服务；两个子代理（`swarm-worker`、`swarm-verifier`）、图标、分类与示例查询只在 MiniMax 清单中声明，需通过 MiniMax Code Desktop 安装才会生效。
 
 在较小规模的任务中正常跑通。

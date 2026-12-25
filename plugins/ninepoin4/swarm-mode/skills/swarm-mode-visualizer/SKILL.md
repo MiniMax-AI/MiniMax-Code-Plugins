@@ -19,7 +19,7 @@ description: 当 Swarm 集群正在运行或刚收工、需要在对话里直接
 
 - 团队只有 1 个简单任务、没有阻塞和重叠，一句话文字更清楚。
 - 数据缺失、只有部分字段或来源不明：不补造行、指标或结论，改用文本说明缺了什么。
-- swarm-board 工具不可用、被权限策略拒绝，或用户明确只要文字。
+- swarm_board 工具不可用、被权限策略拒绝，或用户明确只要文字。
 - 数据含密钥、令牌或用户不希望展示的敏感内容：先脱敏，无法脱敏就不渲染。
 
 ## 数据来源与边界
@@ -28,7 +28,7 @@ description: 当 Swarm 集群正在运行或刚收工、需要在对话里直接
 2. 本 Skill 不调用任何取数工具，不发起 `fetch`、`XMLHttpRequest`，也不读取 DOM 或本地存储里的数据；它只把上一步的结果映射成 `references/data-schema.json` 描述的 `brief` 对象。
 3. 字段映射：
    - `team、name、goal、status、summary、members、tasks、overlaps` 取自 `swarm_status`。
-   - `messages` 取 `swarm_board` 返回的最近 6 条消息（`seq、from、to、kind、body`），正文上限 160 字符（含截断时的省略号），超出时保留前 159 字符并加省略号。
+   - `messages` 取 `swarm_board` 返回的最近 6 条消息（需要含私信时传 `scope: "all"`；字段 `seq、from、to、kind、body`），正文上限 160 字符（含截断时的省略号），超出时保留前 159 字符并加省略号。不要把 `swarm_inbox` 的系统事件（`task.updated`、`member.updated`、`team.closed`）映射成消息行；字段缺失时用空字符串或省略该行，界面不出现 `undefined`。
    - `tasks[].latestNote` 取 `swarm_task_list` 或 `swarm_status` 中该任务最后一条备注的 `by` 与 `note`；没有备注时为 `null`；`tasks[].description` 截断到 200 字符。
    - `members[].note` 截断到 80 字符，`members[].activeTasks` 取 `swarm_status.members[].activeTasks`。
    - `sourceTools` 记录本次用到的工具名，`sourceSeq` 取 `swarm_status.lastSeq`（或 `swarm_board.nextSeq`），`generatedAt` 取当前时间的 ISO 字符串。
@@ -80,7 +80,7 @@ description: 当 Swarm 集群正在运行或刚收工、需要在对话里直接
 | 载入（loading） | 首次绘制显示标题「正在载入集群状态…」、KPI 为 `--` 与占位说明；脚本就绪后替换为真实数据 |
 | 空（empty） | 成员、任务、消息都为空：KPI 为 0，告警区显示「团队刚刚建立，还没有成员、任务或消息。先注册成员并拆分任务。」，两个跟进按钮禁用 |
 | 错误（error） | 数据缺失、类型不对或无法解析：KPI 为 `--`，告警区显示「集群状态暂时无法读取，请让协调者重新调用 swarm_status 与 swarm_board 后重试。」，不显示原始异常或堆栈 |
-| 权限/认证 | swarm-board 是本机免登录 MCP；工具被权限策略拒绝或不可用时不渲染 Widget，由 swarm-mode 用文本说明读取共享看板失败并建议重试或调用 `swarm_teams` 查团队；Widget 内不显示凭据 |
+| 权限/认证 | swarm_board 是本机免登录 MCP；工具被权限策略拒绝或不可用时不渲染 Widget，由 swarm-mode 用文本说明读取共享看板失败并建议重试或调用 `swarm_teams` 查团队；Widget 内不显示凭据 |
 | 已收工（closed） | 状态标签显示「已收工」并展示 `summary`；告警为空时禁用处理告警按钮；全部完成且无告警时优先用文本总结 |
 | 非可视化回退 | `<mavis-fallback>` 给出与 Widget 同源的简短 Markdown 简报；Host 不支持 Widget 时直接输出该文本 |
 

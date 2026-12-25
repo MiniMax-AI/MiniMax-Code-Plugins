@@ -441,7 +441,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--mw-text); }
     var tools = arr(data.sourceTools).join(' + ');
     var when = '';
     try { when = data.generatedAt ? new Date(data.generatedAt).toLocaleTimeString('zh-CN', { hour12: false }) : ''; } catch (e) { when = ''; }
-    $('prov').textContent = '来源 ' + (tools || 'swarm-board') + ' · seq ' + data.sourceSeq + (when ? ' · 快照 ' + when : '') + ' · 只读快照，不发起业务调用';
+    $('prov').textContent = '来源 ' + (tools || 'swarm_board') + ' · seq ' + (data.sourceSeq === undefined || data.sourceSeq === null ? '?' : data.sourceSeq) + (when ? ' · 快照 ' + when : '') + ' · 只读快照，不发起业务调用';
   }
 
   function renderAll() {
