@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "swarmboard": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server.js"
+      ],
+      "env": {},
+      "description": "Swarm 集群共享消息板与任务板：成员注册、直接消息、任务认领、依赖与写入范围冲突检测、实时看板（含私信页签与端口复用）。",
+      "timeout": 180000
+    }
+  }
+}

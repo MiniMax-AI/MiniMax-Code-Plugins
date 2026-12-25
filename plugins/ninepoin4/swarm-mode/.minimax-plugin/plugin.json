@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "name": "swarm-mode",
+  "displayName": "Swarm 模式",
+  "version": "1.1.3",
+  "description": "真智能体集群协作模式：共享消息板、任务板与实时看板，配合独立会话队友和集群子代理，让多个智能体直接通信、自主认领任务并相互校验，并可在对话内渲染运行中的集群简报。",
+  "author": "MiniMax472901",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Code",
+  "exampleQueries": [
+    "用 swarm 模式帮我完成这次跨模块重构",
+    "/swarm 组织一个团队排查这个性能问题",
+    "用 swarm 集群实现登录模块并让 verifier 独立验证"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "swarm-board.mcp.json"
+  ],
+  "skills": [
+    "skills/swarm-mode/SKILL.md",
+    "skills/swarm-teammate/SKILL.md",
+    "skills/swarm-mode-visualizer/SKILL.md"
+  ],
+  "agents": [
+    "agents/swarm-worker.md",
+    "agents/swarm-verifier.md"
+  ]
+}
