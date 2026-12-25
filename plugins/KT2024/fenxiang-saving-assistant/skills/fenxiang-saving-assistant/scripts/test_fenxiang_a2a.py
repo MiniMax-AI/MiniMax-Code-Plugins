@@ -275,5 +275,154 @@ class VerifyScriptTests(unittest.TestCase):
         self.assertIn("channel=unitchannel", client.url)
 
 
+class MiniMaxReview119Tests(unittest.TestCase):
+    def test_mcp_cp1252_stream_reconfigured_to_utf8_in_process(self):
+        raw_buf = io.BytesIO()
+        cp1252_out = io.TextIOWrapper(raw_buf, encoding="cp1252")
+        with mock.patch.object(sys, "stdout", cp1252_out):
+            mcp.configure_utf8_stdio()
+            self.assertEqual(sys.stdout.encoding.lower(), "utf-8")
+            print("中文比价结果：京东自营 ¥5149.00", flush=True)
+        self.assertIn("中文比价结果：京东自营 ¥5149.00", raw_buf.getvalue().decode("utf-8"))
+
+    def test_mcp_cli_subprocess_cp1252_outputs_chinese_success(self):
+        code = (
+            "import sys\n"
+            "sys.path.insert(0, %r)\n"
+            "sys.stdout.reconfigure(encoding='cp1252')\n"
+            "sys.stderr.reconfigure(encoding='cp1252')\n"
+            "import fenxiang_mcp as m\n"
+            "class FakeC:\n"
+            "    def call_tool(self, name, args):\n"
+            "        return ('中文比价结论：京东自营到手价 ¥5149.00', None, None)\n"
+            "m.build_client = lambda args: FakeC()\n"
+            "sys.argv = ['fenxiang_mcp.py', 'compare_by_name', '{}']\n"
+            "raise SystemExit(m.main())\n"
+        ) % SCRIPT_DIR
+        env = dict(os.environ, PYTHONIOENCODING="cp1252", LC_ALL="C")
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=20, env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr[:200])
+        self.assertIn("中文比价结论：京东自营到手价 ¥5149.00", proc.stdout.decode("utf-8"))
+
+    def test_verify_cli_subprocess_cp1252_outputs_chinese_pass_and_info(self):
+        code = (
+            "import sys\n"
+            "sys.path.insert(0, %r)\n"
+            "sys.stdout.reconfigure(encoding='cp1252')\n"
+            "sys.stderr.reconfigure(encoding='cp1252')\n"
+            "import verify as v\n"
+            "class FakeClient:\n"
+            "    def initialize(self):\n"
+            "        return {'serverInfo': {'name': v.SERVER_NAME}, 'instructions': 'buy_advice 等工具'}\n"
+            "    def list_tools(self):\n"
+            "        return [{'name': t, 'annotations': {'readOnlyHint': True}} for t in v.TOOLS]\n"
+            "    def list_prompts(self):\n"
+            "        return [{'name': 'prompt_a'}, {'name': 'prompt_b'}, {'name': 'prompt_c'}, {'name': 'prompt_d'}]\n"
+            "    def call_tool(self, name, args):\n"
+            "        if name == 'goods_search':\n"
+            "            return ('### 回答要点\\n找到以下商品 [去下单](https://example.com/a1) [去下单](https://example.com/a2)', None, None)\n"
+            "        if name == 'batch_analyze':\n"
+            "            return ('### 回答要点\\n| 商品 | 价格 |\\n|---|---|\\n| A | ¥99.00 |', None, None)\n"
+            "        if name == 'buy_advice':\n"
+            "            return ('### 回答要点\\n当前到手价 ¥199.00 [去下单](https://example.com/a1)\\n### 数据明细', None, None)\n"
+            "        if name == 'waimai_coupon':\n"
+            "            return ('### 回答要点\\n美团外卖 [领红包](https://dpurl.cn/abc)', None, None)\n"
+            "        return ('### 回答要点\\n历史价 ¥100.00，方案 ¥99.00，价格对比', None, None)\n"
+            "v.build_client = lambda args: FakeClient()\n"
+            "sys.argv = ['verify.py']\n"
+            "raise SystemExit(v.main())\n"
+        ) % SCRIPT_DIR
+        env = dict(os.environ, PYTHONIOENCODING="cp1252", LC_ALL="C")
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=20, env=env)
+        self.assertEqual(proc.returncode, 0, (proc.stdout + proc.stderr)[:500])
+        decoded = proc.stdout.decode("utf-8")
+        self.assertIn("结果格式：Markdown（不带 Key 或测试 Key）", decoded)
+        self.assertIn("summary: passed=", decoded)
+
+    def test_stream_input_required_and_non_completed_final_rejected(self):
+        cases = [
+            [
+                {"kind": "artifact-update", "append": True, "artifact": {"artifactId": "a1", "parts": [{"text": "请告诉我预算"}]}},
+                {"kind": "status-update", "final": True, "status": {"state": "input-required"}},
+            ],
+            [
+                {"kind": "artifact-update", "append": True, "artifact": {"artifactId": "a1", "parts": [{"text": "半成品"}]}},
+                {"kind": "status-update", "final": True, "status": {"state": "working"}},
+            ],
+            [
+                {"kind": "task", "final": True, "status": {"state": "submitted"}, "artifacts": [{"artifactId": "a1", "parts": [{"text": "排队中正文"}]}]},
+            ],
+        ]
+        for frames in cases:
+            wrapped = [{"jsonrpc": "2.0", "result": d} for d in frames]
+            sse = sse_bytes(wrapped)
+            with self.assertRaises(a2a.A2AError):
+                a2a.parse_sse_response(FakeStreamResponse(sse), time.monotonic() + 5)
+
+        inner_done = [{"kind": "artifact-update", "append": True, "artifact": {"artifactId": "a1", "parts": [{"text": "片段"}]}}]
+        raw_done = sse_bytes([{"jsonrpc": "2.0", "result": d} for d in inner_done]) + b"data: [DONE]\n\n"
+        with self.assertRaises(a2a.A2AError):
+            a2a.parse_sse_response(FakeStreamResponse(raw_done), time.monotonic() + 5)
+
+        ok_inner = [
+            {"kind": "artifact-update", "append": True, "artifact": {"artifactId": "a1", "parts": [{"text": "最终完整结果"}]}},
+            {"kind": "status-update", "final": True, "status": {"state": "completed"}},
+        ]
+        ok_sse = sse_bytes([{"jsonrpc": "2.0", "result": d} for d in ok_inner])
+        text, _ = a2a.parse_sse_response(FakeStreamResponse(ok_sse), time.monotonic() + 5)
+        self.assertEqual(text, "最终完整结果")
+
+    def test_non_stream_deadline_covers_slow_body_and_slow_headers(self):
+        class SlowJsonResponse:
+            headers = {"Content-Type": "application/json"}
+
+            def read(self, n=-1):
+                time.sleep(3.0)
+                return '{"jsonrpc":"2.0","result":{"kind":"message","parts":[{"text":"慢速正文"}]}}'.encode("utf-8")
+
+            def close(self):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        with mock.patch.dict(os.environ, {"FENXIANG_A2A_API_KEY": "dummy-offline-key"}):
+            with mock.patch.object(a2a, "http_opener", return_value=SimpleNamespace(open=lambda req, timeout=None: (time.sleep(0.7), SlowJsonResponse())[1])):
+                start = time.monotonic()
+                with self.assertRaises(a2a.A2AError) as cm:
+                    a2a.ask_a2a("测试", timeout=1.2)
+                self.assertLess(time.monotonic() - start, 2.5)
+                self.assertIn("预算", str(cm.exception))
+
+            with mock.patch.object(a2a, "http_opener", return_value=SimpleNamespace(open=lambda req, timeout=None: (time.sleep(1.5), SlowJsonResponse())[1])):
+                start = time.monotonic()
+                with self.assertRaises(a2a.A2AError) as cm2:
+                    a2a.ask_a2a("测试", timeout=1.2)
+                self.assertLess(time.monotonic() - start, 2.0)
+                self.assertIn("预算", str(cm2.exception))
+
+    def test_waimai_coupon_rejects_pure_failures_accepts_partial_success(self):
+        self.assertFalse(vfy.waimai_coupon_ok({"platforms": [
+            {"platform": "美团外卖", "message": "领取失败", "retryable": False},
+            {"platform": "京东外卖", "message": "获取失败", "retryable": False},
+        ]}, None))
+        self.assertFalse(vfy.waimai_coupon_ok({"platforms": [
+            {"platform": "美团外卖", "message": "领取超时，请重试", "retryable": True},
+            {"platform": "淘宝闪购", "message": "暂未取到红包入口", "retryable": True},
+        ]}, None))
+        self.assertFalse(vfy.waimai_coupon_ok(None, "美团外卖红包领取失败，请稍后重试；京东外卖暂未领取到红包"))
+        self.assertFalse(vfy.waimai_coupon_ok(None, "美团外卖可前往 App 领取红包（无链接）"))
+
+        self.assertTrue(vfy.waimai_coupon_ok({"platforms": [
+            {"platform": "美团外卖", "message": "暂不可用", "retryable": True},
+            {"platform": "京东外卖", "url": "https://u.jd.com/abc", "message": "可领取"},
+        ]}, None))
+        self.assertTrue(vfy.waimai_coupon_ok(None,
+            "美团外卖红包领取失败，请稍后重试；京东外卖 [领红包](https://u.jd.com/abc)"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
