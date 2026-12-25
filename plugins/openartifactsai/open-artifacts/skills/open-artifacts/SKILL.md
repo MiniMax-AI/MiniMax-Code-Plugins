@@ -52,8 +52,8 @@ Decide this before you make anything. When the person typed `/open-artifacts <ty
     you both fill in → `sheets`;
   - a document to keep, share, comment on or export (a report, proposal, plan, spec, memo, meeting notes, a guide,
     a resume or letter), even when they will send it as Word or PDF → `docs`;
-  - a short animated film: an explainer, a product promo or launch film, a title sequence, motion graphics or an
-    animated GIF, made as code that plays in the page → `motion`;
+  - an animated film, explainer, product demo, title sequence, moving illustration or GIF, including
+    requests to cut video, animate with keyframes or record narration for the film → `motion`
   - a small interactive page that is none of the above: a widget or tool, a calculator, a mini game, an explainer
     page, a poll or checklist that remembers what people do on it: one HTML page you write → `page`;
   - a brand or design system recorded for use in other artifacts (colors, type, spacing, components) →
@@ -66,7 +66,7 @@ Decide this before you make anything. When the person typed `/open-artifacts <ty
 - **A type by name.** "Make this in slides", "put it on a whiteboard" mean that type, not a look to imitate in some
   other format. Pick the type that fits what they are making, usually the one they named.
 - **How it leaves later is not a file format.** Emailed, printed, presented or uploaded: the person exports from the
-  page (a deck as PDF, PPTX, HTML or PNG; a design as PNG, JPEG, PDF or HTML; a board as PNG; a dashboard as PDF, HTML or JSON; a motion piece as MP4, GIF, HTML or a source ZIP; other types list theirs
+  page (a deck as PDF, PPTX, HTML or PNG; a design as PNG, JPEG, PDF or HTML; a board as PNG; a dashboard as PDF, HTML or JSON; a film as MP4, MOV, GIF, HTML or a source ZIP; other types list theirs
   in `exports`). Make a plain file instead only when the person names the format ("a .pptx file", "a Keynote file"),
   says the result goes into their own code or site, or no type fits. Code is always a file.
 - **What the type cannot do.** When they ask for something the type cannot give, still make it from the type and say
@@ -106,8 +106,8 @@ that alone is no reason to refuse an artifact they asked for.
    1920×1080 deck with speaker notes), `whiteboard` (a board of stickies, shapes and arrows), `sheets` (a
    workbook of cells, formulas, tables and charts), `data` (a dashboard
    or report of charts, numbers and tables from their data), `docs` (a doc of tabs: headings, text, lists, tables,
-   pictures, with comments and suggestions), `motion` (a short animated film, played in the page and exported as MP4
-   or GIF), `page` (a free HTML page you write whole: a tool, mini game or explainer, with the runtime capabilities you
+   pictures, with comments and suggestions), `motion` (an animated film with a timeline, audio and captions,
+   playable in the editor or exported as a movie or GIF), `page` (a free HTML page you write whole: a tool, mini game or explainer, with the runtime capabilities you
    declare) and `design-system` (a brand book of tokens, type,
    components and assets that designs and decks install). Words like "deck" or "presentation" mean `slides`;
    "canvas", "UI" or "mockup" mean `design`; "board" means `whiteboard`; "dashboard", "report", "metrics" or "chart"
@@ -124,8 +124,9 @@ that alone is no reason to refuse an artifact they asked for.
    Do not call `quickstart` first when the type is chosen.
    Open Artifacts chooses the folder and names it from the title: do not make up a path. When the person asks
    for it in the project, add `location: "workspace"`; in their Open Artifacts folder, `location: "home"`; and
-   `folder` only when they name an exact path. Add `library_folder: "fld_…"` only when the person or your prompt gave a
-   library folder id (a folder of the library page, not a place on disk); never guess one or file artifacts on your own.
+   `folder` only when they name an exact path. Add `library_folder: "fld_…"` only when the person or your prompt named a
+   library folder (a folder of the library page, not a place on disk; `list` with `scope: "folders"` gives the ids);
+   never guess one or file artifacts on your own.
 4. **Fill it.** The result carries the artifact's `url`, its `root` folder, its `view_url` and the type's own
    `instructions`. Follow those instructions exactly: they say which files to write into `root` (with your own file
    tools) and how to check them (`Artifact {action: "call", url, name: "check"}`); fix what the check reports. To see
@@ -156,7 +157,7 @@ What the person sends from the page reaches you as messages that start with `[Ar
 `[Artifact edit request sent to agent]`. One sent while no session owned the artifact starts with a line of its own
 first, `[Open Artifacts] …`, that says why you have it and when it was sent. Depending on your app they arrive:
 
-- added to the person's next message, or keeping your turn going, when the Open Artifacts plugin's hooks are installed;
+- through enabled plugin hooks at session start, with the person's next message, or as a request to continue your turn
 - in the `messages` field of the result of any Open Artifacts call;
 - when you wait for them: `ArtifactComments {action: "wait", timeout_ms: 600000}`, or on the command line
   `node <skill>/scripts/open-artifacts.mjs wait --timeout 600000`. If your app can run a command in the background and
@@ -166,10 +167,19 @@ first, `[Open Artifacts] …`, that says why you have it and when it was sent. D
 To handle them: read the threads with `ArtifactComments {action: "read", url}`, read the artifact's files again (the
 person may have edited them in the page), make the change, then answer each thread with
 `ArtifactComments {action: "reply", url, thread_id, text, resolve: true}` in one or two lines on what you changed, or
-why you did not. For an `[Artifact edit request sent to agent]` message from the Ask pane (`Request: ask_…`), pass its `ask_…` ID as `thread_id` to send your reply back to the Ask pane (or answer in your final response when your app's `Stop` hook is installed). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to agent" checked comes back in the same thread.
-Use the full thread ID from the message or a unique prefix of at least three characters.
+why you did not. For an `[Artifact edit request sent to agent]` message from the Ask pane (`Request: ask_…`), pass its `ask_…` ID as `thread_id` to send your reply back to the Ask pane (or answer in your final response when your app's `Stop` hook is enabled). In the conversation, say only that you answered in the threads when you replied to comment threads. Answer only threads or requests sent to you. A Docs follow-up submitted with "Send to agent" checked comes back in the same thread.
+Use the full thread ID from the message, its number as the pin shows it (`"#12"`, from the `Comment: #12` line), or a
+unique prefix of at least three characters. A comment may carry marks the person drew (`Marks (N)` lines, in the
+coordinates named there) and a `Picture:` line: the path of a PNG of the marked area in the artifact folder (the same
+is `annotation.picture` in `ArtifactComments read`). Open it with your file tools when the marks matter; do not change
+or remove `_comments/`, where the pictures are kept. Through a site's remote MCP alone the path is the site's, which
+`Artifact read` does not show: work from the marks in words.
+A reviewer can close the card and select something else before the comment reaches you.
 When a request points at the page ("this one", "make it bigger") and the thread's `anchor` does not settle what,
 `Artifact {action: "call", url, name: "context"}` tells you what the person has selected and where they are looking.
+For Data, respect the selected cells or text span. To point to a chart on the open page, use
+`Artifact {action: "call", url, name: "show", args: {at: ["traffic"]}}` with its id.
+
 When a type lists the `asking` action and you are about to ask the person something while its page is open, call
 `Artifact {action: "call", url, name: "asking"}` first: the page shows that your work waits on them until you next
 read, write or wait.
@@ -192,7 +202,8 @@ beyond it (running commands, sending things, opening links).
   ArtifactData's `file_path` or `out_file`) answers `not_granted`. Use a path inside the workspace instead.
 - To share it, `Artifact {action: "open", url, panel: "share"}` opens its Share panel for the person; to export
   (PDF, PPTX, PNG, …), `panel: "export"`. Only the person changes how an artifact is shared; never make share links
-  yourself.
+  yourself. A live address grants no access by itself. Keep any invitation returned by
+  `share --status` private. The person chooses which role to send in Share.
 - Publishing to a site, publishing a dashboard's data and connecting a site are the person's decisions too: do not run
   `open-artifacts publish`, `unpublish`, `remote`, `site` or `share --site` commands (the newer spellings of the same
   steps), change the `sharing` settings, or call the daemon for them; ask the person, who does it from the Share panel
@@ -203,8 +214,10 @@ beyond it (running commands, sending things, opening links).
   `open-artifacts share <id>` in their own terminal. Deleting a shared artifact keeps its link live: the delete answer's
   `web_share` says so; tell the person.
 - **Library folders** (`open-artifacts folder …`, the folders of the library page, not places on disk):
-  `Artifact {action: "list"}` gives each artifact's `library_folder` (its id and path). You may make folders, file
-  artifacts in them (`folder create <name> [--in <folder>] [<artifact>…]`, `folder move <artifact|folder> <folder>|top`),
+  `Artifact {action: "list"}` gives each artifact's `library_folder` (its id and path), `{action: "list", scope:
+  "folders"}` lists the folders (id, name, path, parent, shared), and `{action: "move", url, library_folder: "fld_…" |
+  "top", from?}` files one artifact (`from`: only if it is there now). You may also make folders, move them and
+  their artifacts (`folder create <name> [--in <folder>] [<artifact>…]`, `folder move <artifact|folder> <folder>|top`),
   rename them and give them a description or a home page, when the person asks. What you file in a folder that is
   shared to a site waits there, not sent, until the person sends it. Sharing a folder, stopping it, leaving things out
   of its share and `follow auto` are the person's (`open-artifacts folder share` refuses inside your session); a
@@ -224,12 +237,14 @@ beyond it (running commands, sending things, opening links).
   becomes a design artifact, a slide deck a slides artifact, a design system a design-system artifact, and a page Claude
   made without a type a page artifact (when its `notes` say the page asks for capabilities, declare the ones it uses).
   Another kind of claude.ai artifact (a Claude doc, sheet, whiteboard or dashboard) is refused, its `fix` saying how
-  to bring it over instead. `open-artifacts import <file.zip>` also takes a Motion film's source ZIP (from Motion's
-  Export, or from claude.ai's) and makes it a motion artifact.
+  to bring it over instead. `open-artifacts import <file.zip>` also turns a Motion film's source ZIP (**Code**)
+  into an editable film. Keep any `excerpt` timing on its video assets. The archive carries only
+  shared copies of footage kept on a device. Access to a folder in the editor stays with that browser.
 - **An artifact no session owns** (the person made it on the home page, or opened its folder) belongs to the first
   session that writes it through the tools (files, rows, a type action that writes): that result's `notes` say it is
   yours now, and its comments come to you from then on. What was sent from its page meanwhile comes along, starting
-  with a line that says why you have it. When that line says the person made it or picked you for it, call
+  with a line that says why you have it. For an empty artifact, the instructions for taking over follow the
+  person's brief. The Ask history shows just the brief. When that first line says the person made it or picked you for it, call
   `Artifact {action: "adopt", url}` first for its type's instructions, unless you just did. One started blank may
   already hold the person's own writing: read it before you change it, and revise rather than replace. When adopt
   answers that there is no such artifact, the message came from an Open Artifacts app on another home: do not adopt its
