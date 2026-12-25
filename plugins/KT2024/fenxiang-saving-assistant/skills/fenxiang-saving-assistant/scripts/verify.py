@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-from fenxiang_mcp import DEFAULT_URL, TOOLS, McpError, build_client
+from fenxiang_mcp import DEFAULT_URL, TOOLS, McpError, build_client, configure_utf8_stdio
 
 SERVER_NAME = "fenxiang-saving-assistant"
 SEARCH_KEYWORDS = ("iPhone 17 Pro 256G", "戴森吹风机", "小米手环 9")
@@ -87,22 +87,48 @@ def compare_name_ok(data, text):
     return bool(answer(data, text))
 
 
+ENTRY_URL_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://[^\s\"'<>)\]]{4,}")
+TAO_TOKEN_RE = re.compile(r"(?:￥[^￥\s]{3,}￥|¢[^¢\s]{3,}¢|✔[A-Za-z0-9]{5,}✔|2:/[A-Za-z0-9✔]+)")
+WAIMAI_FAIL_WORDS = ("获取失败", "领取失败", "全部失败", "暂不可用", "未返回", "无可用", "不可用", "重试")
+
+
+def _entry_has_real_link_or_token(chunk):
+    s = chunk if isinstance(chunk, str) else json.dumps(chunk, ensure_ascii=False)
+    return bool(ENTRY_URL_RE.search(s) or TAO_TOKEN_RE.search(s))
+
+
 def waimai_coupon_ok(data, text):
-    """外卖红包合法结果：任一平台有效入口或部分平台可用入口算通过；明确失败/空结果/调用错误不通过。"""
+    """外卖红包合法结果：至少一个平台条目含真实领取链接/唤起链接或口令；仅有 message 的失败条目（含可重试失败）不算成功。"""
     if isinstance(data, dict):
         if data.get("message") and data.get("retryable") is False:
             return False
+        candidates = []
         for key in ("platforms", "coupons", "items", "results", "entries"):
             val = data.get(key)
-            if isinstance(val, list) and val:
+            if isinstance(val, list):
+                candidates.extend(v for v in val if isinstance(v, (dict, str)))
+            elif isinstance(val, dict):
+                candidates.extend(v for v in val.values() if isinstance(v, (dict, str)))
+        if not candidates and _entry_has_real_link_or_token(data) and data.get("success") is not False:
+            candidates.append(data)
+        for item in candidates:
+            if isinstance(item, dict) and (item.get("success") is False or item.get("ok") is False):
+                continue
+            if _entry_has_real_link_or_token(item):
                 return True
-            if isinstance(val, dict) and val:
-                return True
+        return False
     t = text or ""
-    platforms = ("美团外卖", "京东外卖", "淘宝闪购")
-    has_platform = any(p in t for p in platforms)
-    has_entry = ("http" in t) or ("领红包" in t) or ("打开淘宝闪购" in t) or ("领取" in t)
-    return bool(t.strip()) and has_platform and has_entry and ("外卖红包" in t or "红包" in t)
+    if not t.strip():
+        return False
+    if "全部平台" in t and any(w in t for w in ("失败", "未返回", "无可用")):
+        return False
+    for seg in re.split(r"[\n；;]+", t):
+        if any(p in seg for p in ("美团", "京东", "淘宝闪购")) and any(w in seg for w in WAIMAI_FAIL_WORDS):
+            if not ENTRY_URL_RE.search(seg):
+                continue
+        if any(p in seg for p in ("美团", "京东", "淘宝闪购")) and _entry_has_real_link_or_token(seg):
+            return True
+    return False
 
 
 def goods_links(data, text, structured):
@@ -115,6 +141,7 @@ def goods_links(data, text, structured):
 
 
 def main():
+    configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="粉象 MCP 全链路自检")
     parser.add_argument("--url", default=os.environ.get("FENXIANG_MCP_URL") or DEFAULT_URL)
     parser.add_argument("--api-key-file")

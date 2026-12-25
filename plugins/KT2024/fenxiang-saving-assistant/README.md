@@ -1,6 +1,6 @@
 # Fenxiang Saving Assistant (粉象购物省钱管家)
 
-Version 1.1.8 by Fenxiang Life (杭州粉象家科技有限公司). License: MIT.
+Version 1.1.9 by Fenxiang Life (杭州粉象家科技有限公司). License: MIT.
 
 ## Problem it solves / 解决的问题
 
