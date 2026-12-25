@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "effort": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./effort-server.mjs"],
+      "env": {},
+      "description": "Reads and persists the default reasoning effort in config.yaml.",
+      "timeout": 30000
+    }
+  }
+}
