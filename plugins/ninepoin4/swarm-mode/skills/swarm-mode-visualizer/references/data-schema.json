@@ -1,0 +1,328 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "swarm-mode-visualizer/data-schema.json",
+  "title": "Swarm 集群运行简报（brief）",
+  "description": "swarm-mode-visualizer 的唯一数据输入。由 swarm-mode 业务流程把 swarm_status、swarm_board、swarm_task_list 的结构化结果映射成该对象；Widget 不自行取数。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "team",
+    "name",
+    "goal",
+    "status",
+    "generatedAt",
+    "sourceSeq",
+    "sourceTools",
+    "members",
+    "tasks",
+    "overlaps",
+    "messages"
+  ],
+  "properties": {
+    "team": {
+      "type": "string",
+      "minLength": 1,
+      "description": "swarm_init 返回的团队标识，用作跟进动作的稳定上下文。"
+    },
+    "name": {
+      "type": "string",
+      "description": "团队显示名；为空字符串时展示回退为 team。"
+    },
+    "goal": {
+      "type": "string",
+      "description": "团队目标与验收标准；展示时不超过 120 字符（含省略号）。"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "description": "团队状态，对应 swarm_status.status。"
+    },
+    "summary": {
+      "type": "string",
+      "description": "swarm_close 写入的收工总结；未收工时为空字符串。"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "快照生成时间（ISO 8601）。"
+    },
+    "sourceSeq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "快照对应的看板游标，取 swarm_status.lastSeq 或 swarm_board.nextSeq。"
+    },
+    "sourceTools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "数据来自哪些工具，例如 swarm_status、swarm_board、swarm_task_list。"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/member"
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/task"
+      }
+    },
+    "overlaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/overlap"
+      }
+    },
+    "messages": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "$ref": "#/definitions/message"
+      }
+    }
+  },
+  "definitions": {
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "role",
+        "kind",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "session",
+            "subagent"
+          ],
+          "description": "独立会话队友或集群子代理。"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "working",
+            "blocked",
+            "done"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "成员状态说明，超过 80 字符由业务流程截断。"
+        },
+        "activeTasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "在办任务 id 列表。"
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "status",
+        "owner",
+        "writeScopes",
+        "blockedByOpen"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^T-[0-9]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "blocked",
+            "done",
+            "cancelled"
+          ]
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "负责人成员 id；未指派为 null。"
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high"
+          ]
+        },
+        "writeScopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blockedBy": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blockedByOpen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "尚未完成的前置任务 id；非空表示该任务当前被依赖阻塞。"
+        },
+        "latestNote": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "by",
+                "note"
+              ],
+              "properties": {
+                "by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "overlap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "a",
+        "b",
+        "scopes"
+      ],
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "titleA": {
+          "type": "string"
+        },
+        "titleB": {
+          "type": "string"
+        },
+        "ownerA": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ownerB": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "发生重叠的范围对，如 tests/auth/** ~ tests/auth/**。"
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seq",
+        "from",
+        "to",
+        "kind",
+        "body"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string",
+          "description": "board、all 或成员 id。"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "finding",
+            "question",
+            "answer",
+            "handoff",
+            "blocker",
+            "decision",
+            "result",
+            "system"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "上限 160 字符（含截断时的省略号）；超出时保留前 159 字符并加省略号。"
+        }
+      }
+    }
+  }
+}
