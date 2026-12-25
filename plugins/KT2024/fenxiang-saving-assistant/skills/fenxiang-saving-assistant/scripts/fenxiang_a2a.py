@@ -39,7 +39,7 @@ DEFAULT_TIMEOUT = 120
 MAX_TIMEOUT = 300
 MAX_SSE_LINES = 20000
 MAX_STDIN_LINE_BYTES = 8 * 1024 * 1024
-SKILL_VERSION = "1.1.8"
+SKILL_VERSION = "1.1.9"
 SERVER_NAME = "fenxiang-a2a"
 APPLY_URL = "https://ai.fenxianglife.com"
 TRUSTED_DOMAIN = "fenxianglife.com"
@@ -268,7 +268,8 @@ def parse_sse_response(response, deadline, fallback_context_id=None):
     artifacts_map = {}
     context_id = None
     task_completed = False
-    stream_final = False
+    artifact_final = False
+    non_completed_terminal = None
     message_texts = []
     completed_status_texts = []
     truncated = False
@@ -286,7 +287,7 @@ def parse_sse_response(response, deadline, fallback_context_id=None):
                 truncated = True
                 break
             if raw_line is None:
-                break  # EOF
+                break  # EOF（订阅结束本身不代表任务成功）
 
             line = raw_line.decode("utf-8", errors="replace").strip() if isinstance(raw_line, (bytes, bytearray)) else str(raw_line).strip()
             if not line.startswith("data:"):
@@ -295,7 +296,6 @@ def parse_sse_response(response, deadline, fallback_context_id=None):
             if not data:
                 continue
             if data == "[DONE]":
-                stream_final = True
                 break
 
             lines_seen += 1
@@ -331,14 +331,19 @@ def parse_sse_response(response, deadline, fallback_context_id=None):
                     if isinstance(art, dict):
                         _merge_artifact(artifacts_map, art.get("artifactId"), part_text(art.get("parts")), False)
                 status = result.get("status") or {}
-                fail_if_failed_state(status.get("state"), status)
-                if status.get("state") == "completed":
+                state = status.get("state")
+                fail_if_failed_state(state, status)
+                if state in ("input-required", "auth-required"):
+                    raise A2AError("A2A 任务中断需补充输入或授权（状态 %s），不返回部分产物作为最终答案" % state)
+                if state == "completed":
                     task_completed = True
                     st = status_message_text(status)
                     if st and not artifacts_map:
                         completed_status_texts.append(st)
-                if result.get("final") is True and status.get("state") == "completed":
-                    stream_final = True
+                    if result.get("final") is True:
+                        break
+                elif result.get("final") is True:
+                    non_completed_terminal = state or "unknown"
                     break
 
             elif kind == "artifact-update":
@@ -351,22 +356,25 @@ def parse_sse_response(response, deadline, fallback_context_id=None):
                 if append_flag is None and isinstance(artifact, dict):
                     append_flag = artifact.get("append")
                 _merge_artifact(artifacts_map, aid, piece, append_flag)
-                # lastChunk 只代表产物分片结束，不直接当作任务完成；final:true 是流显式终止标志
+                # lastChunk 仅产物分片结束不作成功依据；线上最终产物帧 final:true 视为显式正常完成终止
                 if result.get("final") is True:
-                    stream_final = True
+                    artifact_final = True
                     break
 
             elif kind == "status-update":
                 status = result.get("status") or {}
                 state = status.get("state")
                 fail_if_failed_state(state, status)
+                if state in ("input-required", "auth-required"):
+                    raise A2AError("A2A 任务中断需补充输入或授权（状态 %s），不返回部分产物作为最终答案" % state)
                 if state == "completed":
                     task_completed = True
                     t = status_message_text(status)
                     if t:
                         completed_status_texts.append(t)
                 if result.get("final") is True:
-                    stream_final = True
+                    if state != "completed":
+                        non_completed_terminal = state or "unknown"
                     break
     finally:
         try:
@@ -377,14 +385,41 @@ def parse_sse_response(response, deadline, fallback_context_id=None):
 
     if truncated:
         raise A2AError("A2A 流式响应因超过总时间预算或行数上限被截断，未确认完成。")
-    if not (task_completed or stream_final):
-        raise A2AError("A2A 流式响应未确认任务完成即结束（不以 lastChunk 作为成功依据）")
+    if non_completed_terminal:
+        raise A2AError("A2A 流以非完成终态结束（状态 %s），订阅结束不代表任务成功，不返回部分产物" % non_completed_terminal)
+    if not (task_completed or artifact_final):
+        raise A2AError("A2A 流式响应未确认任务完成即结束（不以订阅结束、lastChunk 或单独 final 标志作为成功依据）")
 
     answer = ("".join(message_texts).strip() if message_texts
               else ("".join(artifacts_map.values()).strip() or "".join(completed_status_texts).strip()))
     if not answer:
         raise A2AError("A2A 任务完成但未返回文本内容")
     return answer, (context_id or fallback_context_id)
+
+
+def _read_body_with_deadline(response, deadline, max_bytes=16 * 1024 * 1024):
+    """非流式正文读取受同一单调时钟总预算约束，超时立即返回错误而不阻塞在慢速分段正文上。"""
+    q = queue_mod.Queue(maxsize=1)
+
+    def _worker():
+        try:
+            q.put(response.read(max_bytes), timeout=5)
+        except Exception as exc:
+            q.put(exc, timeout=5)
+
+    threading.Thread(target=_worker, daemon=True).start()
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise A2AError("A2A 非流式正文读取前已超出总时间预算（超时截断）")
+    try:
+        item = q.get(timeout=remaining)
+    except queue_mod.Empty:
+        raise A2AError("A2A 非流式响应正文读取超出总时间预算（超时截断）")
+    if isinstance(item, BaseException):
+        raise A2AError("A2A 非流式响应正文读取失败（异常类型 %s）" % type(item).__name__)
+    if time.monotonic() > deadline:
+        raise A2AError("A2A 非流式响应正文读取超出总时间预算（超时截断）")
+    return item.decode("utf-8", errors="replace") if isinstance(item, (bytes, bytearray)) else str(item)
 
 
 def ask_a2a(query, context_id=None, api_key=None, timeout=DEFAULT_TIMEOUT, url=None):
@@ -425,10 +460,12 @@ def ask_a2a(query, context_id=None, api_key=None, timeout=DEFAULT_TIMEOUT, url=N
     )
     deadline = time.monotonic() + timeout
     try:
-        with http_opener().open(request, timeout=timeout) as response:
+        with http_opener().open(request, timeout=max(0.05, deadline - time.monotonic())) as response:
+            if time.monotonic() > deadline:
+                raise A2AError("A2A 响应头返回时已超出总时间预算（超时截断）")
             content_type = response.headers.get("Content-Type", "")
             if "text/event-stream" not in content_type.lower():
-                raw = response.read(16 * 1024 * 1024).decode("utf-8", errors="replace")
+                raw = _read_body_with_deadline(response, deadline)
                 return parse_task_payload(json.loads(raw), explicit_context_id)
             return parse_sse_response(response, deadline, explicit_context_id)
     except urllib.error.HTTPError as exc:
