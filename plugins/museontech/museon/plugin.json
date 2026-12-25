@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "museon",
+  "version": "1.0.1",
+  "description": "MuseOn Social Growth — MuseOn connects your AI assistant to social media research, content creation, creator marketing, publishing, and analytics tools. Use it to understand your market, discover what content works, and turn insights into your next campaign.",
+  "author": {
+    "name": "MuseOn",
+    "email": "ops@museon.ai",
+    "url": "https://www.museon.ai"
+  },
+  "homepage": "https://www.museon.ai",
+  "repository": "https://github.com/Museon-AI/museon",
+  "license": "MIT",
+  "keywords": [
+    "museon",
+    "ugc",
+    "social-media",
+    "marketing",
+    "tiktok",
+    "instagram",
+    "youtube",
+    "xiaohongshu",
+    "mcp",
+    "social-growth",
+    "influencer-marketing",
+    "competitor-analysis",
+    "ad-intelligence"
+  ]
+}
