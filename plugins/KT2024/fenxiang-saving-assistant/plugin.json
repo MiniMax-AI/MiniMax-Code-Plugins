@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fenxiang-saving-assistant",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "Fenxiang shopping saving assistant: multi-platform price comparison across Taobao/Tmall, JD and Vipshop, historical prices, coupons, best-buy advice, budget-based recommendations, and A2A agent access (read-only).",
   "author": {
     "name": "粉象生活",

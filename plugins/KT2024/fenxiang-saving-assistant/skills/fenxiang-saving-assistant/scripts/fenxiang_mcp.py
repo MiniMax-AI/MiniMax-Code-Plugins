@@ -31,7 +31,7 @@ DEFAULT_URL = "https://api.fenxianglife.com/njia/mcp"
 # 渠道包打包时由 build.py 写入（需求 CALL-20）：WorkBuddy、豆包的包分别是 workbuddy、doubao，GitHub 的为空；
 # 也可以用环境变量 FENXIANG_MCP_CHANNEL 指定。请求地址带上 ?channel=，服务端才认得出官方渠道
 DEFAULT_CHANNEL = ""
-SKILL_VERSION = "1.1.7"
+SKILL_VERSION = "1.1.8"
 USER_AGENT = "fenxiang-saving-assistant-skill/" + SKILL_VERSION
 APPLY_URL = "https://ai.fenxianglife.com"
 TOOLS = (
