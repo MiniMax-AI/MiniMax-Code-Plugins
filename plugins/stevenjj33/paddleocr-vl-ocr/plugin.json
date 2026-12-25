@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "paddleocr-vl-ocr",
+  "version": "1.0.0",
+  "description": "Recognize scanned pages, photos, screenshots, and image-only documents with Baidu AIStudio's PaddleOCR-VL-1.8 cloud API, returning layout-aware Markdown and tables.",
+  "author": {
+    "name": "stevenjj33",
+    "url": "https://github.com/stevenjj33"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "ocr",
+    "paddleocr",
+    "scan",
+    "markdown"
+  ]
+}
