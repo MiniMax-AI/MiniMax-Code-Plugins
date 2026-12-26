@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "mcpServers": {
-    "bili-scroll": {
+    "minimax-bili-scroll": {
       "type": "stdio",
       "command": "node",
       "args": [
