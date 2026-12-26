@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "name": "bili-scroll",
+  "name": "mcode-bili-scroll",
   "displayName": "B站查看（MiniMax Code 版）",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "查看 B 站（哔哩哔哩）内容：搜索视频、读视频信息、读字幕原文、读一级评论与楼中楼；支持 B 站 App 扫码登录（读 AI 字幕需要登录态，无字幕时会自动弹登录二维码）；没字幕时可本地 Whisper 音频转写，或按需启用故事板抽帧看画面。",
   "author": "马卡洛夫",
   "icon": "icon.png",
@@ -14,6 +14,6 @@
     "这个视频没字幕，帮我抽几帧看看画面讲什么"
   ],
   "apps": [],
-  "mcpServers": ["bili-scroll.mcp.json"],
+  "mcpServers": ["mcode-bili-scroll.mcp.json"],
   "skills": []
 }

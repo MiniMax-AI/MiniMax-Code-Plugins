@@ -1,4 +1,4 @@
-# bili-scroll（B站查看）
+# mcode-bili-scroll（B站查看）
 
 在 MiniMax Code 里通过本地 stdio MCP 服务查看 B 站（哔哩哔哩）内容：搜索视频、读视频信息、读字幕、读一级评论与楼中楼；没有字幕时用本地 Whisper 把音频转写；可选通过 B 站 App 扫码登录来读 AI 字幕；可选按需启用故事板抽帧。中文名：B站查看（MiniMax Code 版）。
 
@@ -9,7 +9,7 @@ B 站视频的内容往往藏在音频里，或者 AI 字幕轨需要登录才�
 ## 示例提示
 
 ```text
-用 bili-scroll 读一下 BV1qokazkEsM 的字幕和评论，总结这个视频。
+用 B站查看读一下 BV1qokazkEsM 的字幕和评论，总结这个视频。
 ```
 
 预期结果：Agent 调用 `bili_video_subtitle` 和 `bili_video_comments`，然后给出视频内容摘要和评论要点。
@@ -53,7 +53,7 @@ Windows 10/11 为主（PowerShell 辅助脚本面向 Windows）。MCP 服务与�
 
 ## 从本地目录安装（MiniMax Code Desktop）
 
-把包放到 `<数据目录>/plugins/bili-scroll/`，MiniMax Code 会自动识别。
+把包放到 `~/.minimax/plugins/mcode-bili-scroll/`，MiniMax Code 会自动识别。
 
 兼容性说明：这个仓库包里同时带根 `plugin.json`（portable 格式）与 `.minimax-plugin/plugin.json`（MiniMax Code 清单）。MiniMax Code Desktop 会优先加载有效的根 `plugin.json`，因此 `.minimax-plugin/plugin.json` 里只有桌面端才有的声明（icon、darkIcon、displayName、category、exampleQueries）仅在你从本地插件目录安装时生效；直接从 GitHub 安装时得到的是 MCP 服务与它的工具。
 
@@ -65,4 +65,4 @@ Windows 10/11 为主（PowerShell 辅助脚本面向 Windows）。MCP 服务与�
 
 ## 许可证
 
-Apache-2.0（见 `LICENSE`）。感谢 dsh-bili-scroll 带来的启发。
+Apache-2.0（见 `LICENSE`）。参考 dsh-bili-scroll（MIT，Copyright (c) 2026 c1overzz）的功能与交互，独立重写为 MiniMax Code 插件。
