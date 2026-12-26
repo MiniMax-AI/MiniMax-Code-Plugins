@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "mcode-quota-bar": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./usage-server.mjs"],
+      "env": {},
+      "description": "查询 OpenCode Go 与智谱 Coding Plan 的套餐用量（只在本机读取凭据）。",
+      "timeout": 30000
+    }
+  }
+}
