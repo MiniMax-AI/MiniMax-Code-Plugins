@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "minimax-bili-scroll",
+  "version": "0.6.1",
+  "description": "minimax-bili-scroll · B站查看（MiniMax Code 版）：在 MiniMax Code 里看 B 站内容——搜索视频、读视频信息、读字幕、读一级评论与楼中楼；没字幕时本地 Whisper 转写音频，支持 B 站 App 扫码登录读 AI 字幕，可选按需启用故事板抽帧。",
+  "author": {
+    "name": "Makal0v",
+    "url": "https://github.com/Makal0v"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "bilibili",
+    "mcp",
+    "whisper",
+    "subtitles"
+  ]
+}

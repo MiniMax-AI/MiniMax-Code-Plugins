@@ -8,7 +8,7 @@
         "./server.mjs"
       ],
       "env": {},
-      "description": "B站（哔哩哔哩）查看工具：搜索、视频信息、字幕、评论/楼中楼、本地 Whisper 转写、扫码登录（mcode-bili-scroll · MiniMax Code 版）",
+      "description": "B站（哔哩哔哩）查看工具：搜索、视频信息、字幕、评论/楼中楼、本地 Whisper 转写、扫码登录（minimax-bili-scroll · MiniMax Code 版）",
       "timeout": 60000
     }
   }

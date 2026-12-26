@@ -11,7 +11,7 @@ import * as bili from "./bili.mjs";
 
 const execFileP = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = "0.6.0";
+const VERSION = "0.6.1";
 const ALLOW = (process.env.BILI_MCP_TOOLS || "").split(",").map((s) => s.trim()).filter(Boolean);
 const log = (...a) => { try { console.error("[bili-scroll]", ...a); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
