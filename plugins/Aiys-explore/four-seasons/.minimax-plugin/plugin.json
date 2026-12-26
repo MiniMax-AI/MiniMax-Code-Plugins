@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "four-seasons",
+  "displayName": "四季",
+  "version": "0.1.0",
+  "description": "输入框上沿随上下文占用长出四季堆积：春草坡小花、夏西瓜堆、秋落叶堆、冬层层叠叠的随机曲线积雪。检测到上下文压缩或点击时播放当季清理动效（割草机、收瓜小车、吹叶机、铲雪机），清空后停一拍再按新的占用比例缓慢回填；右键循环切季，双击清除，/season 可切季和修改手势映射。",
+  "author": "Aiys-explore",
+  "icon": "icon.png",
+  "category": "Other",
+  "exampleQueries": [
+    "用 /season 冬 把输入框上沿的四季堆积切到冬天，并在上下文压缩时自动播放清理动画",
+    "把输入框上沿的四季插件切到夏天，看看收瓜小车清理西瓜堆"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
