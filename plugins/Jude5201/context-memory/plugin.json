@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "context-memory",
+  "version": "0.3.0",
+  "description": "Long-term memory for MiniMax Code: append-only session notes, compaction checkpoints, and searchable topics organized by level. Cross-project preferences stay with MCode's built-in memory.",
+  "author": {
+    "name": "Jude5201",
+    "url": "https://github.com/Jude5201"
+  },
+  "homepage": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/Jude5201/context-memory",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins.git",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "notes",
+    "context",
+    "compaction",
+    "checkpoint",
+    "search",
+    "mcp"
+  ]
+}
