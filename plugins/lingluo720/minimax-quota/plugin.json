@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "minimax-quota",
+  "version": "1.0.5",
+  "description": "Query remaining MiniMax account quota: M Plan / Token Plan 5-hour and weekly window usage, plus the pay-as-you-go wallet balance.",
+  "author": {
+    "name": "lingluo720",
+    "url": "https://github.com/lingluo720"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "minimax",
+    "quota",
+    "usage",
+    "balance",
+    "mcp"
+  ]
+}

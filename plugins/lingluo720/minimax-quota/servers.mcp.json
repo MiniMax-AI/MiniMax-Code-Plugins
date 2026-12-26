@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "minimax-quota": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./server.mjs"],
+      "description": "查询 MiniMax 订阅套餐剩余额度与按量计费钱包余额。",
+      "timeout": 30000
+    }
+  }
+}

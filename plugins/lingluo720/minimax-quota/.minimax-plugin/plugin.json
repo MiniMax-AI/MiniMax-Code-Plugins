@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "minimax-quota",
+  "displayName": "MiniMax 额度查询",
+  "version": "1.0.5",
+  "description": "查询 MiniMax 账户的剩余额度：M Plan / Token Plan 订阅套餐的 5 小时与周窗口用量，以及按量计费钱包余额。",
+  "author": "admin",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Tools",
+  "exampleQueries": [
+    "查一下我的 MiniMax 剩余额度",
+    "我的 MiniMax 套餐额度还剩多少，什么时候重置？",
+    "查询 MiniMax 账户余额"
+  ],
+  "apps": [],
+  "mcpServers": ["servers.mcp.json"],
+  "skills": ["skills/minimax-quota/SKILL.md"]
+}
