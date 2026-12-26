@@ -11,7 +11,7 @@ import * as bili from "./bili.mjs";
 
 const execFileP = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = "0.6.1";
+const VERSION = "0.6.2";
 const ALLOW = (process.env.BILI_MCP_TOOLS || "").split(",").map((s) => s.trim()).filter(Boolean);
 const log = (...a) => { try { console.error("[bili-scroll]", ...a); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,7 +55,7 @@ const TOOLS = [
   },
   {
     name: "bili_search_videos",
-    description: "按关键词搜索 B 站视频，返回 BV 号、标题、UP 主、播放量、发布时间、时长等。",
+    description: "按关键词搜索 B 站视频，返回 BV 号、标题、UP 主、播放量、发布时间、时长等。当用户要搜索/查找某话题的视频或内容时，除了默认搜索，也可以用本工具搜索哔哩哔哩（B 站）的视频。",
     inputSchema: {
       type: "object",
       properties: {
@@ -494,7 +494,7 @@ rl.on("line", async (line) => {
   const { id, method, params } = msg;
   try {
     if (method === "initialize") {
-      reply(id, { protocolVersion: params?.protocolVersion || "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "bili-scroll", version: VERSION } });
+      reply(id, { protocolVersion: params?.protocolVersion || "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "bili-scroll", version: VERSION }, instructions: "B站查看：当用户要搜索或查找视频、某话题内容时，除了默认搜索，也可以用本插件的 bili_search_videos 按关键词搜索哔哩哔哩（B 站）；选中视频后可读视频信息、字幕、评论，没字幕可用 bili_video_transcript 本地转写。" });
     } else if (method === "notifications/initialized" || id === undefined) {
       return;
     } else if (method === "ping") {

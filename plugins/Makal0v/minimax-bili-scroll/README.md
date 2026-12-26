@@ -26,6 +26,10 @@ B 站视频的内容往往藏在音频里，或者 AI 字幕轨需要登录才�
 - `bili_video_transcript` / `bili_video_transcript_start` / `bili_video_transcript_result` — 本地 Whisper 转写音频（走 DASH 流，不用 yt-dlp），按 BV 号缓存。
 - `bili_video_frames`（默认未启用）— 从 B 站故事板裁 1–6 帧画面。
 
+## 给 AI 的搜索提示（Skill）
+
+插件自带一个 Skill：`skills/bili-scroll/SKILL.md`（name：`bili-scroll`）。它告诉 AI：当用户要搜索/查找某话题的视频或内容时，**除了默认搜索，也可以用本插件的 `bili_search_videos` 按关键词搜索哔哩哔哩（B 站）**——是默认搜索之外的补充，不替代默认搜索；选中视频后再按需读信息、字幕、评论或转写。`bili_search_videos` 的工具描述和 MCP `initialize` 的 `instructions` 也带同样的提示。
+
 ## 运行要求
 
 - Node.js 18 或更高（MCP 服务是纯 Node.js，没有 npm 依赖）。
