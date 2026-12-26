@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "firefox-browser": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server/mcp-server.mjs"
+      ],
+      "description": "Firefox 浏览器扩展：在你本机的 Firefox 里按任务分组后台操作网页、读取内容、填表、截图；遇到登录或验证码会请你接手。",
+      "timeout": 180000
+    }
+  }
+}

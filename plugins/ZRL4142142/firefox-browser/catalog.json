@@ -1,0 +1,13 @@
+{
+  "en": {
+    "title": "Firefox Browser Extension",
+    "description": "Let MiniMax Code work in your own Firefox: background task-grouped tabs, page snapshots, forms, text reading, screenshots and file uploads, with human handover for login, captcha and 2FA.",
+    "credit": "[ZRL4142142](https://github.com/ZRL4142142)"
+  },
+  "zh-CN": {
+    "title": "Firefox 浏览器扩展",
+    "description": "让 MiniMax Code 在你自己的 Firefox 里按任务分组后台操作网页：快照定位、点击输入、填表、读正文、截图和上传文件；遇到登录、验证码或二次验证时会停下来请你接手。",
+    "credit": "[ZRL4142142](https://github.com/ZRL4142142)",
+    "readme": "README.zh-CN.md"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "firefox-browser",
+  "displayName": "Firefox 浏览器扩展",
+  "version": "1.0.0",
+  "description": "让 MiniMax Code 在你自己的 Firefox 里按任务分组浏览网页、读取内容、填写表单、截图，并在需要登录或验证码时请你接手。",
+  "author": "ZRL4142142",
+  "icon": "icon.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "用 Firefox 打开 Hacker News 看看今天的热门讨论",
+    "在我 Firefox 里看一下当前打开的标签页并整理成要点",
+    "在 Firefox 里帮我填一下这个表单，需要登录或验证码时叫我"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "firefox.mcp.json"
+  ],
+  "skills": [
+    "skills/firefox-browser/SKILL.md"
+  ]
+}
