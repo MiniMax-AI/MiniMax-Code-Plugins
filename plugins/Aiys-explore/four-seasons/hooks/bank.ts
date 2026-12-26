@@ -3,9 +3,11 @@ import { baseline, crest, edgeScale } from './profile';
 // Winter snow-bank renderer: a stack of overlapping drift layers built from seeded random
 // curves. Each layer fills from its wavy top edge down to the ground; layers are drawn from
 // back/top to front/bottom so every lower layer overlaps the foot of the one behind it, leaving
-// a scalloped strip of each drift visible. Entrance animates layers bottom-to-top using the same
-// `--in` stagger convention as the other seasons. Geometry is deterministic for a given
-// level/width so repeat renders keep CSS animations alive.
+// a scalloped strip of each drift visible. Layers are separated only by soft white-to-pale-blue
+// tones and a white crest highlight — the old dark rim stroke read as a visible shadow line under
+// every drift (removed 2026-12-27). Entrance animates layers bottom-to-top using the same `--in`
+// stagger convention as the other seasons. Geometry is deterministic for a given level/width so
+// repeat renders keep CSS animations alive.
 
 const LAYERS = 5;
 const SEGMENTS = 32;
@@ -124,15 +126,14 @@ export function snowBank(_time: number, level: number, width: number, from: numb
     const style = inFrac === null ? '' : ` style="--in:${inFrac.toFixed(3)}"`;
     layers.push(`<g class="${cls}"${style}>
       <use href="#${id}" fill="var(--sb-${j})"/>
-      <use href="#${id}" transform="translate(0 .8)" fill="none" stroke="var(--sb-rim)" stroke-width="1.1" opacity=".52"/>
-      <use href="#${id}" fill="none" stroke="var(--sb-hi)" stroke-width=".75" opacity=".8"/>
+      <use href="#${id}" fill="none" stroke="var(--sb-hi)" stroke-width="1.3" opacity=".95"/>
     </g>`);
   }
 
   return `<g class="snow-bank">
   <style>
-    .snow-bank{--sb-0:#f7fbff;--sb-1:#eef8ff;--sb-2:#e2f2ff;--sb-3:#d4e9fc;--sb-4:#c5dff8;--sb-rim:#86add4;--sb-hi:#ffffff}
-    @media(prefers-color-scheme:dark){.snow-bank{--sb-0:#eef5fd;--sb-1:#e3eef9;--sb-2:#d7e5f4;--sb-3:#cadcee;--sb-4:#bcd2e7;--sb-rim:#6283a3;--sb-hi:#ffffff}}
+    .snow-bank{--sb-0:#cde3fa;--sb-1:#daecfd;--sb-2:#e7f3ff;--sb-3:#f2f9ff;--sb-4:#fcfdff;--sb-hi:#ffffff}
+    @media(prefers-color-scheme:dark){.snow-bank{--sb-0:#b6d1eb;--sb-1:#c4dbf0;--sb-2:#d2e5f5;--sb-3:#dfeefa;--sb-4:#ecf5fd;--sb-hi:#ffffff}}
   </style>
   <svg y="${72 - baseline}" width="100%" height="${baseline}" viewBox="0 0 ${width} ${baseline}" preserveAspectRatio="none">
     <defs>${defs.join('')}</defs>

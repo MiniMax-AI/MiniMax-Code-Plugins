@@ -16,43 +16,118 @@ const FLOWERS = [
   ['#c9a7ff', '#ffe066'],
 ] as const;
 
-const line = (d: string, stroke: string, width: number) =>
-  `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
+const hex2rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const rgb2hex = (rgb: number[]) =>
+  '#' +
+  rgb
+    .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+    .join('');
+const mix = (a: string, b: string, t: number) => {
+  const A = hex2rgb(a);
+  const B = hex2rgb(b);
+  return rgb2hex(A.map((v, i) => v + (B[i]! - v) * t));
+};
+const DEEP = GREENS.map((c) => mix(c, '#235a24', 0.4));
+const LIGHT = GREENS.map((c) => mix(c, '#d6f59e', 0.48));
+const HI = GREENS.map((c) => mix(c, '#ffffff', 0.58));
 
-// 每一种草/花都是一个独立的小组件，基点 (0,0) 在根部、向上生长；缩放与旋转由外层施加。
-function fanGrass(color: string) {
-  return line('M0 0Q-1.6-5.5-4-9.5M0 0Q-.4-7 .8-12M0 0Q2.2-5 4.6-8', color, 1.5);
+const n1 = (n: number) => {
+  const v = Math.round(n * 10) / 10;
+  return Object.is(v, -0) ? '0' : String(v);
+};
+
+// 一片尖叶：根部宽、叶尖收细，两条二次曲线围成叶形；bend 让叶尖带一点弯。
+function blade(
+  bx: number,
+  w: number,
+  tx: number,
+  ty: number,
+  bend: number,
+  fill: string,
+  opacity?: number,
+) {
+  const bw = w * 1.12;
+  const lx = bx - bw;
+  const rx = bx + bw;
+  const d = `M${n1(lx)} 0Q${n1((lx + tx) / 2 + bend)} ${n1(ty * 0.5)} ${n1(tx)} ${n1(ty)}Q${n1((rx + tx) / 2 + bend)} ${n1(ty * 0.54)} ${n1(rx)} 0Z`;
+  return `<path d="${d}" fill="${fill}"${opacity ? ` fill-opacity="${opacity}"` : ''}/>`;
 }
 
-function wideGrass(color: string) {
-  return line('M-1 0Q-2-5-5.5-7.5M0 0Q-1-6-2.2-11M1 0Q1.4-6 1.4-12.5M2 0Q3.2-5 5-8.5M3 0Q4.6-3.4 6.6-5', color, 1.35);
+// 六种填充草丛（扇形、宽叶、高穗、弯叶、嫩芽、矮丛）：深色后排 + 本色中排 + 亮色前排叠出明暗。
+// 基点 (0,0) 在根部、向上生长；缩放与旋转由外层施加（2026-12-27 由等宽细线改成填充尖叶）。
+function filledTuft(tone: number, v: number) {
+  const G = GREENS[tone]!;
+  const D = DEEP[tone]!;
+  const L = LIGHT[tone]!;
+  const H = HI[tone]!;
+  const b = (bx: number, w: number, tx: number, ty: number, bend: number, fill: string, op?: number) =>
+    blade(bx, w, tx, ty, bend, fill, op);
+  if (v === 0)
+    return (
+      b(-0.3, 0.8, -4.8, -9.2, -0.9, D) +
+      b(0.3, 0.8, 5, -8.4, 0.9, D) +
+      b(-0.1, 0.95, -2.4, -12, -0.5, G) +
+      b(0.1, 0.95, 2.5, -12.6, 0.45, G) +
+      b(0, 0.9, 0.3, -13.8, 0.05, L) +
+      b(0, 0.3, 0.25, -11.9, 0.03, H, 0.55)
+    );
+  if (v === 1)
+    return (
+      b(-2.2, 0.75, -6.6, -6.2, -0.7, D) +
+      b(-0.8, 0.8, -4.4, -8.6, -0.5, D) +
+      b(0.4, 0.85, -1.6, -10, -0.25, G) +
+      b(0.6, 0.85, 1.7, -10.8, 0.2, G) +
+      b(1.6, 0.8, 4.8, -8.8, 0.55, G) +
+      b(2.6, 0.7, 6.8, -5.8, 0.55, L)
+    );
+  if (v === 2)
+    return (
+      b(-0.5, 0.62, -2.8, -14.2, -0.4, D) +
+      b(0.5, 0.6, 2.9, -14.8, 0.4, G) +
+      b(0, 0.72, 0.4, -16.2, 0.05, L) +
+      `<ellipse cx="-2.9" cy="-15" rx="1.05" ry="2.5" transform="rotate(-13 -2.9 -15)" fill="${L}"/><ellipse cx="3" cy="-15.7" rx="1" ry="2.4" transform="rotate(13 3 -15.7)" fill="${H}"/>`
+    );
+  if (v === 3)
+    return (
+      b(-0.7, 0.8, 1.6, -8.8, 1.5, D) +
+      b(0, 0.85, 3.4, -11.8, 1.7, G) +
+      b(0.6, 0.8, 5.6, -10.4, 1.5, G) +
+      b(0, 0.75, 2.2, -8.4, 1.0, L)
+    );
+  if (v === 4)
+    return (
+      b(-0.3, 1.3, -5.2, -8.2, -1.3, D) +
+      b(0.3, 1.3, 5, -8.8, 1.3, G) +
+      b(0, 1, 0.2, -12.2, 0.05, L) +
+      b(0, 0.32, 0.15, -10.6, 0, H, 0.5)
+    );
+  return (
+    b(-1.8, 0.7, -5.8, -5.4, -0.5, D) +
+    b(1.4, 0.7, 5.6, -5.8, 0.6, D) +
+    b(-1, 0.8, -3, -8.2, -0.4, G) +
+    b(0.9, 0.8, 2.8, -8.8, 0.4, G) +
+    b(0, 0.85, 0.2, -9.8, 0.05, L)
+  );
 }
 
-function tallGrass(color: string, h: number) {
-  const headA = round(-h - 1.4, 2);
-  const headB = round(-h + 0.6, 2);
-  return `${line(`M-1 0Q-1.5-7-3-${round(h, 2)}M1 0Q1.5-6 2.8-${round(h - 1, 2)}`, color, 1.2)}
-    <ellipse cx="-3" cy="${headA}" rx="1.25" ry="2.7" transform="rotate(-14 -3 ${headA})" fill="#c9e28d"/>
-    <ellipse cx="2.8" cy="${headB}" rx="1.15" ry="2.4" transform="rotate(12 2.8 ${headB})" fill="#dcefb0"/>`;
+// 小雏菊：五瓣花带花瓣高光与花蕊亮点，四种花色各定义一次。
+function daisyDef(i: number) {
+  const petal = FLOWERS[i]![0];
+  const center = FLOWERS[i]![1];
+  return `<g id="sp-d${i}"><path d="M0 0Q-1.1-5.2 0-10.2" fill="none" stroke="${DEEP[3]}" stroke-width="1.15" stroke-linecap="round"/><g transform="translate(0 -11.5)"><circle cy="-2.3" r="1.75" fill="${petal}"/><circle cx="2.2" cy="-.8" r="1.75" fill="${petal}"/><circle cx="1.35" cy="1.9" r="1.75" fill="${petal}"/><circle cx="-1.35" cy="1.9" r="1.75" fill="${petal}"/><circle cx="-2.2" cy="-.8" r="1.75" fill="${petal}"/><circle cx="-.55" cy="-2.85" r=".72" fill="#ffffff" opacity=".55"/><circle r="1.4" fill="${center}"/><circle cx="-.45" cy="-.45" r=".5" fill="#ffffff" opacity=".5"/></g></g>`;
 }
 
-function clover() {
-  return `${line('M0 0V-5.5M-1.8-3.5L-3-4.8M1.8-3.5L3-4.8', '#4e963c', 1.1)}
-    <circle cy="-7.2" r="2.5" fill="#74bf53"/>
-    <circle cx="-2.7" cy="-5.5" r="2.1" fill="#5da844"/>
-    <circle cx="2.7" cy="-5.5" r="2.1" fill="#84c95d"/>`;
-}
+const CLOVER_DEF = `<g id="sp-cl"><path d="M0 0V-5.3M-1.8-3.5L-3.1-4.8M1.8-3.5L3.1-4.8" fill="none" stroke="#3f8a33" stroke-width="1.05" stroke-linecap="round"/><circle cy="-7.3" r="2.55" fill="#63b04a"/><circle cx="-2.8" cy="-5.6" r="2.15" fill="#57a341"/><circle cx="2.8" cy="-5.6" r="2.15" fill="#84c95d"/><circle cx="-.7" cy="-8" r=".75" fill="#ffffff" opacity=".4"/><circle cx="-3.2" cy="-6.1" r=".6" fill="#ffffff" opacity=".3"/></g>`;
 
-function daisy(petal: string, center: string, h: number) {
-  return `${line(`M0 0Q-1.1-${round(h / 2, 2)} 0-${round(h, 2)}`, '#4e963c', 1.25)}
-    <g transform="translate(0 ${round(-h - 1.4, 2)})">
-      <circle cy="-2.3" r="1.75" fill="${petal}"/>
-      <circle cx="2.2" cy="-.8" r="1.75" fill="${petal}"/>
-      <circle cx="1.35" cy="1.9" r="1.75" fill="${petal}"/>
-      <circle cx="-1.35" cy="1.9" r="1.75" fill="${petal}"/>
-      <circle cx="-2.2" cy="-.8" r="1.75" fill="${petal}"/>
-      <circle r="1.4" fill="${center}"/>
-    </g>`;
+// 每种色调的六种草丛只定义一次，每株只引用 <use>；满占用时 SVG 体积比逐株画线小约一半。
+function springDefs() {
+  const parts: string[] = [];
+  for (let tone = 0; tone < GREENS.length; tone++) {
+    for (let v = 0; v < 6; v++) parts.push(`<g id="spb-${tone}-${v}">${filledTuft(tone, v)}</g>`);
+  }
+  for (let i = 0; i < FLOWERS.length; i++) parts.push(daisyDef(i));
+  parts.push(CLOVER_DEF);
+  return `<defs>${parts.join('')}</defs>`;
 }
 
 // 春天：一整片由独立草丛与小花堆出的草坡；草和花随占用升高越铺越厚，清理时被割草机逐簇割走。
@@ -83,24 +158,22 @@ export function springBank(
       const pick = Math.floor(rnd() * FLOWERS.length);
       const extra = rnd();
       const lag = (rnd() - 0.5) * 0.08;
-      const flower = FLOWERS[pick]!;
       const need = k * dy + 2.4;
       if (moundHeight(px, width, percent) < need) continue;
       const top = Math.max(0.001, moundHeight(px, width, 100));
       const needPct = (need / top) * 100;
-      const color = GREENS[tone]!;
       let shape: string;
-      if (roll < 0.15) shape = daisy(flower[0], flower[1], 9.6 + extra * 2.6);
-      else if (roll < 0.29) shape = tallGrass(color, 13 + extra * 2.6);
-      else if (roll < 0.45) shape = clover();
-      else if (roll < 0.67) shape = wideGrass(color);
-      else shape = fanGrass(color);
+      if (roll < 0.15) shape = `<use href="#sp-d${pick}"/>`;
+      else if (roll < 0.29) shape = `<use href="#spb-${tone}-2"/>`;
+      else if (roll < 0.45) shape = `<use href="#sp-cl"/>`;
+      else if (roll < 0.67) shape = `<use href="#spb-${tone}-${extra < 0.45 ? 1 : 3}"/>`;
+      else shape = `<use href="#spb-${tone}-${extra < 0.3 ? 4 : extra < 0.55 ? 5 : 0}"/>`;
       const at = round(Math.max(0, px - 8) / travel, 3);
       const inFrac = birthFrac(needPct, from, percent, lag);
       items.push(itemMarkup(px, baseY + jy, rot, s, at, inFrac, shape));
     }
   }
-  return `<g class="spring-bank">${items.join('')}</g>`;
+  return `<g class="spring-bank">${springDefs()}${items.join('')}</g>`;
 }
 
 function wheel(x: number, y: number, r: number) {
