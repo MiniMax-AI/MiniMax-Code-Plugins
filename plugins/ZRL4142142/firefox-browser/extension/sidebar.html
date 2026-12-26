@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniMax Code 侧栏</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="sidebar.css">
+  <script src="sidebar.js" defer></script>
+</head>
+<body>
+  <div class="sidebar">
+    <header class="app-head">
+      <div class="brand">
+        <img class="brand-icon" src="icons/icon48.png" alt="">
+        <div class="brand-text">
+          <div class="brand-name">MiniMax Code</div>
+          <div class="brand-sub">Firefox 浏览器助手 · 侧栏</div>
+        </div>
+      </div>
+      <span id="statusPill" class="pill off">连接中…</span>
+    </header>
+
+    <div class="side-toolbar">
+      <button id="reconnectBtn" class="btn primary small" type="button">重新连接</button>
+      <button id="refreshBtn" class="btn small" type="button">刷新</button>
+      <span id="updatedAt" class="updated"></span>
+    </div>
+
+    <section class="card">
+      <div class="conn-row">
+        <span id="connDot" class="conn-dot"></span>
+        <div class="conn-main">
+          <div id="connTitle" class="conn-title">正在连接本机桥接…</div>
+          <div id="connDesc" class="conn-desc">等待 Firefox 扩展连接</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="attentionCard" class="card attention" hidden>
+      <div class="attention-head">
+        <span class="attention-icon" aria-hidden="true">!</span>
+        <span id="attentionTitle">需要你接手</span>
+      </div>
+      <p id="attentionReason" class="attention-reason"></p>
+      <div class="attention-foot">
+        <span id="attentionTab" class="attention-tab"></span>
+        <button id="attentionBtn" class="btn warn small" type="button">切到该标签页</button>
+      </div>
+    </section>
+
+    <section id="guideCard" class="card guide" hidden>
+      <details open>
+        <summary>连接 Firefox 扩展</summary>
+        <ol>
+          <li>在 MiniMax Code 里启用本插件，并保持客户端运行；首次调用工具时会自动注册本机宿主。</li>
+          <li>在 Firefox 地址栏打开 <code>about:debugging#/runtime/this-firefox</code>，点「临时载入附加组件…」，选择插件目录里的 <code>extension/manifest.json</code>。</li>
+          <li>回到这里点「重新连接」，状态变为绿色「已连接」即可。</li>
+        </ol>
+        <p class="note">命令行的首次注册：在插件目录运行 <code>node server/setup.mjs --build</code>。离线包 <code>dist/mcode-firefox-1.0.0.xpi</code> 可安装到 Developer Edition / Nightly / ESR（需关闭签名要求）；Release 版需要 AMO 签名。临时载入的扩展在 Firefox 重启后需要重新载入。</p>
+      </details>
+    </section>
+
+    <section class="block">
+      <div class="block-head">
+        <h2>任务组与受控标签页</h2>
+        <span id="groupCount" class="count"></span>
+      </div>
+      <div id="groupsBox" class="stack"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-head">
+        <h2>活动日志</h2>
+        <span id="activityCount" class="count"></span>
+      </div>
+      <div id="activityBox" class="card flush"></div>
+    </section>
+
+    <p class="side-note">MiniMax Code 只操作「任务组」里的标签页，并尽量在后台打开新标签而不切换你当前页面。遇到登录、验证码或需要确认的步骤时，它会停在这里等你接手。</p>
+
+    <footer class="footer">
+      <span>快捷键 Alt+Shift+M 可随时开关本侧栏</span>
+      <span id="footVersion">MiniMax Code Firefox</span>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

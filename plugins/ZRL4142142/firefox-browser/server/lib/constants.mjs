@@ -1,0 +1,9 @@
+export const PLUGIN_NAME = 'firefox-browser';
+export const PLUGIN_VERSION = '1.0.0';
+export const EXTENSION_ID = 'mcode-firefox@minimax.ai';
+export const EXTENSION_VERSION = '1.0.0';
+export const NATIVE_HOST_NAME = 'com.minimax.mcode_firefox';
+export const MCP_SERVER_NAME = 'firefox-browser';
+export const MCP_SERVER_VERSION = '1.0.0';
+export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+export const DEFAULT_MCP_PROTOCOL_VERSION = '2025-06-18';

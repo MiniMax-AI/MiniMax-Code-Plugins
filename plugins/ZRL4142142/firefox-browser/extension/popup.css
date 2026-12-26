@@ -1,0 +1,13 @@
+html, body { width: 372px; }
+body { overflow: hidden; }
+.popup { max-height: 600px; overflow-y: auto; padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 10px; }
+.popup .stack:empty::after {
+  content: "加载中…";
+  display: block;
+  padding: 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}

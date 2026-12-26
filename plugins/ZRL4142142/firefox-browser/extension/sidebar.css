@@ -1,0 +1,24 @@
+html, body { min-height: 100%; }
+body { min-height: 100vh; }
+.sidebar {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 14px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.sidebar .app-head { padding: 2px 2px 0; }
+.side-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.updated { margin-left: auto; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sidebar .tab-title { font-size: 12.5px; }
+.count { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.side-note {
+  padding: 0 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+@media (min-width: 720px) {
+  .sidebar { padding: 18px 20px 24px; gap: 13px; }
+}

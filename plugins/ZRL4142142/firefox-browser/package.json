@@ -1,0 +1,14 @@
+{
+  "name": "mcode-plugin-firefox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MiniMax Code plugin for Firefox: background task groups, snapshots, forms, screenshots and a native messaging bridge.",
+  "license": "MIT",
+  "author": "ZRL4142142",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "build:xpi": "node server/setup.mjs --build",
+    "package": "node dev/package.mjs"
+  }
+}

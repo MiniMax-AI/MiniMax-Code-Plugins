@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "firefox-browser",
+  "version": "1.0.0",
+  "description": "Drive your own Firefox from MiniMax Code: task-grouped background tabs, page snapshots, clicks, form fills, text reading, screenshots, local file uploads, and explicit human handover for login, captcha, or 2FA.",
+  "author": {
+    "name": "ZRL4142142",
+    "url": "https://github.com/ZRL4142142"
+  },
+  "homepage": "https://github.com/ZRL4142142/firefox-browser#readme",
+  "repository": "https://github.com/ZRL4142142/firefox-browser",
+  "license": "MIT",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "mcp",
+    "firefox",
+    "browser",
+    "automation",
+    "webextension"
+  ]
+}

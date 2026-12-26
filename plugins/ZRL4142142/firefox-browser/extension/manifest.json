@@ -1,0 +1,70 @@
+{
+  "manifest_version": 2,
+  "name": "MiniMax Code Firefox 浏览器助手",
+  "short_name": "MiniMax Code",
+  "version": "1.0.0",
+  "description": "让 MiniMax Code 在本机 Firefox 中按任务分组浏览网页、读取页面、填表并请你接手登录或验证码步骤。",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "mcode-firefox@minimax.ai",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "96": "icons/icon96.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "nativeMessaging",
+    "<all_urls>"
+  ],
+  "background": {
+    "page": "background.html",
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "MiniMax Code",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "sidebar_action": {
+    "default_title": "MiniMax Code",
+    "default_panel": "sidebar.html",
+    "default_icon": "icons/icon32.png",
+    "open_at_install": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "content/agent.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-sidebar": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "打开/关闭 MiniMax Code 侧栏"
+    }
+  },
+  "content_security_policy": "script-src 'self'; object-src 'self';"
+}
