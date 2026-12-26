@@ -9,7 +9,7 @@ B 站视频的内容往往藏在音频里，或者 AI 字幕轨需要登录才�
 ## 示例提示
 
 ```text
-用 bili-scroll 读一下 BV1LEC7zKEjG 的字幕和评论，总结这个视频。
+用 bili-scroll 读一下 BV1qokazkEsM 的字幕和评论，总结这个视频。
 ```
 
 预期结果：Agent 调用 `bili_video_subtitle` 和 `bili_video_comments`，然后给出视频内容摘要和评论要点。

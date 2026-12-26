@@ -11,7 +11,7 @@ import * as bili from "./bili.mjs";
 
 const execFileP = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = "0.5.3";
+const VERSION = "0.5.4";
 const ALLOW = (process.env.BILI_MCP_TOOLS || "").split(",").map((s) => s.trim()).filter(Boolean);
 const log = (...a) => { try { console.error("[bili-scroll]", ...a); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -72,7 +72,7 @@ const TOOLS = [
   {
     name: "bili_video_info",
     description: "读取单个视频的信息：标题、UP 主、简介、播放/点赞/投币/收藏/评论数、时长、发布时间、分P。",
-    inputSchema: { type: "object", properties: { bvid: { type: "string", description: "BV 号，例如 BV1dMSTz9E7G" } }, required: ["bvid"], additionalProperties: false },
+    inputSchema: { type: "object", properties: { bvid: { type: "string", description: "BV 号，例如 BV1qokazkEsM" } }, required: ["bvid"], additionalProperties: false },
   },
   {
     name: "bili_video_subtitle",
