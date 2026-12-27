@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "name": "unreal-twinmotion",
+  "displayName": "Unreal & TwinMotion",
+  "version": "1.1.0",
+  "description": "Connect MiniMax Code to the official MCP servers inside Unreal Engine 5.9 and Twinmotion 2027.1, then build and dress scenes, round-trip Datasmith between both apps, render and export, and edit Unreal assets.",
+  "author": "parimjeo",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Studio",
+  "exampleQueries": [
+    "Build a residential courtyard scene in Twinmotion with oak trees along the path and sunset lighting.",
+    "Export this Twinmotion scene to Datasmith and import it into Unreal Engine 5.9 with Direct Link enabled.",
+    "Set up a 4K render and a 360 panorama from the current Twinmotion camera.",
+    "Spawn modular building actors in the Unreal level and generate material instances for them."
+  ],
+  "apps": [],
+  "mcpServers": [
+    "servers.mcp.json"
+  ],
+  "skills": [
+    "skills/twinmotion-scene-build/SKILL.md",
+    "skills/twinmotion-scene-build-visualizer/SKILL.md",
+    "skills/twinmotion-unreal-roundtrip/SKILL.md",
+    "skills/render-export/SKILL.md",
+    "skills/unreal-asset-editing/SKILL.md"
+  ],
+  "agents": [
+    "agents/scene-builder.md"
+  ],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "protocol": "mavis.widget.v1",
+  "dataset": "scene-cost-audit",
+  "description": "Normalized payload the business flow hands to the visualizer. The visualizer never fetches this data itself.",
+  "fields": {
+    "scene": {
+      "type": "string",
+      "unit": null,
+      "nullPolicy": "render as 'Unknown scene'",
+      "provenance": "Twinmotion project or scene name"
+    },
+    "measuredAt": {
+      "type": "string",
+      "unit": "ISO 8601",
+      "nullPolicy": "omit the timestamp row",
+      "provenance": "MCP measurement result"
+    },
+    "costScore": {
+      "type": "number",
+      "unit": "points, 0-100",
+      "nullPolicy": "render as 'not reported', never 0",
+      "provenance": "Twinmotion scene cost measurement"
+    },
+    "vramEstimateMb": {
+      "type": "number",
+      "unit": "MB",
+      "nullPolicy": "render as 'not reported', never 0",
+      "provenance": "Twinmotion scene cost measurement"
+    },
+    "totals": {
+      "type": "object",
+      "unit": "counts",
+      "nullPolicy": "each member independently nullable",
+      "members": {
+        "objects": {
+          "type": "number",
+          "unit": "count"
+        },
+        "triangles": {
+          "type": "number",
+          "unit": "count"
+        },
+        "materials": {
+          "type": "number",
+          "unit": "count"
+        },
+        "lights": {
+          "type": "number",
+          "unit": "count"
+        }
+      },
+      "provenance": "Twinmotion scene cost measurement"
+    },
+    "categories": {
+      "type": "array",
+      "item": {
+        "id": "string",
+        "label": "string",
+        "count": "number",
+        "triangles": "number|null"
+      },
+      "unit": "counts",
+      "nullPolicy": "omit a category whose count is missing; never invent a category",
+      "provenance": "Twinmotion asset inventory grouped by category"
+    },
+    "previous": {
+      "type": "object|null",
+      "description": "The same totals shape from an earlier measurement, used for the before/after comparison.",
+      "nullPolicy": "null means no comparison is possible; render the current state without deltas"
+    },
+    "provenance": {
+      "type": "object",
+      "members": {
+        "app": "string",
+        "source": "string",
+        "mcpServer": "string"
+      },
+      "nullPolicy": "always present; it is shown in the Widget footer"
+    }
+  },
+  "mapping": {
+    "note": "The canonical field names above are owned by this visualizer, not by the Twinmotion MCP server. Map the server's own fields onto them at runtime. The tool names and field names are discovered from the twinmotion-mcp server; never assume a fixed schema.",
+    "suggestedMatches": {
+      "costScore": [
+        "cost score",
+        "scene cost",
+        "cost_score",
+        "score",
+        "rating"
+      ],
+      "vramEstimateMb": [
+        "vram",
+        "memory",
+        "memory estimate",
+        "estimated vram",
+        "gpu memory"
+      ],
+      "totals.triangles": [
+        "triangles",
+        "triangle count",
+        "faces",
+        "polygon count"
+      ],
+      "totals.materials": [
+        "materials",
+        "material count",
+        "unique materials"
+      ],
+      "totals.lights": [
+        "lights",
+        "light count",
+        "light sources"
+      ],
+      "totals.objects": [
+        "objects",
+        "object count",
+        "instances",
+        "scene objects"
+      ],
+      "categories": [
+        "categories",
+        "asset types",
+        "groups",
+        "object breakdown"
+      ]
+    },
+    "unitHandling": {
+      "vramEstimateMb": "If the server reports bytes or GB, convert to MB and round to the nearest integer.",
+      "triangles": "If the server reports faces alongside a separate vertex count, use the face count.",
+      "costScore": "If the server reports a 0-1 ratio, multiply by 100 and round to the nearest integer."
+    }
+  },
+  "missingData": {
+    "rule": "A metric the MCP server did not report stays null and is rendered as 'not reported'. A missing metric is never rendered as zero.",
+    "charting": "Plot only categories whose count is reported. With 5 or fewer categories use CSS and SVG bars; with 6 or more use Chart.js."
+  }
+}

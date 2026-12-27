@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "unreal-mcp": {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:8000/mcp",
+      "headers": {},
+      "description": "Epic's Unreal MCP server, embedded in the Unreal Engine 5.9 editor process. Requires the editor running with the Unreal MCP plugin enabled (default 127.0.0.1:8000/mcp).",
+      "timeout": 30000
+    },
+    "twinmotion-mcp": {
+      "type": "streamable-http",
+      "url": "http://localhost:8100/mcp",
+      "headers": {},
+      "description": "Twinmotion 2027.1 built-in MCP server. Requires Twinmotion running with the MCP server enabled in its preferences (default localhost:8100/mcp).",
+      "timeout": 30000
+    }
+  }
+}
