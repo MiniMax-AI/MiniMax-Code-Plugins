@@ -1,0 +1,8 @@
+{
+  "protocol": "mavis.widget.v1",
+  "mode": "forked",
+  "forkedFrom": "minimax/genui-widget@mavis.widget.v1",
+  "sourceDigest": "sha256:fb288310bbbf26a98dd9182335ee3a39f699567365a509c35ea934099e544479",
+  "plugin": "unreal-twinmotion",
+  "businessSkill": "twinmotion-scene-build"
+}

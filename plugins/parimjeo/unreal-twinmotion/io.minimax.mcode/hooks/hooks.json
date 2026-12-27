@@ -1,0 +1,14 @@
+{
+  "$schema": "https://minimax.io/schemas/mcode-hooks/0.1.0/hooks.schema.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "command": "node",
+        "args": [
+          "${PLUGIN_ROOT}/scripts/check-connections.mjs"
+        ],
+        "timeout": 8000
+      }
+    ]
+  }
+}

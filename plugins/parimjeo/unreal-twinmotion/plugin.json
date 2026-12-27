@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "unreal-twinmotion",
+  "version": "1.1.0",
+  "description": "Connect MiniMax Code to the official MCP servers inside Unreal Engine 5.9 and Twinmotion 2027.1, then build and dress scenes, round-trip Datasmith between both apps, render and export, and edit Unreal assets.",
+  "author": {
+    "name": "parimjeo",
+    "url": "https://github.com/parimjeo"
+  },
+  "homepage": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/parimjeo/unreal-twinmotion",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/parimjeo/unreal-twinmotion",
+  "license": "Apache-2.0",
+  "keywords": [
+    "unreal-engine",
+    "twinmotion",
+    "mcp",
+    "archviz",
+    "datasmith",
+    "rendering",
+    "3d"
+  ]
+}
