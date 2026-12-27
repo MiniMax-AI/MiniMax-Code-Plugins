@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "miniskydive",
+  "version": "1.0.0",
+  "description": "把 MiG-NJU/MiniSkydive 的核心能力移植为 MiniMax Code 插件：macOS Computer-Use（截图像素坐标、键鼠/滚动/拖拽、画布绘制、透明叠加墨迹/标签/字幕、启动应用/URL）、Computer Memory（OCR 快照、按时间/关键词回忆历史截图、后台屏幕变化监听）、快执行+慢思考校验子 Agent、朗读与音频转写。",
+  "author": {
+    "name": "koosq",
+    "url": "https://github.com/koosq"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "computer-use",
+    "computer-memory",
+    "macos",
+    "ocr",
+    "desktop-automation"
+  ]
+}

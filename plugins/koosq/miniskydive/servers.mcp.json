@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "miniskydive": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./server/index.mjs"],
+      "description": "MiniSkydive computer-use, overlay HUD, Computer Memory, screen watcher and voice tools.",
+      "timeout": 120000
+    }
+  }
+}

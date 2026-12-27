@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "name": "miniskydive",
+  "displayName": "MiniSkydive 电脑操作与记忆",
+  "version": "1.0.0",
+  "description": "把 MiG-NJU/MiniSkydive 的核心能力移植为 MiniMax Code 插件：macOS Computer-Use（截图像素坐标、键鼠/滚动/拖拽、画布绘制、透明叠加墨迹/标签/字幕、启动应用/URL）、Computer Memory（OCR 快照、按时间/关键词回忆历史截图、后台屏幕变化监听）、快执行+慢思考校验子 Agent、朗读与音频转写。",
+  "author": "koosq",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Tools",
+  "exampleQueries": [
+    "看看我屏幕上现在是什么，并帮我圈出左上角的那个按钮",
+    "打开 Chrome 访问 github.com/MiG-NJU/MiniSkydive 然后截图",
+    "我刚才在浏览器里看到的那个页面，帮我回忆一下内容",
+    "开启屏幕记忆，记录我接下来的屏幕变化",
+    "在 Freeform 画板里画一朵花",
+    "帮我打开计算器算一下 42×7"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "servers.mcp.json"
+  ],
+  "skills": [
+    "skills/skydive-computer-use/SKILL.md",
+    "skills/skydive-computer-memory/SKILL.md",
+    "skills/skydive-fast-slow/SKILL.md"
+  ],
+  "agents": [
+    "agents/slow-thinker.md"
+  ]
+}
