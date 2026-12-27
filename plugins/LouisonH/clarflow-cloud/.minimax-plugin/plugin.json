@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "clarflow-cloud",
+  "displayName": "ClarFlow Cloud",
+  "version": "1.0.0",
+  "description": "Build and publish a website, browser mini-game, or lightweight cloud service through ClarFlow Cloud's public API: static sites, three built-in site templates, WordPress/Typecho/PHP, custom domains, databases, leaderboards, lightweight auth, clipboard, file sync, and short serverless functions.",
+  "author": "LouisonH",
+  "icon": "icon.png",
+  "category": "Design & Sites",
+  "exampleQueries": [
+    "帮我用澄流云做一个个人主页，放昵称、简介和联系方式。",
+    "帮我上线一个纯前端小游戏，选最省事的模式。",
+    "帮我做一个带排行榜的答题小游戏，需要提交分数和查看排名。"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/clarflow-cloud/SKILL.md"
+  ]
+}

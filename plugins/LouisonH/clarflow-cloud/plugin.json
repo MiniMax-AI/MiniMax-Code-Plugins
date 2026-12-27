@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clarflow-cloud",
+  "version": "1.0.0",
+  "description": "Build and publish a website, browser mini-game, or lightweight cloud service through ClarFlow Cloud's public API: static sites, three built-in site templates, WordPress/Typecho/PHP, custom domains, databases, leaderboards, lightweight auth, clipboard, file sync, and short serverless functions.",
+  "author": {
+    "name": "LouisonH",
+    "url": "https://github.com/LouisonH"
+  },
+  "homepage": "https://clarflow.cn",
+  "repository": "https://github.com/LouisonH/clarflow-cloud-skill",
+  "license": "MIT",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "clarflow-cloud",
+    "website-builder",
+    "static-site-hosting",
+    "mini-games",
+    "mcp",
+    "agent-skill"
+  ]
+}
