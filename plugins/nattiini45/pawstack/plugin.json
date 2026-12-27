@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pawstack",
+  "version": "2.3.0",
+  "description": "Resume a repository, reproduce bugs and review changes with 64 engineering skills. Native MiniMax Code installs add six Python hooks.",
+  "author": {
+    "name": "@nattiini45 (and contributors)",
+    "url": "https://github.com/nattiini45"
+  },
+  "license": "MIT",
+  "keywords": [
+    "review",
+    "debugging",
+    "git",
+    "testing"
+  ],
+  "homepage": "https://github.com/nattiini45/pawstack",
+  "repository": "https://github.com/nattiini45/pawstack"
+}

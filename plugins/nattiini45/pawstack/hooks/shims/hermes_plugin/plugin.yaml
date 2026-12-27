@@ -1,0 +1,8 @@
+name: pawstack-guard
+version: 2.1.0
+description: In-process pawstack guardrails for Hermes (pre_llm_call rules injection + pre_tool_call/transform_tool_result/pre_verify guards)
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - transform_tool_result
+  - pre_verify

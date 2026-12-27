@@ -1,0 +1,49 @@
+# Licence notice
+
+Parts of this skill (marked "Adapted in part from sorrycc/skills" in each file) are adapted from sorrycc/skills, github.com/sorrycc/skills at commit 46dcafce7ec7a8a0ba3524a4647b370661a09465, folder skills/frontend-rails, used under the MIT License below.
+
+- **Gate code**, embedded in `references/gate-runner.md`, `references/gate-rules.md` and `references/gate-checks.md` (from gate/*.mjs and gate/package.json). Modified:
+  - `run.mjs` and `rules.mjs`: a page with no `--bg` custom property on `:root` is checked in audit mode by default instead of failing with R00; a new `--tokens` flag restores the R00 stop; `--audit` with `--tokens` exits 2; the report and summary name the mode; an unknown `--type` exits 2 before playwright loads (`compare.mjs` too). Rule ids are unchanged.
+  - `rules.mjs`: token discovery also reads every custom property that reaches `<html>` (inline, from script, `@import`ed, adopted or unreadable sheets), and an unreadable stylesheet or a `--bg` set where discovery does not look gives an R00 warning instead of silently skipping those scale checks.
+  - `probe.mjs` and `states.mjs`: S03 keys stable elements by id, else tag, classes, text and their place among same-named elements, hidden ones included (element path when the text changes), instead of their index among visible ones, and reports a stable element that vanishes in a state as a warning instead of skipping it.
+  - `run.mjs`, `compare.mjs`, `walk.mjs`, `test.mjs`: output and state files go to `out/` beside the gate scripts, not `.gate/` inside the project or the OS temp folder; every default output folder name ends in a hash of the full page path or URL, query included.
+  - `run.mjs`, `rules.mjs`, `probe.mjs`, `states.mjs`, `interact.mjs`: an `ignore:` selector in DESIGN.md is a CSS selector; each finding records whether its element(s) sat inside a match at the moment and in the state it was found, and the ignore drops it only then, not on any finding whose reported name contains its text.
+  - `states.mjs`: every state, filled included, is audited; S03-S05 run per width against that width's filled view; state screenshots use a position and a filename-safe name, never the raw page-provided name; scoped ignores drop each covered element before S03 and B13 count. `probe.mjs`: a `data-stable` value is the element's identity.
+  - `rules.mjs`: `@import`ed and adopted stylesheets are walked (reduced-motion rules, keyframes), and scoped ignores apply per element before grouping. `run.mjs`: a CRLF DESIGN.md is read.
+  - `walk.mjs`: typed text, field and editable-area contents and query values in the address are never printed; a filled field shows only its length; labels and screen text skip everything inside fields and editable areas whatever the page's CSS; a select shows only its option count and whether one is chosen; `start` reserves the folder before Chromium starts, refuses while a walk runs or is opening, never takes over a dead walk's state (`stop` clears it), publishes the port itself with a random session and ends a walk that timed out before releasing; commands go only to a walk whose side-effect-free health check answers with that session within 2 s (a walk whose process still runs its session, read from procfs or else `ps -ww`, keeps its folder whatever its port does; a start still opening its page is matched by when its process began, read the same way on the same machine (`ps` in UTC and the C locale), so a reused pid is cleared and a record from another machine or reading is kept; a live process neither can identify keeps the folder too, with a note on clearing it by hand and no advice to end it), a command waits at most 60 s, and the idle timer runs before the port is handed out; an ending walk removes only its own state file.
+  - `run.mjs`, `compare.mjs`: `--name=value` is read for valued options, a bare flag given a value, a valued option given twice or without a value, a second page argument or an unknown option exits 2, and a preview answering HTTP 400 or above fails the run unless `--allow-http-error`; report.json keeps every state and width a finding was seen at.
+  - `probe.mjs`, `states.mjs`, `interact.mjs`: the S03 fallback matches tag and classes at the same place among same-tag siblings; S05 recovery counts only actions in the state's own blocks or marked `data-recovery` (only actions the state adds: in blocks whose nearest view shows that state and in that same view, `display: contents` blocks included, or with `?state=` outside the page chrome; never disabled or inert, never one the same view's filled snapshot also shows (for `?state=` without `filled`, the page without `?state`, dropped from a direct link too), and in markup with no filled view only those in a block for that state alone; each view on screen showing the state is checked on its own, for its actions and its error text (the text in its own blocks for the state, or the page's with `?state=`, less what the same view's baseline also shows, or with no baseline only blocks for the state alone, nested ones included, never a control's label, text a control or ARIA widget (composite ones such as a listbox and splitters, `role="separator"` or a native `<hr>`, with any `tabindex` included, a role list read by its first role ARIA defines) names through `aria-labelledby`, or a heading in a block shared with other states); an action matches the baseline by identity (its key, else kind and accessible name: `aria-labelledby` read from the referenced element itself, its whole subtree when that label is itself hidden (`visibility: collapse` included) or under a `display: none`, `hidden` or `aria-hidden` ancestor, `aria-label`, image `alt`, then visible content only, text made visible again under an invisible wrapper included); landmark roles count as page chrome like their elements, else by place, kind and name without numbers, so a changing badge is not a new action, and a view hidden at that width is skipped; `data-recovery` always counts); state names are kept in a prototype-free map; interaction findings read ignore membership during the hover, press or click; scoped ignores drop overflowing elements before three K01 examples are kept.
+  - `compare.mjs`: each comparison writes to a fresh `out/compare/run-*` folder, and a variant whose gate run fails or writes no report for that page fails the comparison (exit 1, no sheet) instead of showing an earlier run's report.
+  - `rules.mjs` R17 and `states.mjs` S01: messages no longer point at the upstream theme class and archetype file.
+  - `test.mjs`: a run that writes no report counts as FAIL; the clean pages must report tokens mode; the plain page is checked in the audit default and with `--tokens`; checks added for the three fixes above, with pawstack's own fixtures `shift.html`, `remove.html`, `twins.html`, `inline.html`, `imported.html`, `xorigin.html`, `ignore.html`, `scope.html`, `split.html`, `pinned.html`, `loadfirst.html`, `retry.html`, `escape.html`, `motion.html` with `reduced.css`, `login.html`, `retitle.html`, `proto.html`, `toolbar.html`, `urlbar.html`, `tworoots.html`, `fieldset.html`, `contents.html`, `urlbadge.html`, `shared.html`, `delayed.html`, `footer.html`, `nested.html`, `nofilled.html`, `twoviews.html`, `urlplain.html`, `responsive.html`, `twotext.html`, `urlretry.html`, `urlheading.html`, `sharedhead.html`, `urlcount.html`, `alonetext.html`, `iconretry.html`, `imgretry.html`, `explain.html`, `labelimg.html`, `hiddenalt.html`, `nestedref.html`, `visref.html`, `urlaside.html`, `veiled.html`, `collapsed.html` and `wide.html`; the walk tests run a private copy of `walk.mjs`.
+  - `package.json`: renamed, playwright pinned to exactly 1.65.0, Node >= 20 declared; `package-lock.json` regenerated for it.
+  - `check-theme.mjs` is not included.
+- **Gate fixtures**, embedded in `references/gate-fixtures.md` (from gate/fixtures). Modified: the pages link fixture-local `tokens.css` and `base.css`, which are pawstack's own files, instead of the upstream themes and `primitives.css`; font links removed so the self-test runs offline; a sample person name replaced with a made-up one; `DESIGN.md` unchanged.
+- **Text**, condensed into pawstack's wording: `SKILL.md` and `references/gate-usage.md` (from SKILL.md, polish.md and archetypes/app.md), `references/copy.md` (copy.md), `references/motion.md` (motion/motion.md), `references/walkthrough.md` and `references/vision-questions.md` (gate/walkthrough.md and gate/vision-questions.md).
+- **Not included:** the themes, `components/primitives.css`, `components/usage.md`, the archetypes' theme picking, `polish.md`'s Tailwind mapping and `templates/DESIGN.md`.
+
+`scripts/embedded_files.py` is pawstack's own (shared with the Pixel Barista skills). The upstream LICENSE file follows verbatim.
+
+```
+MIT License
+
+Copyright (c) 2026 sorrycc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

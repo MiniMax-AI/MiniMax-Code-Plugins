@@ -1,0 +1,3 @@
+# generator-assets (MIT)
+
+The idea in `skills/bird-rig/references/pipeline.md` is pawstack's own wording. It comes from generator-assets, github.com/laurentvv/generator-assets at commit 2645d610e79411a781776fbceaf35cd7d9cb9ea6 (`.agents/skills/blender-rig/SKILL.md`), read as data on 2026-12-21: The Rigify crash checklist for a humanoid or quadruped: a meta-rig placed from mesh slices, bent elbows and knees, no generation from a hidden meta-rig, automatic weights, test poses from several views. No text, code, script or number is copied, so no licence text applies here; the licence is MIT and is named for the record.
