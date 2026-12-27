@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "experiment-queue visualizer dataset (mavis-data name=queue)",
+  "type": "object",
+  "required": ["meta", "phases", "jobs"],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["project", "started"],
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "queue_state.json meta.project; fall back to manifest.json project when the state has none."
+        },
+        "started": {
+          "type": "string",
+          "description": "ISO8601 UTC timestamp from queue_state.json meta.started."
+        },
+        "host": {
+          "type": ["string", "null"],
+          "description": "Optional queue_state.json meta.host. Omit rather than guess."
+        },
+        "source": {
+          "type": "string",
+          "description": "Provenance label such as queue_state.json + manifest.json. Never a full remote path."
+        }
+      }
+    },
+    "capacity": {
+      "type": "object",
+      "properties": {
+        "max_parallel": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "manifest.json max_parallel; the concurrency denominator."
+        },
+        "gpus": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "manifest.json gpus; the allowed GPU index list."
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "properties": {
+          "name": { "type": "string" },
+          "depends_on": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Normalized to a list; a bare string in an older state file means a single dependency."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "completed"],
+            "description": "queue_manager.py writes only these three phase statuses."
+          }
+        }
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "phase", "status"],
+        "properties": {
+          "id": { "type": "string", "description": "Stable job identifier; user actions refer to it." },
+          "phase": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "completed", "failed_oom", "failed_other", "stuck"]
+          },
+          "gpu": { "type": ["integer", "null"] },
+          "attempts": { "type": ["integer", "null"], "minimum": 0 },
+          "started": { "type": ["string", "null"] },
+          "completed": { "type": ["string", "null"] },
+          "expected_output": { "type": ["string", "null"] },
+          "error": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "x-status-semantics": {
+    "terminal": ["completed", "stuck"],
+    "transient": ["pending", "running", "failed_oom", "failed_other"],
+    "notes": [
+      "failed_other is parked as stuck by the scheduler with no retry path.",
+      "failed_oom is requeued as pending after oom_retry.delay until attempts reaches oom_retry.max_attempts, then becomes stuck.",
+      "A phase becomes completed when every job in it is completed or stuck, so a stuck teacher does not hold its students back."
+    ]
+  },
+  "x-provenance": {
+    "meta.project": "queue_state.json meta.project (fallback manifest.json project)",
+    "meta.started": "queue_state.json meta.started",
+    "capacity.max_parallel": "manifest.json max_parallel",
+    "capacity.gpus": "manifest.json gpus",
+    "phases[]": "queue_state.json phases[] (name, depends_on, status)",
+    "jobs[]": "queue_state.json jobs[] (id, phase, status, gpu, attempts, started, completed, expected_output, error)",
+    "note": "The Visualizer never reads the remote host itself; the business flow must have read these files already."
+  },
+  "x-derived-metrics": [
+    { "name": "totalJobs", "formula": "jobs.length", "unit": "jobs", "nullPolicy": "0 when jobs is empty" },
+    { "name": "completedJobs", "formula": "count(jobs where status == completed)", "unit": "jobs" },
+    { "name": "runningJobs", "formula": "count(jobs where status == running)", "unit": "jobs" },
+    { "name": "pendingJobs", "formula": "count(jobs where status == pending)", "unit": "jobs" },
+    { "name": "anomalyJobs", "formula": "count(jobs where status in failed_oom, failed_other, stuck)", "unit": "jobs" },
+    { "name": "terminalJobs", "formula": "count(jobs where status in completed, stuck)", "unit": "jobs" },
+    { "name": "completionShare", "formula": "completedJobs / totalJobs", "unit": "ratio", "display": "percent rounded to 0 decimals" },
+    { "name": "concurrency", "formula": "runningJobs / capacity.max_parallel", "unit": "jobs per slot", "nullPolicy": "hide the slot denominator when max_parallel is null" },
+    { "name": "phaseProgress", "formula": "per phase: count(jobs in phase where status in completed, stuck) / count(jobs in phase)", "unit": "ratio", "note": "terminal share, matching phase_complete() in queue_manager.py" },
+    { "name": "jobDuration", "formula": "completed minus started when both are non-null", "unit": "seconds", "nullPolicy": "omit the duration cell when either timestamp is null" }
+  ],
+  "x-null-policy": "A missing optional field renders as an em dash or is hidden; it is never replaced with an estimate, a zero, or an invented row."
+}

@@ -1,0 +1,9 @@
+{
+  "protocol": "mavis.widget.v1",
+  "mode": "forked",
+  "forkedFrom": "minimax/genui-widget@mavis.widget.v1",
+  "sourceDigest": "sha256:9fbae3fff641ff6e5e4e74e01a3f8843b799c87817d2852d3d45b30b273b101f",
+  "sourceDigestScope": "SHA-256 over the concatenation, in this order, of references/genui-widget/SKILL.md, references/genui-widget/references/color-system.md, references/genui-widget/references/visual-rules.md, references/genui-widget/references/widget-patterns.md, references/genui-widget/references/widget-recipes.md",
+  "businessSkill": "experiment-queue",
+  "owner": "user-owned local plugin aris-research"
+}

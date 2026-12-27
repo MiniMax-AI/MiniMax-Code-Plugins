@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aris-research",
+  "version": "1.1.0",
+  "description": "ARIS research automation for MiniMax Code: literature search, idea generation, experiment planning and execution, paper writing, and multi-round cross-model peer review. A trimmed port of the MIT-licensed ARIS project shipping 59 Skills, 4 MCP servers and the ARIS helper scripts.",
+  "author": {
+    "name": "JordanAshley-Wang",
+    "url": "https://github.com/JordanAshley-Wang"
+  },
+  "homepage": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "paper-writing",
+    "literature-review",
+    "experiment",
+    "peer-review",
+    "latex",
+    "aris"
+  ]
+}

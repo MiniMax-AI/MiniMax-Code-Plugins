@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "codex": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["./mcp-servers/codex-exec/server.py"]
+    },
+    "minimax-chat": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["./mcp-servers/minimax-chat/server.py"]
+    },
+    "manual-review": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["./mcp-servers/manual-review/server.py"]
+    },
+    "aris-env": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["./mcp-servers/aris-env/server.py"]
+    }
+  }
+}
