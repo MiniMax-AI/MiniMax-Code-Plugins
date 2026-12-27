@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "thinking-effort",
+  "displayName": "Thinking Effort",
+  "version": "0.1.0",
+  "description": "Pick the default reasoning effort (low/medium/high/xhigh/max) from a hover-expanded floating ball or a side panel and persist it as the default for new sessions.",
+  "author": "Chase-Xu-DEV",
+  "icon": "icon.png",
+  "category": "Other",
+  "exampleQueries": [
+    "Set the default thinking effort to high",
+    "Show the current default reasoning effort"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "effort.mcp.json"
+  ],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
