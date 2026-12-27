@@ -1,0 +1,57 @@
+{
+  "name": "blitzlauncher",
+  "version": "1.0.0",
+  "description": "Take an app from \"it runs on my machine\" to shipped: detect every surface, score a 39-item production checklist, wire hosting, CI, signing, distribution, payments, analytics and legal, then track what still needs a human.",
+  "displayName": "Blitzlauncher",
+  "author": {
+    "name": "Hamish Nash",
+    "url": "https://github.com/hamishnash1-tech/blitzlauncher#readme"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/hamishnash1-tech/blitzlauncher#readme",
+  "repository": "https://github.com/hamishnash1-tech/blitzlauncher",
+  "keywords": [
+    "shipping",
+    "release",
+    "app-store",
+    "play-store",
+    "ci",
+    "deployment",
+    "stripe",
+    "launch"
+  ],
+  "skills": [
+    "./skills/mission-control/SKILL.md",
+    "./skills/release-to-stores/SKILL.md",
+    "./skills/ship-app/SKILL.md",
+    "./skills/ship-doctor/SKILL.md"
+  ],
+  "mcpServers": {
+    "blitzlauncher": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server.mjs"
+      ],
+      "description": "Ship an app: detect its surfaces, score the production checklist, run the steps, and track what needs a human.",
+      "timeout": 120000
+    }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${PLUGIN_ROOT}/io.minimax.mcode/hooks/scripts/session-start.mjs"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

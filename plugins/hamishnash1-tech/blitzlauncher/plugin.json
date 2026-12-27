@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "blitzlauncher",
+  "version": "1.0.0",
+  "description": "Take an app from \"it runs on my machine\" to shipped: detect every surface, score a 39-item production checklist, wire hosting, CI, signing, distribution, payments, analytics and legal, then track what still needs a human.",
+  "author": {
+    "name": "Hamish Nash"
+  },
+  "homepage": "https://github.com/hamishnash1-tech/blitzlauncher#readme",
+  "repository": "https://github.com/hamishnash1-tech/blitzlauncher",
+  "license": "MIT",
+  "keywords": [
+    "shipping",
+    "release",
+    "app-store",
+    "play-store",
+    "ci",
+    "deployment",
+    "stripe",
+    "launch"
+  ]
+}
