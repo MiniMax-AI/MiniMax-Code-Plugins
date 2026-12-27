@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fenxiang-saving-assistant",
+  "version": "1.1.9",
+  "description": "Fenxiang shopping saving assistant: multi-platform price comparison across Taobao/Tmall, JD and Vipshop, historical prices, coupons, best-buy advice, budget-based recommendations, and A2A agent access (read-only).",
+  "author": {
+    "name": "粉象生活",
+    "email": "kt@fenxianglife.com",
+    "url": "https://ai.fenxianglife.com"
+  },
+  "homepage": "https://ai.fenxianglife.com",
+  "repository": "https://github.com/KT2024/minimax-fenxiang-plugin",
+  "license": "MIT",
+  "keywords": [
+    "minimax-code",
+    "shopping",
+    "price-comparison",
+    "mcp",
+    "skill",
+    "a2a",
+    "fenxiang"
+  ]
+}
