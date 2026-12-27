@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "browserpair",
   "version": "1.0.0",
-  "description": "Use BrowserPair's remote MCP to work in your own signed-in Chrome with scoped Agent key access.",
+  "description": "Guide BrowserPair remote MCP tasks in your own signed-in Chrome after configuring a scoped Agent key connection.",
   "author": {
     "name": "BrowserPair",
     "url": "https://browserpair.com"

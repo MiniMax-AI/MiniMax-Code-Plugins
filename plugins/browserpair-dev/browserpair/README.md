@@ -11,7 +11,7 @@ Expected result: real browser_list data from the authorized Chrome profile; neve
 
 1. Register at https://browserpair.com and pair the Chrome extension with your Chrome profile.
 2. In BrowserPair dashboard under AI apps > API keys, create a revocable, browser-scoped Agent key. Keep it secret and grant only the necessary browser access.
-3. Before launching MiniMax Code, set `BROWSERPAIR_AGENT_KEY` in your secure shell environment. The `mcp.json` header references this environment variable; never paste the key into a repository, manifest, URL, or prompt.
+3. Before launching MiniMax Code, set `BROWSERPAIR_AGENT_KEY` in your secure shell environment; never paste the key into a repository, manifest, URL, or prompt. Sign in to MiniMax Code (`mcode login`) if the client requires it.
 4. Install from MiniMax Code's community catalogue if available. For a local Linux CLI installation, copy **only** this plugin directory into a direct child of the active profile's local Plugins directory. In the default profile, from a checkout containing this contribution:
 
    ```bash
@@ -20,14 +20,30 @@ Expected result: real browser_list data from the authorized Chrome profile; neve
    mcode plugin list --json
    ```
 
-   The local package should appear as `browserpair@local` with one Skill and one MCP server. For an existing installation, review and update it deliberately rather than overwriting it. Local discovery was verified with MiniMax Code CLI 0.9.2 on Linux; catalogue availability depends on the client build and account. A local listing does not prove a live authenticated connection.
-5. Verify the remote URL `https://mcp.browserpair.com/mcp`, inspect the tools the connection actually offers, then run `browser_list`. Test only your selected, authorized Chrome profile. If authentication fails, check the key's scope and status in BrowserPair; do not broaden permissions merely to make a test pass.
+   The local package should appear as `browserpair@local` with one Skill and no embedded MCP server; configure the remote connection separately below. For an existing installation, review and update it deliberately rather than overwriting it. Local discovery was verified with MiniMax Code CLI 0.9.2 on Linux; catalogue availability depends on the client build and account. A local listing does not prove a live authenticated connection.
+5. In your chosen MiniMax Code project's `.mcp.json`, add this server under `mcpServers` (merge into any existing config; do not replace unrelated servers):
 
-The portable Agent Plugin 1.0 manifest does not declare generic OAuth onboarding. This package uses BrowserPair's Agent-key authentication even on MiniMax Code builds that support OAuth for separately configured remote MCP servers. The local installation is distinct from official catalogue approval.
+   ```json
+   {
+     "mcpServers": {
+       "browserpair": {
+         "type": "http",
+         "url": "https://mcp.browserpair.com/mcp",
+         "headers": {
+           "Authorization": "Bearer ${BROWSERPAIR_AGENT_KEY}"
+         }
+       }
+     }
+   }
+   ```
+
+   In the current CLI, inspect it using `mcode mcp list` from that project. If local approval is required, review the target and referenced variable with `mcode mcp approve browserpair` in the interactive terminal. Only approve the intended BrowserPair endpoint. Then launch the client from the same directory and shell, inspect the offered tools, and run `browser_list`. If authentication fails, check the key's scope and status in BrowserPair; do not broaden permissions merely to make a test pass.
+
+The portable Agent Plugin 1.0 remote-header reader in MiniMax Code CLI 0.9.2 sends `${BROWSERPAIR_AGENT_KEY}` literally. This was reproduced using a synthetic loopback server without a real key and is consistent with the [portable reader's remote-header handling](https://github.com/MiniMax-AI/minimax-code/blob/83d6ef829e74471eef2ab0adfac9fad361c71967/packages/local-runtime-v2/src/service/plugin-system/plugin/package/agent-plugin-reader.ts#L330-L342). Therefore the hosted package intentionally contains the Skill only, and the separately configured project MCP uses MiniMax Code's documented environment interpolation. This prevents a broken literal-token connection and avoids embedding secrets. See [MiniMax Code authenticated project MCP setup](https://github.com/MiniMax-AI/minimax-code/blob/main/docs/examples.md#5-connect-an-authenticated-project-mcp-server). Local installation and the project approval/revoke state transitions were verified on Linux CLI 0.9.2 with a synthetic loopback configuration. Authenticated BrowserPair browser-task acceptance is not yet verified; MiniMax sign-in is required before agent execution, and a dedicated BrowserPair test browser/key is needed. Official catalogue approval is separate.
 
 ## Safe acceptance and revocation
 
-After `browser_list` confirms the intended browser is online, start a read-only task on `https://example.com`, report its heading (`Example Domain`) and URL, and finish using the current `task_respond` action schema. Do not fill fields, submit forms, download files or touch another browser. Record the observed result and reported verification state; a successful tool call alone is not proof of a verified outcome. Do not proceed when BrowserPair denies a permission. For a temporary test key only, revoke it in BrowserPair after the test and verify the connection no longer authorizes calls. Never revoke unrelated keys.
+After `browser_list` confirms the intended browser is online, start a read-only task on `https://example.com`, report its heading (`Example Domain`) and URL, and finish using the current `task_respond` action schema. Do not fill fields, submit forms, download files or touch another browser. Record the observed result and reported verification state; a successful tool call alone is not proof of a verified outcome. Do not proceed when BrowserPair denies a permission. For a temporary test key only, revoke it in BrowserPair after the test and verify the connection no longer authorizes calls. Never revoke unrelated keys. To remove the project's local approval as well, use `mcode mcp revoke browserpair` when supported; that does not revoke the actual BrowserPair Agent key.
 
 ## Data / network
 
