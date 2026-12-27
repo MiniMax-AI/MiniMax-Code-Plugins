@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "task-handoff",
+  "displayName": "任务交接",
+  "version": "1.0.0",
+  "description": "将当前任务的目标、进展、决策、踩坑与下一步整理成自包含的交接文档，让下一个 Agent 无需原对话上下文即可无损接手。",
+  "author": "当空",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "把当前任务交接给下一个 agent",
+    "生成一份无损任务交接文档",
+    "把当前任务交接给新对话继续做"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/task-handoff/SKILL.md"
+  ]
+}

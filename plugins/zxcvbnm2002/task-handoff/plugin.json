@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "task-handoff",
+  "version": "1.0.0",
+  "description": "将当前任务的目标、进展、决策、踩坑与下一步整理成自包含的交接文档，让下一个 Agent 无需原对话上下文即可无损接手。",
+  "author": {
+    "name": "zxcvbnm2002",
+    "url": "https://github.com/zxcvbnm2002"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "handoff",
+    "task-handoff",
+    "agent-handoff"
+  ]
+}
