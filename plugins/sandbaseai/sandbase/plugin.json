@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sandbase",
+  "version": "0.1.0",
+  "description": "Find AI models and data APIs, inspect current prices and inputs, and run selected tools using your SandBase account.",
+  "author": {
+    "name": "SandBase"
+  },
+  "homepage": "https://www.sandbase.ai",
+  "license": "Apache-2.0"
+}

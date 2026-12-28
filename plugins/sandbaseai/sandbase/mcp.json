@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "sandbase": {
+      "type": "stdio",
+      "command": "mcp-remote",
+      "args": [
+        "https://api.sandbase.ai/v1/mcp",
+        "--transport",
+        "http-only",
+        "--header",
+        "Authorization:Bearer ${SANDBASE_API_KEY}"
+      ]
+    }
+  }
+}
