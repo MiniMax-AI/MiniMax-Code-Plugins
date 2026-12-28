@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "linuxmonitor": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./server/monitor-server.mjs"],
+      "env": {},
+      "description": "Linux 服务器监控：读写服务器配置与采样历史，测试连接，按需立即采集。",
+      "timeout": 30000
+    }
+  }
+}
