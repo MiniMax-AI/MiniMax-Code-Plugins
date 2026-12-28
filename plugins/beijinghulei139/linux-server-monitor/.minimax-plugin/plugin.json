@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "linux-server-monitor",
+  "displayName": "Linux Server Monitor",
+  "version": "1.0.0",
+  "description": "Monitor the CPU, memory, IO and disk usage of your Linux servers from MiniMax Code: samples every 5 minutes into local SQLite, shows the latest 100 points as charts, masks credentials character by character with click-to-reveal, and ships 12 eye-friendly color themes.",
+  "author": "beijinghulei139",
+  "icon": "icon.png",
+  "category": "Other",
+  "exampleQueries": [
+    "Open the Linux server performance monitor panel and check CPU, memory and disk usage for each server",
+    "Add a new Linux server to the performance monitor panel"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "monitor.mcp.json"
+  ],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
