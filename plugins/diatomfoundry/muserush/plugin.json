@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "muserush",
+  "version": "1.0.0",
+  "description": "Discover global creative contests and open calls, study award-winning production workflows, run pre-submission Mock Jury reviews and Entry Checks, and follow Daily Radar creative signals.",
+  "author": {
+    "name": "DiatomFoundry",
+    "email": "support@muserush.net",
+    "url": "https://www.muserush.net/"
+  },
+  "homepage": "https://www.muserush.net/",
+  "repository": "https://github.com/diatomfoundry/muserush-mcp",
+  "license": "MIT",
+  "keywords": [
+    "creative-contests",
+    "film-festivals",
+    "open-calls",
+    "workflows",
+    "mock-jury",
+    "daily-radar",
+    "filmmaking",
+    "animation",
+    "design",
+    "music"
+  ]
+}
