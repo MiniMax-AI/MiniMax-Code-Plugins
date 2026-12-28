@@ -3,10 +3,74 @@ name: clarflow-cloud
 description: 澄流云（ClarFlow Cloud，clarflow.cn）AI 建站与轻云服务技能：让 AI 助手通过公开接口帮用户开通空间、上线网站和小游戏——支持静态网站、个人主页、纯前端小游戏，以及 WordPress / Typecho / PHP 动态站、云数据库、游戏排行榜、轻量用户鉴权、云剪贴板、文件同步、短时云函数与自定义域名（自动 HTTPS）。包含两种模式：极简模式（免注册，身份码 cf_id_...，仅 3 套内置模板与纯静态）和常规模式（注册登录、订阅套餐，设备码 cf_dev_...，完整动态能力）。默认极简：开始时必须主动询问用户选择哪种模式，用户不回答或不确定就按极简模式继续。当用户想用 AI 建站、开通空间、部署网站或小游戏、绑定域名、开数据库或云函数时使用。
 ---
 
-# 澄流云（ClarFlow Cloud）Agent 技能
+# ClarFlow Cloud
 
 澄流云是面向个人站长、开发者与 AI Agent 的轻量建站与托管平台：<https://clarflow.cn> 。
 本技能让 AI 助手通过澄流云公开接口（MCP 或 REST API），帮用户完成选套餐、下单、创建站点、部署文件、套用模板、绑定域名、开通预设云服务与短时云函数。
+
+## Installation
+
+Clone the upstream repository once. Every option below copies the `clarflow-cloud/` skill folder from that clone into the host's own skill directory; the parent directory is created with `mkdir -p` so the copy also works on a fresh machine.
+
+```bash
+git clone https://github.com/LouisonH/clarflow-cloud-skill.git
+```
+
+### MiniMax Code
+
+MiniMax Code loads personal skills from `~/.minimax/skills/`.
+
+```bash
+mkdir -p ~/.minimax/skills
+cp -R clarflow-cloud-skill/clarflow-cloud ~/.minimax/skills/clarflow-cloud
+```
+
+### Claude Code
+
+Claude Code loads personal skills from `~/.claude/skills/<skill-name>/SKILL.md` ([Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)).
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R clarflow-cloud-skill/clarflow-cloud ~/.claude/skills/clarflow-cloud
+```
+
+### Codex
+
+Codex loads user-level skills from `$HOME/.agents/skills/<skill-name>/SKILL.md` ([Codex skills: where Codex loads local skills](https://developers.openai.com/codex/skills#where-to-save-skills)). This installs the skill for Codex only; it does not register it with Claude Code.
+
+```bash
+mkdir -p ~/.agents/skills
+cp -R clarflow-cloud-skill/clarflow-cloud ~/.agents/skills/clarflow-cloud
+```
+
+### Direct repo / manual install
+
+Use this when installing straight from the AgentSkillExchange repository instead of the upstream repository. The target below is Claude Code's documented personal skill directory; `mkdir -p` creates the full parent path, so the copy also works when `~/.claude` does not exist yet.
+
+```bash
+git clone --depth 1 https://github.com/agentskillexchange/skills.git
+mkdir -p ~/.claude/skills
+cp -R skills/skills/clarflow-cloud ~/.claude/skills/clarflow-cloud
+```
+
+For another host, replace `~/.claude/skills` with that host's documented personal skill directory: `~/.agents/skills` for Codex or `~/.minimax/skills` for MiniMax Code.
+
+If you only want a local copy to read manually (for example, to attach `SKILL.md` or paste it into a chat), create the parent directory first and point the agent at `SKILL.md`:
+
+```bash
+mkdir -p ~/.agent-skills
+cp -R skills/skills/clarflow-cloud ~/.agent-skills/clarflow-cloud
+```
+
+A manual copy in `~/.agent-skills` is not discovered by Claude Code, Codex, or MiniMax Code; load it by giving the agent `~/.agent-skills/clarflow-cloud/SKILL.md` (attach the file or paste its contents), or use a cross-client shared directory only if your client documents that it reads one.
+
+### Optional Third-Party Installer
+
+The `skills` npm package is maintained by Vercel Labs / third parties, not AgentSkillExchange. Pin the package version and pass the exact `name` from the frontmatter as one shell-quoted argument.
+
+```bash
+npm exec --package=skills@1.5.7 -- skills add agentskillexchange/skills --skill 'ClarFlow Cloud'
+```
 
 ## 沟通方式：简洁通俗，说人话（必须遵守）
 
@@ -120,6 +184,7 @@ description: 澄流云（ClarFlow Cloud，clarflow.cn）AI 建站与轻云服务
 - 主站与 API：`https://clarflow.cn`
 - 服务使用协议：`https://clarflow.cn/terms`
 - 文档：`https://clarflow.cn/docs`
+- 公开接口说明（脱敏请求 / 响应示例）：<https://raw.githubusercontent.com/LouisonH/clarflow-cloud-skill/main/clarflow-cloud/API.md>
 - 远程 MCP：`https://clarflow.cn/mcp`（Streamable HTTP，16 个工具）
 - 鉴权请求头：`Authorization: Bearer cf_dev_...`（常规模式）或 `Authorization: Bearer cf_id_...`（极简模式）
 - 短域名：标准线路 `*.clarflow.cn`；高速优化线路套餐可解锁 `*.clar.ink`（以套餐与接口返回为准）
@@ -195,7 +260,7 @@ description: 澄流云（ClarFlow Cloud，clarflow.cn）AI 建站与轻云服务
 
 ## 限制与配额
 
-- **极简模式**：站点上限 1 个纯静态站；仅 3 套模板与纯静态白名单文件；待支付订单 20 分钟自动关闭；同一身份码同时只保留 1 个待支付订单；身份码只显示一次；接口有申请、下单、查询频率限制。套餐配额（存储、流量等）以 `GET /api/v1/plans` 返回与站内页面为准。
+- **极简模式**：站点上限 1 个纯静态站；仅 3 套模板与纯静态白名单文件；待支付订单 20 分钟后仅在支付渠道确认未支付后关闭（渠道状态未确认时保留原订单，不要重复下单）；同一身份码同时只保留 1 个待支付订单；身份码只显示一次；接口有申请、下单、查询频率限制。套餐配额（存储、流量等）以 `GET /api/v1/plans` 返回与站内页面为准。
 - **常规模式**：站点数、自定义域名数、存储、数据库额度、月流量、云服务与云函数数量由套餐决定，以 `GET /api/v1/me` 与 `GET /api/v1/plans` 返回为准；超出配额时先提醒用户清理或升级，不要编造数字。
 - 价格、优惠与套餐内容以站内页面实际显示为准；不要自行编造价格、折扣或未上线功能。
 
