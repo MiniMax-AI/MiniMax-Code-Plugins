@@ -416,8 +416,7 @@ def call_agy(model, prompt, timeout):
     work = tempfile.mkdtemp(prefix="agy-read-")
     log = os.path.join(work, "agy.log")
     cmd = [AGY, "--model", model, "--print", prompt, "--output-format", "json",
-           "--print-timeout", "%ds" % timeout, "--log-file", log,
-           "--dangerously-skip-permissions"]
+           "--print-timeout", "%ds" % timeout, "--log-file", log]
     started = time.time()
     proc = subprocess.run(cmd, capture_output=True, timeout=timeout + 120, cwd=work)
     seconds = round(time.time() - started, 1)

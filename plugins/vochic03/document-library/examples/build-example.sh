@@ -2,20 +2,21 @@
 #
 # examples/build-example.sh [workdir]
 #
-# The example library is three short notes about coffee: three documents that
-# share seven names.  It builds with no model and no key, because the terms
-# are shipped with it, and it is the proof that the pipeline builds a library
-# that is not books.
+# The example contains three coffee notes and a scan-style document.
+# Its terms are bundled so it builds without a model or API key.
 #
 # The work directory is a copy: the package itself stays clean.
 set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN="$(cd "$HERE/.." && pwd)"
-WORK="${1:-$(mktemp -d "${TMPDIR:-/tmp}/document-library-example.XXXXXX")}"
-
-rm -rf "$WORK"
-mkdir -p "$WORK"
+if [ "$#" -gt 0 ]; then
+  WORK="$1"
+  # Never replace an existing directory, even if it is a previous example.
+  mkdir -- "$WORK" || { echo "Choose a new directory for the example." >&2; exit 1; }
+else
+  WORK="$(mktemp -d "${TMPDIR:-/tmp}/document-library-example.XXXXXX")"
+fi
 cp -R "$HERE/coffee-library/." "$WORK/"
 echo "== the library is scaffolded and built"
 python3 "$PLUGIN/pipeline/tools/scaffold_library.py" --root "$WORK" --name coffee-library

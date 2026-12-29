@@ -1,15 +1,40 @@
 # The provenance of this package
 
-The pipeline in `pipeline/` is not written here. It is the pipeline of the tool
-repository `vochic03/book2corpus`, taken at one commit and carried with its hash.
+This package adapts the pipeline from `vochic03/book2corpus`. The table identifies
+the upstream revision and the manifest records the packaged files.
 
 | what | where |
 |---|---|
 | the source | https://gitlab.com/vochic03/book2corpus |
-| the commit | `d4e7b9da27d0bd3e64c4ab78fee03f7b0ca6152c` (master) |
+| the commit | `21b31c1c9c5282cd2521013b811a1107b0653840` (master) |
 | the files and their hashes | `pipeline/file-manifest.json` |
 | what is carried | the pipeline: the scripts, the library, the settings template, the tools, the example, and the tests that cover them. The one-command runner is `pipeline/scripts/rebuild_all.sh`, and `pipeline/tools/scaffold_library.py` writes it into a library as `build.sh`. |
-| what is not carried | the audits of one corpus: the calibration, the gold set, the admission replays, the scores, the shipping helper |
+| what is not carried | the original corpus, its calibration data, gold set, admission replays and scores |
+
+## Packaging changes
+
+The commit above is the upstream baseline. `pipeline/file-manifest.json`
+records the hashes of the files shipped here, including these local changes.
+
+- The portable settings template comes from `dc5fb73` on the plugin branch.
+  It retains the current model routes, prompt hashes and law-book rules.
+  Library paths, run records and publishing destinations belong to each
+  installation. Keep the three path markers when refreshing the template.
+- The package uses `python3` on the search path and the selected library's
+  settings. It initializes a blank inventory section on the first build.
+  Later builds still check the README for drift.
+- The example requires a fresh destination. The server passes the source
+  trace check its positional path and reports failed calls as errors.
+  The optional CLI routes keep the caller's permission checks enabled.
+  The reading helpers take library and packet paths explicitly. The
+  optional job keeps its state under the selected library's `.runs`
+  folder and accepts `--read-dir` for an existing packet directory.
+- The term and link commands require explicit, positive spending limits
+  for the selected library before setting up any model client. The
+  offline tests use temporary settings and simulated clients.
+- The reader closes its template files after reading. Packaging checks
+  cover the source reference, template, example and server gates.
+  Two upstream files also have whitespace-only edits.
 
 The copy taken on 29 November 2026 carries the completion pass that reads the rows
 the manifest carries, the third counted state of a book the judge does not name, and
@@ -46,7 +71,7 @@ The copy here is a copy, and a copy can go stale. Three things keep it honest:
 - `pipeline/file-manifest.json` names every file and its hash, so a change in
   the package is visible;
 - the source commit is in this file and in the manifest;
-- the tests of the carried core travel with it, and they pass here:
+- run the tests from the packaged directory.
 
 ```bash
 cd <plugin>/pipeline && python3 -m unittest discover -s tests -t .
@@ -75,8 +100,8 @@ missing, or is here and not in the manifest.
 | the gate stops when the README drifts | change a number in the marked section and run the gate |
 | a lost document stops the build | remove a document folder and build |
 | the money cap stops a run before the first call | set the cap to zero and run the judge |
-| the corpus still rebuilds with this copy of the core | `bash <plugin>/pipeline/scripts/rebuild_all.sh --corpus-root <corpus>` |
+| the corpus still rebuilds with this copy of the core | `bash <library>/build.sh` |
 
-The example is three short notes about coffee, and it ships with its terms, so it
+The example includes three coffee notes, a scan-style document and the terms. It
 builds with no model and no key. The stages that ask a model are the terms and
 the links, and the cap stops them before they start when the cap is not set.

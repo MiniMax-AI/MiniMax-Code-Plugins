@@ -17,21 +17,13 @@ skills/document-library/references/document-contract.md.
 import argparse
 import json
 import os
-import shutil
+import shlex
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIPELINE = os.path.dirname(HERE)
 PLUGIN = os.path.dirname(PIPELINE)
-
-
-def read_json(path, default=None):
-    try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except Exception:
-        return default
 
 
 def write_json(path, data):
@@ -79,15 +71,16 @@ def main(argv=None):
     settings_folder = os.path.join(root, "settings")
     if not os.path.isdir(settings_folder):
         os.makedirs(settings_folder)
-    template = read_json(os.path.join(PIPELINE, "settings", "pipeline.json"), {}) or {}
-    source = os.path.abspath(os.path.expanduser(args.source)) if args.source else root
-    text = json.dumps(template, indent=2, ensure_ascii=False, sort_keys=True)
-    text = text.replace("{{LIBRARY}}", root)
-    text = text.replace("{{TOOL}}", PIPELINE)
-    text = text.replace("{{SOURCE}}", source)
-    with open(os.path.join(settings_folder, "pipeline.json"), "w", encoding="utf-8") as fh:
-        fh.write(text + chr(10))
-    print("the settings:", os.path.join(settings_folder, "pipeline.json"))
+    settings_path = os.path.join(settings_folder, "pipeline.json")
+    if not os.path.exists(settings_path):
+        with open(os.path.join(PIPELINE, "settings", "pipeline.json"), encoding="utf-8") as fh:
+            template = json.load(fh)
+        source = os.path.abspath(os.path.expanduser(args.source)) if args.source else root
+        # Set path values before JSON encoding so quoted paths round-trip.
+        template.update(corpus_root=root, tool_root=PIPELINE, library=source,
+                        runs_root=os.path.join(root, ".runs"))
+        write_json(settings_path, template)
+    print("the settings:", settings_path)
     build = os.path.join(root, "build.sh")
     with open(build, "w", encoding="utf-8") as fh:
         fh.write("#!/bin/bash" + chr(10))
@@ -95,7 +88,8 @@ def main(argv=None):
         fh.write("set -eu" + chr(10))
         fh.write("HERE=\"$(cd \"$(dirname \"$0\")\" && pwd)\"" + chr(10))
         fh.write("export B2C_SETTINGS=\"$HERE/settings/pipeline.json\"" + chr(10))
-        fh.write(("exec \"%s/scripts/rebuild_all.sh\" --corpus-root \"$HERE\" \"$@\"" % PIPELINE) + chr(10))
+        runner = shlex.quote(os.path.join(PIPELINE, "scripts", "rebuild_all.sh"))
+        fh.write('exec bash %s --corpus-root "$HERE" "$@"' % runner + chr(10))
     os.chmod(build, 0o755)
     print("the build:", build)
     readme = os.path.join(root, "README.md")
@@ -107,24 +101,9 @@ def main(argv=None):
             fh.write("<!-- inventory:start -->" + chr(10))
             fh.write("<!-- inventory:end -->" + chr(10))
     if not args.no_build:
-        # the build does not write the README: the gate is there to catch a
-        # README that says something the inventory does not.  The first build
-        # therefore stops at that gate, the section is written from the
-        # inventory it produced, and the build runs again.
-        folder = os.path.join(root, "index", "manifest")
-        if not os.path.isdir(folder):
-            os.makedirs(folder)
-        result = subprocess.run(["bash", build], capture_output=True, text=True)
-        print(result.stdout[-3000:])
-        if result.returncode != 0:
-            subprocess.run([sys.executable, os.path.join(HERE, "write_readme.py"),
-                            "--corpus-root", root], check=False)
-            result = subprocess.run(["bash", build], capture_output=True, text=True)
-            print(result.stdout[-3000:])
-        if result.returncode != 0:
-            print(result.stderr[-2000:])
-            print("the build stopped, and the README is not the reason:")
-            print("the output above says what is")
+        os.makedirs(os.path.join(root, "index", "manifest"), exist_ok=True)
+        result = subprocess.run(["bash", build])
+        if result.returncode:
             return result.returncode
     print("")
     print("what is left to do:")

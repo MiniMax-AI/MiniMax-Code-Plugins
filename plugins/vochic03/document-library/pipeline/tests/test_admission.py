@@ -272,7 +272,6 @@ class TheLawProfile(unittest.TestCase):
         self.assertEqual(decision["verdict"], admission.REJECT)
         self.assertEqual(decision["rule"], admission.STOPWORD_OPEN)
 
-    
     def test_a_latin_opening_is_admitted_in_the_law_profile(self):
         """KNOWN DEFECT, 27 Nov 2026 - the module, not the test.
 

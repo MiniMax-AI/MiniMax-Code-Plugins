@@ -15,6 +15,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,6 +23,19 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "scripts"))
 
 import judge_forms  # noqa: E402
+
+
+def configure_library(case):
+    """Keep these simulated judgements independent of any real library."""
+    with open(os.path.join(HERE, "settings", "pipeline.json"), encoding="utf-8") as fh:
+        settings = json.load(fh)
+    settings["corpus_root"] = case.corpus
+    path = os.path.join(case.corpus, "pipeline.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(settings, fh)
+    patch = mock.patch.dict(os.environ, {"B2C_SETTINGS": path})
+    patch.start()
+    case.addCleanup(patch.stop)
 
 
 class SilentJudge(object):
@@ -62,6 +76,7 @@ class TheMissingForms(unittest.TestCase):
                                "forms.jsonl"), "w",
                   encoding="utf-8") as fh:
             fh.write(json.dumps(form) + "\n")
+        configure_library(self)
         self.judge = judge_forms.Judge
 
     def tearDown(self):
@@ -128,6 +143,7 @@ class TheDroppedForm(unittest.TestCase):
                                "forms.jsonl"), "w",
                   encoding="utf-8") as fh:
             fh.write(json.dumps(form) + chr(10))
+        configure_library(self)
         self.judge = judge_forms.Judge
 
     def tearDown(self):

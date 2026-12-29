@@ -5,11 +5,17 @@ policy makes, the cache that stops the same question being paid for twice,
 the lock that stops two runs interleaving.  The second is the tester that
 tests the tester: a fault planted in the corpus must be caught.
 """
+import io
+import json
 import os
+from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -229,6 +235,87 @@ class TestThePolicyRules(unittest.TestCase):
         gate = module.integrity(books, settings)
         decisions = module.tier_decisions(books, list(gate), settings)
         self.assertTrue(decisions["numbered"]["shows_picture"])
+
+
+class TestPluginPackage(unittest.TestCase):
+    """Check the packaged entry points in a fresh library, without model calls."""
+
+    plugin = Path(__file__).resolve().parents[2]
+
+    def test_paid_stages_require_explicit_library_budgets_before_client_setup(self):
+        from scripts import judge_forms, make_terms
+
+        stages = [(judge_forms, [], "link"), (make_terms, [], "terms"),
+                  (make_terms, ["--pass2"], "prose")]
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work) / "settings"
+            folder.mkdir()
+            path = folder / "pipeline.json"
+            template = self.plugin / "pipeline/settings/pipeline.json"
+            for script, flags, name in stages:
+                for key, value in (("cap_usd", None), ("cap_usd", 0),
+                                   ("cap_usd", -1), ("cap_usd", "NaN"),
+                                   ("preflight_usd", None), ("preflight_usd", 0),
+                                   ("total", None), ("total", 0), ("root", "elsewhere")):
+                    with self.subTest(stage=name, key=key, value=value):
+                        cfg = json.loads(template.read_text(encoding="utf-8"))
+                        cfg["corpus_root"] = work if key != "root" else value
+                        section = cfg["money"] if key == "total" else cfg["index"]
+                        field = "cap_usd" if key == "total" else name + "_" + key
+                        if value is None:
+                            del section[field]
+                        elif key != "root":
+                            section[field] = value
+                        path.write_text(json.dumps(cfg), encoding="utf-8")
+                        with mock.patch.dict(os.environ, {"B2C_SETTINGS": str(path)}), \
+                                mock.patch.object(script, "Judge", side_effect=AssertionError(
+                                    "client created before budget check")), \
+                                redirect_stdout(io.StringIO()) as output:
+                            code = script.main(["--corpus-root", work, *flags])
+                        self.assertEqual(code, 2)
+                        self.assertIn("REFUSED", output.getvalue())
+
+    def test_example_does_not_replace_an_existing_directory(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work) / "existing"
+            folder.mkdir()
+            marker = folder / "keep.txt"
+            marker.write_text("keep", encoding="utf-8")
+            result = subprocess.run(["bash", "examples/build-example.sh", str(folder)],
+                                    cwd=self.plugin, capture_output=True, timeout=90)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+    def test_fresh_build_and_all_server_gates(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work).resolve() / 'New "coffee" library'
+            example = subprocess.run(["bash", "examples/build-example.sh", str(root)],
+                                     cwd=self.plugin, capture_output=True, text=True, timeout=90)
+            self.assertEqual(example.returncode, 0, example.stdout + example.stderr)
+            self.assertNotIn("FAILED:", example.stdout)
+            settings = json.loads((root / "settings/pipeline.json").read_text(encoding="utf-8"))
+            self.assertEqual(settings["corpus_root"], str(root))
+            self.assertEqual(settings["library"], str(root))
+            self.assertEqual(settings["tool_root"], str(self.plugin / "pipeline"))
+            queries = []
+            for gate in ("inventory", "answers", "readers", "traces", "invalid"):
+                queries.append(json.dumps({
+                    "jsonrpc": "2.0", "id": gate, "method": "tools/call",
+                    "params": {"name": "library_gates",
+                               "arguments": {"corpus_root": str(root), "gate": gate}},
+                }))
+            server = subprocess.run([sys.executable, "server.py"], cwd=self.plugin,
+                                    input=chr(10).join(queries) + chr(10), text=True,
+                                    capture_output=True, check=True, timeout=60)
+            replies = [json.loads(line) for line in server.stdout.splitlines()]
+            self.assertEqual([reply["id"] for reply in replies],
+                             ["inventory", "answers", "readers", "traces", "invalid"])
+            for reply in replies[:-1]:
+                result = reply["result"]
+                self.assertFalse(result["isError"], result)
+                data = json.loads(result["content"][0]["text"])
+                self.assertEqual(data["verdict"], "passed", data)
+            self.assertTrue(replies[-1]["result"]["isError"])
 
 
 def main():

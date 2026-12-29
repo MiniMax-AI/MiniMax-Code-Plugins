@@ -42,13 +42,16 @@ if [ -z "$CORPUS" ]; then
 fi
 CORPUS="$(cd "$CORPUS" && pwd)"
 TOOL="$(cd "$(dirname "$0")/.." && pwd)"
-PY="${B2C_PYTHON:-/opt/homebrew/bin/python3.15}"
-LIB="${B2C_LIBRARY:-$HOME/Library/Mobile Documents/com~apple~CloudDocs/Textbooks}"
+PY="${B2C_PYTHON:-python3}"
 cd "$TOOL"
 
 # the settings of this library: a build that reads the template of the tool
 # has no library to build, and it says so before it starts
 "$PY" scripts/check_settings.py --corpus-root "$CORPUS"
+LIB="${B2C_LIBRARY:-}"
+if [ -z "$LIB" ]; then
+  LIB="$("$PY" -c 'from book2corpus.pipeline import Settings; print(Settings().path_for("library"))')"
+fi
 
 echo "==> [1/9] the index"
 "$PY" scripts/make_index.py --corpus-root "$CORPUS"
@@ -105,7 +108,14 @@ echo "==> [7/9] the database"
 "$PY" scripts/build_database.py --corpus-root "$CORPUS"
 
 echo "==> [8/9] the inventory"
+FIRST_BUILD=0
+if [ ! -e "$CORPUS/index/manifest/inventory.json" ]; then
+  FIRST_BUILD=1
+fi
 "$PY" scripts/build_inventory.py --corpus-root "$CORPUS"
+if [ "$FIRST_BUILD" -eq 1 ]; then
+  "$PY" tools/write_readme.py --corpus-root "$CORPUS" --if-empty
+fi
 
 echo "==> [9/9] the gates"
 "$PY" scripts/check_answers_reproduced.py --corpus-root "$CORPUS"

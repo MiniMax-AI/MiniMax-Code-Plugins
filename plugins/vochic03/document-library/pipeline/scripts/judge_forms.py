@@ -660,21 +660,17 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
-    settings = Settings()
+    try:
+        settings, allocation, preflight = Settings.for_stage(
+            args.corpus_root, "link", pilot=args.pilot)
+    except (OSError, ValueError) as error:
+        print("REFUSED:", error)
+        return 2
     index_settings = settings.get("index") or {}
     prices = settings["money"]["prices"]
     model = args.model or index_settings.get("link_model", "gemini-3.8-flash")
     strong_model = args.strong_model or index_settings.get("strong_model",
                                                             "gemini-3.8-flash")
-    allocation = index_settings.get("link_cap_usd", 1.4)
-    preflight = index_settings.get("link_preflight_usd", 1.05)
-    if allocation is None or preflight is None:
-        # a stage with no cap is stopped before the first call
-        print("REFUSED: the link stage has no money cap. A stage that has not")
-        print("        been given a cap is stopped before the first call.")
-        return 2
-    allocation = float(allocation)
-    preflight = float(preflight)
     corpus = args.corpus_root
     links = os.path.join(corpus, "index", "links")
 
@@ -753,13 +749,12 @@ def main(argv=None):
         rows = {}
         for row in history:
             rows[row["canonical"]] = row
-        cap = float(index_settings.get("pilot_cap_usd", 2.0))
         exclude = set()
         if args.exclude_sample and os.path.exists(args.exclude_sample):
             with open(args.exclude_sample, encoding="utf-8") as fh:
                 exclude = set(json.load(fh).get("sample") or [])
         return run_pilot(forms, judge, strong_judge, model, strong_model,
-                         corpus, rows=rows, ledger=ledger, cap=cap,
+                         corpus, rows=rows, ledger=ledger, cap=allocation,
                          plain=args.plain, offset=args.sample_offset,
                          seed=args.seed, exclude=exclude,
                          rule=index_settings.get("pilot") or {})

@@ -339,7 +339,6 @@ class Judge(object):
         command = [AGY_CLI, "--print", prompt,
                    "--model", there,
                    "--output-format", "json",
-                   "--dangerously-skip-permissions",
                    "--print-timeout", "%ds" % self.timeout]
         try:
             completed = subprocess.run(command, stdout=subprocess.PIPE,

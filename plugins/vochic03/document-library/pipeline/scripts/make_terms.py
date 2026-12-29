@@ -593,25 +593,18 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
-    settings = Settings()
+    try:
+        settings, allocation, preflight = Settings.for_stage(
+            args.corpus_root, "prose" if args.pass2 else "terms", pilot=args.pilot)
+    except (OSError, ValueError) as error:
+        print("REFUSED:", error)
+        return 2
     index_settings = settings.get("index") or {}
     prices = settings["money"]["prices"]
     model = args.model or index_settings.get("terms_model", "gemini-3.1-flash-lite")
     strong_model = args.strong_model or index_settings.get("strong_model",
                                                             "gemini-3.8-flash")
-    allocation = index_settings.get("terms_cap_usd", 2.0)
-    preflight = index_settings.get("terms_preflight_usd", 1.5)
-    if args.pass2:
-        allocation = index_settings.get("prose_cap_usd", 3.0)
-        preflight = index_settings.get("prose_preflight_usd", 2.25)
-    if allocation is None or preflight is None:
-        # a stage with no cap is stopped before the first call
-        print("REFUSED: the terms stage has no money cap. A stage that has not")
-        print("        been given a cap is stopped before the first call.")
-        return 2
-    allocation = float(allocation)
-    preflight = float(preflight)
-    strong_cap = float(index_settings.get("strong_retry_cap_usd", 0.6))
+    strong_cap = min(allocation, float(index_settings.get("strong_retry_cap_usd") or 0))
     max_terms = int(index_settings.get("terms_per_call", 40))
     corpus = args.corpus_root
     index_root = os.path.join(corpus, "index")

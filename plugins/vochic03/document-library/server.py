@@ -92,7 +92,8 @@ def tool_gates(root, gate):
         return {"error": "the gate is not in this package: %s" % name}
     env = dict(os.environ)
     env["B2C_SETTINGS"] = os.path.join(root, "settings", "pipeline.json")
-    result = subprocess.run([sys.executable, script, "--corpus-root", root],
+    args = [root] if gate == "traces" else ["--corpus-root", root]
+    result = subprocess.run([sys.executable, script, *args],
                            env=env, capture_output=True, text=True, timeout=600)
     return {"corpus_root": root, "gate": gate, "exit_code": result.returncode,
             "verdict": "passed" if result.returncode == 0 else "failed",
@@ -169,7 +170,7 @@ def serve():
                   "result": {"protocolVersion": PROTOCOL,
                              "capabilities": {"tools": {}},
                              "serverInfo": {"name": "document-library",
-                                            "version": "1.0.0"}}})
+                                            "version": "1.1.0"}}})
         elif method == "tools/list":
             reply({"jsonrpc": "2.0", "id": ident, "result": {"tools": TOOLS}})
         elif method == "tools/call":
@@ -180,9 +181,10 @@ def serve():
             except Exception as error:
                 text = json.dumps({"error": str(error)})
                 result = None
+            failed = result is None or "error" in result or result.get("verdict") == "failed"
             reply({"jsonrpc": "2.0", "id": ident,
                   "result": {"content": [{"type": "text", "text": text}],
-                             "isError": bool(result is None)}})
+                             "isError": failed}})
         elif ident is not None:
             reply({"jsonrpc": "2.0", "id": ident,
                   "error": {"code": -32601, "message": "no such method: %s" % method}})

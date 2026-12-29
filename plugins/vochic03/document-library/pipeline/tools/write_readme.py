@@ -57,6 +57,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="write_readme.py")
     ap.add_argument("--corpus-root", required=True)
     ap.add_argument("--readme", default="")
+    ap.add_argument("--if-empty", action="store_true",
+                    help="only initialise a blank inventory on the first build")
     args = ap.parse_args(argv)
     corpus = os.path.abspath(os.path.expanduser(args.corpus_root))
     path = os.path.join(corpus, "index", "manifest", "inventory.json")
@@ -75,6 +77,8 @@ def main(argv=None):
     if BEGIN not in text or END not in text:
         print("FAILED: the README has no marked inventory section")
         return 1
+    if args.if_empty and text.split(BEGIN, 1)[1].split(END, 1)[0].strip():
+        return 0
     head = text.split(BEGIN, 1)[0]
     tail = text.split(END, 1)[1]
     with open(readme_path, "w", encoding="utf-8") as fh:

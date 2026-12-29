@@ -20,18 +20,13 @@ import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = HERE
-LOG = os.path.join(HERE, "runs", "agy_corpus", "job-log.jsonl")
-LOCK = os.path.join(HERE, "runs", "agy_corpus", "job.lock")
 ARGON = "gemini-4-argon"
 CARBON = "gemini-4-carbon"
-READ = os.path.join(os.path.expanduser("~"), ".minimax", "sessions",
-        "mvs_20afcbb9507247ef9f8b758aa7dfd2a7", "workspace",
-        "read-2026-11-30")
 
 
-def steps_for(corpus):
+def steps_for(corpus, read=None):
     """The job, in order: each step is a command and the marker it leaves."""
-    read = READ
+    read = read or os.path.join(corpus, ".runs", "link-read")
     return [
         {"name": "read-narrow-argon",
          "marker": os.path.join(read, "argon", "narrow", "done"),
@@ -48,7 +43,7 @@ def steps_for(corpus):
         {"name": "read-wide",
          "marker": os.path.join(read, "wide", "done"),
          "command": ["bash", os.path.join(TOOL, "scripts", "run_read_wide.sh"),
-                     read]},
+                     read, corpus]},
         {"name": "read-scored",
          "marker": os.path.join(corpus, "index", "manifest",
                                 "link-read-2026-12-01.json"),
@@ -65,18 +60,18 @@ def steps_for(corpus):
     ]
 
 
-def log(step, state, detail):
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    with open(LOG, "a", encoding="utf-8") as handle:
+def log(log_path, step, state, detail):
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    with open(log_path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps({"step": step, "state": state,
                                  "detail": detail, "when": time.time()},
                                 ensure_ascii=False) + chr(10))
 
 
-def claim_the_lock():
-    os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+def claim_the_lock(lock_path):
+    os.makedirs(os.path.dirname(lock_path), exist_ok=True)
     try:
-        handle = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        handle = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         os.write(handle, str(os.getpid()).encode())
         os.close(handle)
         return True
@@ -86,32 +81,38 @@ def claim_the_lock():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="agy_corpus.py")
-    parser.add_argument("--corpus-root", default="")
+    parser.add_argument("--corpus-root", required=True)
+    parser.add_argument("--read-dir", help="packet directory, default <corpus>/.runs/link-read")
     parser.add_argument("--step", default="")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--wait", type=int, default=600)
     args = parser.parse_args(argv)
     corpus = os.path.abspath(os.path.expanduser(args.corpus_root))
-    steps = steps_for(corpus)
+    read = os.path.abspath(os.path.expanduser(args.read_dir)) if args.read_dir else None
+    steps = steps_for(corpus, read)
+    state_dir = os.path.join(corpus, ".runs", "agy_corpus")
+    log_path = os.path.join(state_dir, "job-log.jsonl")
+    lock_path = os.path.join(state_dir, "job.lock")
+    env = dict(os.environ, B2C_SETTINGS=os.path.join(corpus, "settings", "pipeline.json"))
     if args.status:
         for step in steps:
-            done = os.path.exists(os.path.join(os.path.dirname(LOG), "done-" + step["name"]))
+            done = os.path.exists(os.path.join(state_dir, "done-" + step["name"]))
             print("%-20s %s" % (step["name"], "done" if done else "to do"))
         return 0
-    if not claim_the_lock():
+    if not claim_the_lock(lock_path):
         print("another run holds the lock; the door serves one job at a time")
         return 0
     try:
         for step in steps:
             if args.step and step["name"] != args.step:
                 continue
-            done = os.path.join(os.path.dirname(LOG), "done-" + step["name"])
+            done = os.path.join(state_dir, "done-" + step["name"])
             if os.path.exists(done):
                 continue
             print("==> %s" % step["name"])
-            log(step["name"], "start", " ".join(step["command"][:4]))
-            code = subprocess.call(step["command"], cwd=TOOL)
-            log(step["name"], "end", "the command returned %d" % code)
+            log(log_path, step["name"], "start", " ".join(step["command"][:4]))
+            code = subprocess.call(step["command"], cwd=TOOL, env=env)
+            log(log_path, step["name"], "end", "the command returned %d" % code)
             if code == 0:
                 with open(done, "w", encoding="utf-8") as handle:
                     handle.write(step["name"] + chr(10))
@@ -120,8 +121,8 @@ def main(argv=None):
                 print("    waiting %d seconds" % args.wait)
                 time.sleep(args.wait)
     finally:
-        if os.path.exists(LOCK):
-            os.remove(LOCK)
+        if os.path.exists(lock_path):
+            os.remove(lock_path)
     return 0
 
 

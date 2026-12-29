@@ -45,42 +45,68 @@ been indexed is not a broken library.
 | the scaffold | `pipeline/tools/scaffold_library.py` - it makes a library, its settings and its build script |
 | the example | `examples/coffee-library` - three short notes and one scanned-style document, and `examples/build-example.sh`, which builds it with no model and no key |
 | the provenance | `PROVENANCE.md` and `pipeline/file-manifest.json` - the upstream commit and the hash of every vendored file |
-| the doctor | `pipeline/tools/doctor.py` - one command that checks the Python, the vendored core, the key store, the settings and the caps, and says what is missing |
+| the doctor | `pipeline/tools/doctor.py` - one command that checks the Python, the vendored core, the settings and the caps, and says what is missing |
 | the query surface | `server.py` - read-only tools that answer what a built library holds: `library_inventory`, `library_gates`, `library_search`, `library_concepts`, `library_documents` |
 
 The pipeline is vendored from the tool repository `vochic03/book2corpus`, which is its upstream.
-A change goes there first and is copied here, and `pipeline/tools/verify_vendored.py` checks
-that the copy is the copy.
+See `PROVENANCE.md` for packaging changes. `pipeline/tools/verify_vendored.py` checks
+the packaged files against the recorded hashes.
 
 ## Requirements
 
-| what | why |
-|---|---|
-| Python 3.10 or later | the pipeline is the standard library and nothing else |
-| an Anthropic, Google or OpenRouter key in `~/claude-keys/<provider>.header` | the stages that ask a model read it from there |
-| macOS, Linux or Windows with a shell | the build is one command |
+Run the offline example from this plugin directory on macOS or Linux with
+Bash, Git and Python 3.10 or later (including SQLite with full-text search).
+On Windows, use a Linux environment such as WSL. The example uses no account,
+API key or model. It prints the new library location. If you supply a
+destination, use a new directory under an existing parent.
 
-The Plugin carries no key, no endpoint of its own and no installer, and it never writes a
-credential into a library.
+```bash
+python3 pipeline/tools/verify_vendored.py
+bash examples/build-example.sh
+(cd pipeline && python3 -m unittest discover -s tests -t .)
+```
+
+The example contains three notes and a scan-style document. Expect four
+documents, 21 entries, 11 distinct names and seven shared names. For the
+text-quality tests, install an English word list (e.g. `wamerican` on
+Debian) or set `BOOK2CORPUS_DICT` to a local dictionary. Eight checks use
+additional reference corpora and calibration data and skip in a clean checkout.
+
+Optional tools depend on the input. PDF extraction uses PyMuPDF, image
+processing can use Pillow, and scan reprocessing uses Tesseract. Advanced
+term extraction and scoring scripts can require spaCy, NumPy, scikit-learn
+or JATE. The plugin does not install these tools.
 
 ## Data and network
 
-- The stages that ask no model never touch the network.
-- The stages that ask a model send the passages that carry the term to the provider named in the
-  settings: `api.anthropic.com`, `generativelanguage.googleapis.com` or
-  `openrouter.ai`, and nothing else.
-- The documents themselves are never uploaded anywhere else, and the library records the document,
-  not the copy it was read from.
-- Every stage that asks a model has a money cap in the settings, and a stage with no cap is
-  refused before the first call.
+- The offline build reads the selected folder and writes indexes, readers,
+  settings and a database in the library. The local MCP server reads those
+  outputs and can run the verification scripts.
+- Model-assisted stages are optional and can incur charges. Check the
+  configured model, rates and spending limits before enabling them.
+  The term and link commands use the selected library's settings and refuse
+  missing, invalid or zero budgets. Spending estimates rely on the configured
+  rates and are not a provider-side billing limit.
+  They can send prompts, selected document passages and, for image audits,
+  figures to the chosen provider. The direct endpoints are
+  `api.anthropic.com`, `generativelanguage.googleapis.com` and `openrouter.ai`.
+  Supply only the relevant provider account and key via
+  `~/claude-keys/<provider>.header` (`anthropic`, `gemini` or `openrouter`).
+- The optional Antigravity route requires a separately installed, signed-in
+  `agy` CLI. The standalone link reader's Gemini route expects a separate
+  `gemini_ask.py` helper. Those tools handle their own connections and
+  permissions. Neither is required by the offline example.
+- Publishing is separate. Running the shipping script can send library
+  files to the configured Git remote using your Git credentials. The example
+  and standard library build do not publish anything.
 
 ## Compatibility
 
-The package carries both manifests. MiniMax Code reads `.minimax-plugin/plugin.json`, which
-also declares the subagent `agents/library-builder.md`, the query surface, the icons, the category
-and the example queries. A reader that uses the portable `plugin.json` at the root of the package
-gets the Skill, the pipeline and the MCP server, and not the subagent: the subagent, the icons and
-the example queries are declarations of the MiniMax manifest only.
+This is a portable Skill and MCP package. MiniMax Code Desktop gives the
+root `plugin.json` priority. The additional `.minimax-plugin/plugin.json`
+contains optional metadata for clients that read it, including a subagent,
+icons and example queries. The portable package does not depend on these
+fields or declare an Extension module.
 
 ## Licence
 

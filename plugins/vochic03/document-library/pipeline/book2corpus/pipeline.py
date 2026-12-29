@@ -23,6 +23,7 @@ The rules the run follows are these:
 """
 import hashlib
 import json
+import math
 import os
 import random
 import subprocess
@@ -137,10 +138,11 @@ class Settings(object):
                     or os.path.join(HERE, "..", "settings", "pipeline.json"))
         self.values = json.loads(json.dumps(DEFAULT_SETTINGS))
         self.sources = {}
+        self.declared = {}
         if os.path.exists(self.path):
             with open(self.path, encoding="utf-8") as fh:
-                loaded = json.load(fh)
-            self.values = _merge(self.values, loaded)
+                self.declared = json.load(fh)
+            self.values = _merge(self.values, self.declared)
             self.sources[os.path.abspath(self.path)] = sha256_file(self.path)
         for key, value in (overrides or {}).items():
             self.values = _merge(self.values, {key: value})
@@ -151,6 +153,28 @@ class Settings(object):
         self.heldout_actual = ""
         if os.path.exists(self.heldout_path):
             self.heldout_actual = sha256_file(self.heldout_path)
+
+    @classmethod
+    def for_stage(cls, root, stage, *, pilot=False):
+        """Read the selected library's explicit limits before creating a client."""
+        path = os.environ.get("B2C_SETTINGS") or os.path.join(root, "settings", "pipeline.json")
+        settings = cls(path=path)
+        if (settings.problem() or
+                os.path.realpath(settings.path_for("corpus_root")) != os.path.realpath(root)):
+            raise ValueError("the settings must name the selected library")
+
+        def limit(section, key):
+            # Defaults describe a new library. They cannot authorize spending.
+            value = (settings.declared.get(section) or {}).get(key)
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or value <= 0):
+                raise ValueError("a positive %s.%s is required" % (section, key))
+            return value
+
+        cap = min(limit("money", "cap_usd"), limit("index", stage + "_cap_usd"))
+        if pilot:
+            cap = min(cap, limit("index", "pilot_cap_usd"))
+        return settings, cap, min(cap, limit("index", stage + "_preflight_usd"))
 
     def problem(self):
         """Why these settings cannot build a library, if they cannot.

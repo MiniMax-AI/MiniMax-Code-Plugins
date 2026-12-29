@@ -18,17 +18,17 @@ Each block is one element of the kind it is: a paragraph is a paragraph, a
 quotation is a quotation, and the lines of a table are shown as the lines
 they are, because the text layer does not say where the columns were.
 """
-import os
 import re
+from pathlib import Path
 from collections import OrderedDict
 
 from . import index_block
 
 from . import counts_line
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-TEMPLATE = (open(os.path.join(HERE, "templates", "reader.head.html"), encoding="utf-8").read()
-            + open(os.path.join(HERE, "templates", "reader.tail.html"), encoding="utf-8").read())
+TEMPLATES = Path(__file__).resolve().parent / "templates"
+TEMPLATE = ((TEMPLATES / "reader.head.html").read_text(encoding="utf-8")
+            + (TEMPLATES / "reader.tail.html").read_text(encoding="utf-8"))
 
 TABLE_NOTE = ("Columns not recovered from the text layer; the rows are shown "
               "as they were extracted.")

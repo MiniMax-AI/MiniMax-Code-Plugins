@@ -1,8 +1,12 @@
 #!/bin/bash
 # the read, scored: the two readers against each other, and each against the judge
-set -u
-CORPUS="${1:-/Users/vasilijemicic/Documents/GitHub/textbooks}"
-READ="${2:-/Users/vasilijemicic/.minimax/sessions/mvs_20afcbb9507247ef9f8b758aa7dfd2a7/workspace/read-2026-11-30}"
+set -eu
+if [ "$#" -ne 2 ] || [ -z "$1" ] || [ -z "$2" ]; then
+  echo "Usage: $0 CORPUS READ" >&2
+  exit 2
+fi
+CORPUS="$1"
+READ="$2"
 cd "$(dirname "$0")/.."
 CONVERGE="$CORPUS/index/manifest/link-read-2026-12-01.json"
 python3 scripts/link_read.py pair --out "$READ" --a argon --b carbon
