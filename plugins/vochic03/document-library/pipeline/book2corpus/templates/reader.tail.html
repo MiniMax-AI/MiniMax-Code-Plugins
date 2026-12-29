@@ -1,0 +1,326 @@
+<body class="{{KIND}}">
+<header class="topbar">
+  <button class="btn" id="navtoggle" aria-label="Contents">&#9776;</button>
+  <div class="brand"><span class="btitle">{{TITLE}}</span><span class="bsub">{{SUBTITLE}}</span></div>
+  <input type="search" id="search" placeholder="{{SEARCH}}" autocomplete="off">
+  <input type="text" id="parajump" placeholder="{{JUMP}}" autocomplete="off" aria-label="Jump to a page or a figure">
+  <button class="btn" id="theme" title="Light and dark">&#9681;</button>
+  <button class="btn" id="smaller" title="Smaller text">A&#8722;</button>
+  <button class="btn" id="bigger" title="Larger text">A+</button>
+  <span class="whereami" id="whereami"></span>
+  <div class="spacer"></div>
+  <div class="progress" id="progress" title="How far through the book you are"><span id="progressbar"></span></div>
+</header>
+<div class="results" id="results">
+  <div class="rhead"><span id="rtext">No results</span><button class="btn" id="rclear">Clear</button></div>
+  <div id="rhits"></div>
+</div>
+<div class="layout">
+  <nav id="sidebar">
+    <h2>Contents<span><a id="collapse">collapse all</a></span></h2>
+    <input type="search" id="navfilter" placeholder="Filter the contents" autocomplete="off" aria-label="Filter the contents">
+    {{NAV}}
+  </nav>
+  <main>
+    <div class="docmeta">
+      <h1>{{TITLE}}</h1>
+      <p class="docmeta-cite">{{CITATION}}</p>
+      <p class="docmeta-note">{{NOTE}}</p>
+      <details class="docmeta-more">
+        <summary>How this reader was made</summary>
+        {{NOTE_MORE}}
+      </details>
+      <p class="counts" data-gate="counts">{{COUNTS}}</p>
+    </div>
+    {{BODY}}
+    {{ORPHANS}}
+    {{INDEX}}
+  </main>
+</div>
+<script>
+(function(){
+  var body=document.body, search=document.getElementById('search'), results=document.getElementById('results'),
+      rhits=document.getElementById('rhits'), rtext=document.getElementById('rtext'),
+      rclear=document.getElementById('rclear'), parajump=document.getElementById('parajump'),
+      theme=document.getElementById('theme'), nav=document.getElementById('sidebar'),
+      navtoggle=document.getElementById('navtoggle'), collapse=document.getElementById('collapse'),
+      navfilter=document.getElementById('navfilter'), progress=document.getElementById('progress'),
+      progressbar=document.getElementById('progressbar'), where=document.getElementById('whereami'),
+      topbar=document.querySelector('.topbar');
+  var paras=[], built=false, selected=-1, hits=[];
+
+  /* the bar may wrap, so its height is measured rather than guessed:
+     everything that sits under it - the contents, the results, the
+     scroll targets - uses the measured height */
+  function measureBar(){
+    var h=topbar?topbar.getBoundingClientRect().height:53;
+    document.documentElement.style.setProperty('--bar-h', Math.ceil(h)+'px');
+  }
+  if(window.ResizeObserver && topbar) new ResizeObserver(measureBar).observe(topbar);
+  window.addEventListener('resize', measureBar);
+  measureBar();
+
+  /* what a paragraph is called in the contents: its own number in a law
+     book, its figure number where there is one, otherwise the page it
+     stands on */
+  function labelFor(el){
+    if(!el.querySelector) return '';
+    var n=el.querySelector('.pnum');
+    if(n) return n.textContent.trim();
+    var f=el.querySelector('.figval[data-field="LABEL"]');
+    if(f) return 'Figure '+f.textContent.trim();
+    var node=el;
+    while(node && node.previousElementSibling){
+      node=node.previousElementSibling;
+      if(node.classList && node.classList.contains('pgmark'))
+        return node.textContent.replace(/\s+/g,' ').trim();
+    }
+    return '';
+  }
+  function buildIndex(){
+    if(built) return; built=true;
+    var all=document.querySelectorAll('.para, p[id^="t-"], div[id^="t-"], blockquote.ptext, figure.figure');
+    var els=[];
+    for(var i=0;i<all.length;i++){
+      var parent=all[i].parentElement;
+      if(parent && parent.closest && (parent.closest('.para') || parent.closest('figure.figure'))) continue;
+      els.push(all[i]);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];
+      paras.push({el:el, num:labelFor(el), text:(el.textContent||'').toLowerCase()});
+    }
+  }
+  function escHtml(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function clearSearch(){
+    body.classList.remove('searching');
+    var hidden=document.querySelectorAll('.hide');
+    for(var i=0;i<hidden.length;i++) hidden[i].classList.remove('hide');
+    results.classList.remove('open'); rhits.innerHTML=''; rtext.textContent='No results';
+    search.value=''; selected=-1; hits=[];
+  }
+  function runSearch(){
+    var q=search.value.trim().toLowerCase();
+    if(q.length<2){ clearSearch(); return; }
+    buildIndex();
+    var found=[], i, p;
+    for(i=0;i<paras.length;i++){
+      p=paras[i];
+      if(p.text.indexOf(q)!==-1){ p.el.classList.remove('hide'); found.push(p); }
+      else { p.el.classList.add('hide'); }
+    }
+    body.classList.toggle('searching', found.length>0);
+    rtext.textContent = found.length ? found.length+' match'+(found.length===1?'':'es') : 'No matches';
+    var out='';
+    for(i=0;i<found.length && i<80;i++){
+      var h=found[i], pos=h.text.indexOf(q), start=Math.max(0,pos-70);
+      var snip=(start>0?'...':'')+h.text.slice(start,pos+q.length+110).replace(/[ \t\n]+/g,' ')+'...';
+      out+='<div class="hit" data-id="'+h.el.id+'"><b>'+escHtml(h.num)+'</b><span>'+escHtml(snip)+'</span></div>';
+    }
+    rhits.innerHTML=out; results.classList.add('open'); hits=found; selected=-1;
+  }
+  function moveSelection(step){
+    if(!hits.length) return;
+    var boxes=rhits.querySelectorAll('.hit');
+    if(!boxes.length) return;
+    if(selected>=0 && boxes[selected]) boxes[selected].classList.remove('sel');
+    selected=(selected+step+boxes.length)%boxes.length;
+    boxes[selected].classList.add('sel');
+    boxes[selected].scrollIntoView({block:'nearest'});
+  }
+  function goToSelected(){
+    var boxes=rhits.querySelectorAll('.hit');
+    if(selected<0 || !boxes[selected]) return;
+    var el=document.getElementById(boxes[selected].getAttribute('data-id'));
+    if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.add('flash'); }
+  }
+  var timer=null;
+  search.addEventListener('input',function(){ clearTimeout(timer); timer=setTimeout(runSearch,220); });
+  search.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){ clearSearch(); search.blur(); }
+    if(e.key==='ArrowDown'){ e.preventDefault(); moveSelection(1); }
+    if(e.key==='ArrowUp'){ e.preventDefault(); moveSelection(-1); }
+    if(e.key==='Enter'){ e.preventDefault(); goToSelected(); }
+  });
+  rclear.addEventListener('click',function(){ clearSearch(); search.focus(); });
+  rhits.addEventListener('click',function(e){
+    var hit=e.target.closest ? e.target.closest('.hit') : null;
+    if(!hit) return;
+    var el=document.getElementById(hit.getAttribute('data-id'));
+    if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.add('flash'); }
+  });
+
+  /* the jump: a paragraph number, a printed page, a PDF page or a figure */
+  function findPage(want){
+    var marks=document.querySelectorAll('.pgmark'), i;
+    for(i=0;i<marks.length;i++){
+      var id=marks[i].id||'';
+      var pp=(marks[i].querySelector('.pp')||{}).textContent||'';
+      var pdf=(marks[i].querySelector('.pdf')||{}).textContent||'';
+      if(pp.replace(/\s+/g,' ').trim().toLowerCase()===want.toLowerCase()) return marks[i];
+      if(pdf.replace(/\s+/g,' ').trim().toLowerCase()===want.toLowerCase()) return marks[i];
+      if(id.slice(-(want.length+4))==='pdf-'+want) return marks[i];
+    }
+    return null;
+  }
+  function findFigure(want){
+    var links=document.querySelectorAll('.figindex a'), i;
+    for(i=0;i<links.length;i++){
+      if(links[i].textContent.trim().toLowerCase()===want.toLowerCase())
+        return document.getElementById(links[i].getAttribute('href').slice(1));
+    }
+    var figs=document.querySelectorAll('figure.figure'), j;
+    for(j=0;j<figs.length;j++){
+      var lab=figs[j].querySelector('.figval[data-field="LABEL"]');
+      if(lab && lab.textContent.trim().toLowerCase()===want.toLowerCase()) return figs[j];
+    }
+    return null;
+  }
+  parajump.addEventListener('keydown',function(e){
+    if(e.key!=='Enter') return;
+    var raw=parajump.value.trim();
+    if(!raw) return;
+    clearSearch();
+    var el=null, v=raw.replace(/[^0-9.]/g,'');
+    if(v){
+      var vp=v.split('.'), padded=vp.slice();
+      if(padded.length>=3) padded[padded.length-1]=padded[padded.length-1].padStart(2,'0');
+      el=document.getElementById(v) || document.getElementById(padded.join('.'));
+    }
+    if(!el) el=findPage(raw);
+    if(!el && v) el=findPage(v);
+    if(!el) el=findFigure(raw);
+    if(el){
+      el.scrollIntoView({behavior:'smooth',block:'center'});
+      el.classList.add('flash');
+      setTimeout(function(){ el.classList.remove('flash'); },2200);
+    } else {
+      rtext.textContent='Nothing here for '+raw;
+      rhits.innerHTML='';
+      results.classList.add('open');
+    }
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='/' && document.activeElement!==search && document.activeElement!==parajump
+       && document.activeElement!==navfilter){
+      e.preventDefault(); search.focus(); search.select();
+    }
+  });
+
+  /* the contents, filtered */
+  if(navfilter){
+    navfilter.addEventListener('input',function(){
+      var q=navfilter.value.trim().toLowerCase();
+      var chapters=nav.querySelectorAll('details.chapter');
+      for(var i=0;i<chapters.length;i++){
+        var title=(chapters[i].querySelector('.ctitle')||{}).textContent||'';
+        var number=(chapters[i].querySelector('.cnum')||{}).textContent||'';
+        var hit=!q || title.toLowerCase().indexOf(q)!==-1 || number.toLowerCase().indexOf(q)!==-1;
+        chapters[i].classList.toggle('hidden', !hit);
+      }
+    });
+  }
+
+  /* how far through the book the reader is */
+  function setProgress(){
+    var height=document.documentElement.scrollHeight - window.innerHeight;
+    var done=height>0 ? Math.min(1, window.scrollY/height) : 0;
+    progressbar.style.width=(done*100).toFixed(2)+'%';
+  }
+  window.addEventListener('scroll',setProgress,{passive:true});
+  window.addEventListener('resize',setProgress);
+  progress.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
+  setProgress();
+
+  function setTheme(t){ document.documentElement.setAttribute('data-theme',t);
+    try{ localStorage.setItem('kelly-theme',t); }catch(e){} }
+  theme.addEventListener('click',function(){
+    setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+  });
+  function setSize(px){
+    document.documentElement.style.setProperty('--fs', px+'px');
+    try{ localStorage.setItem('kelly-fs',px); }catch(e){}
+    measureBar();
+  }
+  document.getElementById('bigger').addEventListener('click',function(){
+    var cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||18;
+    setSize(Math.min(23, cur+1));
+  });
+  document.getElementById('smaller').addEventListener('click',function(){
+    var cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||18;
+    setSize(Math.max(14, cur-1));
+  });
+  (function(){
+    try{
+      var t=localStorage.getItem('kelly-theme');
+      if(t) document.documentElement.setAttribute('data-theme',t);
+      else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.setAttribute('data-theme','dark');
+      var fs=localStorage.getItem('kelly-fs');
+      if(fs) document.documentElement.style.setProperty('--fs', fs+'px');
+    }catch(e){}
+  })();
+
+  /* the contents follows the reading */
+  collapse.addEventListener('click',function(){
+    var open=collapse.textContent==='collapse all';
+    var dets=nav.querySelectorAll('details');
+    for(var i=0;i<dets.length;i++){
+      if(dets[i].className==='chapter') dets[i].open=open;
+      else dets[i].open=false;
+    }
+    collapse.textContent = open ? 'expand all' : 'collapse all';
+  });
+  var navitems={}, navitemsel=nav.querySelectorAll('.navitem'), i;
+  for(i=0;i<navitemsel.length;i++) navitems[navitemsel[i].getAttribute('href')]=navitemsel[i];
+  var allparas=document.querySelectorAll('.para, p[id^="t-"], div[id^="t-"], blockquote.ptext, figure.figure');
+  if('IntersectionObserver' in window && allparas.length){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        var item=navitems['#'+en.target.id];
+        for(var k=0;k<navitemsel.length;k++) navitemsel[k].classList.remove('here');
+        var chapters=nav.querySelectorAll('details.chapter');
+        for(var c=0;c<chapters.length;c++) chapters[c].classList.remove('here');
+        if(!item){
+          var sec=en.target.closest ? en.target.closest('section.page') : null;
+          if(sec){
+            var want=sec.getAttribute('data-chapter');
+            for(var c2=0;c2<chapters.length;c2++){
+              if(chapters[c2].getAttribute('data-chapter')===want){ chapters[c2].classList.add('here'); item=chapters[c2]; break; }
+            }
+          }
+        }
+        if(item){
+          item.classList.add('here');
+          var det=item.closest('details');
+          while(det){
+            det.open=true;
+            det = det.parentElement ? det.parentElement.closest('details') : null;
+          }
+          var top=item.offsetTop, bottom=top+item.offsetHeight;
+          if(top < nav.scrollTop+40) nav.scrollTop=Math.max(0, top-40);
+          else if(bottom > nav.scrollTop+nav.clientHeight-40)
+            nav.scrollTop=bottom-nav.clientHeight+40;
+        }
+        // and say where the reader is
+        var sec2=en.target.closest ? en.target.closest('section.page') : null;
+        if(sec2 && where){
+          var head=(sec2.querySelector('.pagehead .runhead')||{}).textContent||'';
+          var mark=sec2.querySelector('.pgmark .pp');
+          var num=en.target.querySelector ? en.target.querySelector('.pnum') : null;
+          var parts=[];
+          if(head) parts.push(head.trim());
+          if(mark) parts.push(mark.textContent.trim());
+          if(num) parts.push('¶'+num.textContent.trim());
+          where.textContent=parts.join(' › ');
+        }
+      });
+    },{rootMargin:'-10% 0px -84% 0px',threshold:0});
+    for(i=0;i<allparas.length;i++) io.observe(allparas[i]);
+  }
+  navtoggle.addEventListener('click',function(){ nav.classList.toggle('open'); });
+})();
+</script>
+</body>
+</html>

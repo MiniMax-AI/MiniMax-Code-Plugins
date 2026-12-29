@@ -1,0 +1,33 @@
+{
+ "schema_version": "1.0.0",
+ "chapters": [
+  {
+   "number": 1,
+   "label": "",
+   "title": "The paper filter",
+   "page_start": "31",
+   "page_end": "32",
+   "divisions": [],
+   "paragraphs": [
+    {
+     "id": "p001",
+     "page": "31",
+     "grade": null,
+     "text": "A filter is the paper cone that holds the bed of coffee in a filter coffee. The water passes through the bed and through the filter, and the filter keeps the grounds in."
+    },
+    {
+     "id": "p002",
+     "page": "31",
+     "grade": null,
+     "text": "The dose of ground coffee and the ratio of coffee to water are the two numbers a filter coffee is written down with, and the grind says how fast the water moves through the bed."
+    },
+    {
+     "id": "p003",
+     "page": "32",
+     "grade": null,
+     "text": "A paper filter has no memory of the last brew, so the extraction of the first cup and of the tenth cup is the same when the dose and the grind are the same."
+    }
+   ]
+  }
+ ]
+}

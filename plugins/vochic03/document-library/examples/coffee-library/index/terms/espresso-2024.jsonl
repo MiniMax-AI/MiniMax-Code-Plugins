@@ -1,0 +1,6 @@
+{"canonical": "dose", "definition": null, "kind": "named", "label": "dose", "scope": "", "term_id": "espresso-2024:dose"}
+{"canonical": "grind", "definition": null, "kind": "named", "label": "grind", "scope": "", "term_id": "espresso-2024:grind"}
+{"canonical": "temperature", "definition": null, "kind": "named", "label": "temperature", "scope": "", "term_id": "espresso-2024:temperature"}
+{"canonical": "extraction", "definition": null, "kind": "named", "label": "extraction", "scope": "", "term_id": "espresso-2024:extraction"}
+{"canonical": "puck", "definition": null, "kind": "named", "label": "puck", "scope": "", "term_id": "espresso-2024:puck"}
+{"canonical": "shot", "definition": null, "kind": "named", "label": "shot", "scope": "", "term_id": "espresso-2024:shot"}

@@ -1,0 +1,201 @@
+{
+ "note": "The hand adjudication of the first link pilot's disagreements: an even sample of 250 forms, judged 27 Nov 2026. The verdicts were written without seeing which model gave which answer. The verdict is the right grouping, in the class the form belongs to: merged (one sense), split (more than one sense), split-into-two (two senses), unclear (the passages do not settle it).",
+ "sample": "the first link pilot: 250 forms, 39 disagreements, agreement 84.4 per cent against a pre-registered 95",
+ "items": [
+  {
+   "canonical": "adam",
+   "verdict": "unclear",
+   "note": "one book names a person, the other a name in a reference; the passages do not settle it"
+  },
+  {
+   "canonical": "article 40.6",
+   "verdict": "unclear",
+   "note": "two law books, and neither has a passage to judge from"
+  },
+  {
+   "canonical": "chase",
+   "verdict": "merged",
+   "note": "the Chase of the chess-expertise research in both"
+  },
+  {
+   "canonical": "cingulate cortex",
+   "verdict": "merged",
+   "note": "the same structure of the brain in ten books"
+  },
+  {
+   "canonical": "clark’ nutcracker",
+   "verdict": "merged",
+   "note": "the same bird, in the singular and the plural"
+  },
+  {
+   "canonical": "cognitive consistency",
+   "verdict": "unclear",
+   "note": "one book is on consistency, the other on the self; the passages do not settle it"
+  },
+  {
+   "canonical": "cognitive science",
+   "verdict": "merged",
+   "note": "the same field in four books"
+  },
+  {
+   "canonical": "corpu callosum",
+   "verdict": "merged",
+   "note": "the same structure of the brain in seventeen books"
+  },
+  {
+   "canonical": "death",
+   "verdict": "merged",
+   "note": "death in the lifespan, in manslaughter and in near-death experiences: one sense"
+  },
+  {
+   "canonical": "electronic commerce act 2000",
+   "verdict": "merged",
+   "note": "the same statute in two law books"
+  },
+  {
+   "canonical": "experimental psychology",
+   "verdict": "merged",
+   "note": "the same field in seven books"
+  },
+  {
+   "canonical": "familiarity",
+   "verdict": "merged",
+   "note": "familiarity of stimuli and of people: one sense"
+  },
+  {
+   "canonical": "frequency",
+   "verdict": "split",
+   "note": "how often something happens and the frequency of a signal: two senses"
+  },
+  {
+   "canonical": "general aggression model",
+   "verdict": "merged",
+   "note": "the same model in two books"
+  },
+  {
+   "canonical": "h.m.",
+   "verdict": "unclear",
+   "note": "the books' own index carries an artefact; nothing to judge"
+  },
+  {
+   "canonical": "individualism",
+   "verdict": "merged",
+   "note": "the same concept in seven books"
+  },
+  {
+   "canonical": "jame flynn",
+   "verdict": "merged",
+   "note": "the Flynn effect and the same man in three books"
+  },
+  {
+   "canonical": "kinesthesia",
+   "verdict": "merged",
+   "note": "the same sense in two books"
+  },
+  {
+   "canonical": "law of prägnanz",
+   "verdict": "merged",
+   "note": "the same law, spelled with and without the umlaut"
+  },
+  {
+   "canonical": "mcgrath",
+   "verdict": "split-into-two",
+   "note": "McGrath the psychologist and McGrath the barrister: two people"
+  },
+  {
+   "canonical": "melatonin",
+   "verdict": "merged",
+   "note": "the same hormone in fifteen books"
+  },
+  {
+   "canonical": "meta analysi",
+   "verdict": "merged",
+   "note": "the same statistical technique in thirteen books"
+  },
+  {
+   "canonical": "natural experiment",
+   "verdict": "merged",
+   "note": "the same design in five books"
+  },
+  {
+   "canonical": "pluralism",
+   "verdict": "split-into-two",
+   "note": "political pluralism and social pluralism: two senses"
+  },
+  {
+   "canonical": "public self",
+   "verdict": "merged",
+   "note": "the same concept in two books"
+  },
+  {
+   "canonical": "rand",
+   "verdict": "merged",
+   "note": "the same name in three books"
+  },
+  {
+   "canonical": "ray",
+   "verdict": "unclear",
+   "note": "the passages do not show what the name is here"
+  },
+  {
+   "canonical": "secret ballot",
+   "verdict": "merged",
+   "note": "the same rule in two law books"
+  },
+  {
+   "canonical": "self consistency",
+   "verdict": "merged",
+   "note": "Cialdini's self-consistency in three books"
+  },
+  {
+   "canonical": "social neuroscience",
+   "verdict": "merged",
+   "note": "the same field in nine books"
+  },
+  {
+   "canonical": "somatosensory",
+   "verdict": "merged",
+   "note": "the same sense in six books"
+  },
+  {
+   "canonical": "st. john’ wort",
+   "verdict": "merged",
+   "note": "the same plant in two books"
+  },
+  {
+   "canonical": "stimulu control",
+   "verdict": "merged",
+   "note": "the same behavioural term in four books"
+  },
+  {
+   "canonical": "sublimation",
+   "verdict": "merged",
+   "note": "the same defence mechanism in seven books"
+  },
+  {
+   "canonical": "suprachiasmatic nucleu",
+   "verdict": "merged",
+   "note": "the same structure of the brain in thirteen books"
+  },
+  {
+   "canonical": "system 1",
+   "verdict": "merged",
+   "note": "Kahneman's system 1 in six books"
+  },
+  {
+   "canonical": "thorndike’ law of effect",
+   "verdict": "merged",
+   "note": "the same law in three books"
+  },
+  {
+   "canonical": "transduction",
+   "verdict": "merged",
+   "note": "signal transduction in nine books"
+  },
+  {
+   "canonical": "william jame",
+   "verdict": "merged",
+   "note": "the psychologist in sixteen books"
+  }
+ ]
+}

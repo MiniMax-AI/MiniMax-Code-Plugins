@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "document-library": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["./server.py"],
+      "description": "Reads the libraries that are built: the inventory and the states of its identities, the verdict of a gate that only reads, the search index, the concepts of a name and the documents of the library.",
+      "timeout": 600000
+    }
+  }
+}
