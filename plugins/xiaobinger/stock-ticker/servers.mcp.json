@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "stock-quote": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./mcp/stock-quote.mjs"
+      ],
+      "env": {},
+      "description": "Provides real-time stock quote and ticker search tools for A-share, Hong Kong and US markets.",
+      "timeout": 30000,
+      "tools": [
+        {
+          "name": "get_quote",
+          "description": "Fetch real-time quotes for one or more tickers. Accepts plain codes (600519, 000001, 00700, AAPL), prefixed codes (sh600519, sz000001, hk00700, usAAPL) and Chinese names (贵州茅台, 中国平安). Returns price, change, change percentage, open, high, low, previous close, volume, turnover, amplitude, turnover rate, P/E, P/B, volume ratio, market cap, 60-day and year-to-date change.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "codes": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Ticker codes or names to look up."
+              }
+            },
+            "required": ["codes"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "search_stock",
+          "description": "Search securities by code or Chinese name and return matching tickers with their market identifier, so an ambiguous code such as 000001 can be resolved before quoting.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": { "type": "string", "description": "Stock code or Chinese name to search for." }
+            },
+            "required": ["query"],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  }
+}
