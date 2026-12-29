@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "stock-ticker",
+  "displayName": "股票行情条 Stock Ticker",
+  "version": "0.1.0",
+  "description": "在聊天输入框上方显示自选股票的实时股价与涨跌，并提供实时行情查询工具。Show a live ticker band with real-time stock prices and changes above the chat input, and provide MCP tools to look up quotes.",
+  "author": "xiaobinger",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Business",
+  "exampleQueries": [
+    "在输入框上方显示我自选股票的实时行情",
+    "帮我查一下贵州茅台和腾讯现在的股价和涨跌幅"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "servers.mcp.json"
+  ],
+  "skills": [
+    "skills/stock-quote/SKILL.md"
+  ],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
