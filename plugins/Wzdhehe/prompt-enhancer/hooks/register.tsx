@@ -13,6 +13,13 @@ export { state } from './state';
 
 const PANE_ID = 'enhancer';
 
+// Output budget for one enhance call. The host caps maxTokens at the model's own limit.
+const MODEL_MAX_TOKENS = 16000;
+const MODEL_TIMEOUT_MS = 180000;
+// Show the expand toggle once the prompt no longer fits comfortably on one line.
+const LONG_INPUT_LENGTH = 40;
+const EXPANDED_ROWS = 6;
+
 const ENHANCE_SYSTEM = [
   '你是一个提示词增强助手：把用户给出的简短、口语化需求补全成结构化任务说明，交给 AI 助手直接执行。',
   '',
@@ -27,8 +34,9 @@ const ENHANCE_SYSTEM = [
 ].join('\n');
 
 const REASON_TEXT: Record<string, string> = {
-  'empty-reply': '模型返回了空内容，请重试。',
-  timeout: '模型响应超时（已等待 2 分钟），请重试。',
+  'empty-reply':
+    '模型只输出了思考过程、没给出正文（输出长度用尽），请重试；输入较长时可以先精简再试。',
+  timeout: `模型响应超时（已等待 ${MODEL_TIMEOUT_MS / 60000} 分钟），请重试。`,
   aborted: '增强请求已取消。',
   'model-unavailable': '当前会话的模型暂不可用，暂时无法增强。',
   'provider-error': '模型服务返回了错误，请稍后重试。',
@@ -84,6 +92,9 @@ export const register: Register = (on) => {
     const versions = ctx.state.get('versions') as VersionRecord[];
     const paneOpen = ctx.state.get('paneOpen');
     const inputRev = Number(ctx.state.get('inputRev')) || 0;
+    const expanded = ctx.state.get('expanded');
+    const longInput = input.length > LONG_INPUT_LENGTH || /[\r\n]/.test(input);
+    const canExpand = longInput || expanded;
     const hasVersions = versions.length > 0;
     const retrying = input.trim() === original && hasVersions;
     const done = status === 'done' && hasVersions;
@@ -98,188 +109,209 @@ export const register: Register = (on) => {
     const mainIcon = retrying ? 'refresh' : 'star';
 
     return Box({
-      direction: 'row',
-      wrap: true,
+      direction: 'column',
+      align: 'stretch',
       gap: '2',
-      align: 'center',
       children: [
-        Box({
-          key: 'source-wrap',
-          position: 'relative',
-          direction: 'row',
-          grow: true,
-          align: 'center',
-          children: [
-            Input({
-              key: `source-${inputRev}`,
-              value: input,
-              grow: true,
-              placeholder: '输入简单提示词，点「增强」补全成结构化任务说明',
-              onInput: (value) => ctx.state.set('input', value),
-            }),
-            input.length > 0
-              ? Box({
-                  key: 'clear-wrap',
-                  position: 'absolute',
-                  right: 6,
-                  top: 0,
-                  bottom: 0,
-                  align: 'center',
-                  justify: 'center',
-                  zIndex: 1,
-                  children: Button({
-                    key: 'clear-input',
-                    role: 'dismiss',
-                    label: '清空输入',
-                    onPress: async () => {
-                      const seq = Number(ctx.state.get('runSeq')) || 0;
-                      const rev = Number(ctx.state.get('inputRev')) || 0;
-                      await ctx.state.set('runSeq', seq + 1);
-                      await ctx.state.set('input', '');
-                      await ctx.state.set('inputRev', rev + 1);
-                      await ctx.state.set('status', 'idle');
-                      await ctx.state.set('original', '');
-                      await ctx.state.set('versions', [] as VersionRecord[]);
-                      await ctx.state.set('currentIndex', 0);
-                      await ctx.state.set('supplements', [] as string[]);
-                      await ctx.state.set('pendingOriginal', '');
-                      await ctx.state.set('pendingSupplements', [] as string[]);
-                      await ctx.state.set('error', '');
-                    },
-                  }),
-                })
-              : undefined,
-          ],
+        Input({
+          key: `source-${inputRev}`,
+          value: input,
+          width: '100%',
+          rows: expanded ? EXPANDED_ROWS : 1,
+          placeholder: '输入简单提示词，点「增强」补全成结构化任务说明',
+          onInput: (value) => ctx.state.set('input', value),
         }),
-        status === 'running'
-          ? Spinner({ key: 'enhancing', label: '增强中…' })
-          : Button({
-              key: mainKey,
-              label: mainLabel,
-              icon: mainIcon,
-              variant: done ? 'plain' : 'default',
-              onPress: async () => {
-                const source = ctx.state.get('input').trim();
-                if (!source) {
-                  await ctx.ui.toast('先在输入条里写一句提示词', { tone: 'warning' });
-                  return;
-                }
-                const existing = ctx.state.get('versions') as VersionRecord[];
-                const sameTask = ctx.state.get('original') === source && existing.length > 0;
-                const previous = sameTask ? existing[existing.length - 1].text : '';
-                const supplements = sameTask
-                  ? (ctx.state.get('supplements') as string[])
-                      .map((item) => item.trim())
-                      .filter(Boolean)
-                  : [];
-                const token = (Number(ctx.state.get('runSeq')) || 0) + 1;
-                await ctx.state.set('runSeq', token);
-                await ctx.state.set('pendingOriginal', source);
-                await ctx.state.set('pendingSupplements', supplements);
-                await ctx.state.set('status', 'running');
-                await ctx.state.set('error', '');
-                try {
-                  await ctx.ui.open({ id: PANE_ID, title: '提示词增强', focus: true });
-                  await ctx.state.set('paneOpen', true);
-                } catch (error) {
-                  console.warn(`提示词增强：打开结果面板失败 ${String(error)}`);
-                }
-                let result;
-                try {
-                  result = await ctx.model.complete({
-                    model: ctx.session.model,
-                    system: ENHANCE_SYSTEM,
-                    prompt: buildPrompt(source, previous, supplements),
-                    maxTokens: 2000,
-                    timeoutMs: 120000,
-                  });
-                } catch (error) {
-                  if (ctx.state.get('runSeq') !== token) return;
-                  const message = error instanceof Error ? error.message : String(error);
-                  const reason = `增强失败：${message || '未知错误'}`;
-                  await ctx.state.set('status', 'error');
-                  await ctx.state.set('error', reason);
-                  await ctx.ui.toast(reason, { tone: 'danger' });
-                  return;
-                }
-                if (ctx.state.get('runSeq') !== token) return;
-                if (!result.isAnswered) {
-                  const reason = REASON_TEXT[result.reason] ?? '模型暂时不可用，请重试。';
-                  await ctx.state.set('status', 'error');
-                  await ctx.state.set('error', reason);
-                  await ctx.ui.toast(reason, { tone: 'danger' });
-                  return;
-                }
-                const enhancedText = result.text.trim();
-                if (!enhancedText) {
-                  const reason = REASON_TEXT['empty-reply'];
-                  await ctx.state.set('status', 'error');
-                  await ctx.state.set('error', reason);
-                  await ctx.ui.toast(reason, { tone: 'danger' });
-                  return;
-                }
-                const nextVersions = sameTask
-                  ? [...existing, { text: enhancedText, supplements }]
-                  : [{ text: enhancedText, supplements: [] as string[] }];
-                await ctx.state.set('original', source);
-                await ctx.state.set('versions', nextVersions);
-                await ctx.state.set('currentIndex', nextVersions.length - 1);
-                if (!sameTask) await ctx.state.set('supplements', []);
-                await ctx.state.set('pendingOriginal', '');
-                await ctx.state.set('pendingSupplements', []);
-                await ctx.state.set('status', 'done');
-              },
+        Box({
+          direction: 'row',
+          wrap: true,
+          gap: '2',
+          align: 'center',
+          justify: 'between',
+          children: [
+            Box({
+              key: 'band-label',
+              direction: 'row',
+              gap: '2',
+              align: 'center',
+              children: [
+                Text({ size: 'sm', weight: 'medium', children: '提示词增强' }),
+                status === 'error' ? Tag({ key: 'failed', label: '失败', tone: 'danger' }) : undefined,
+              ],
             }),
-        retrying
-          ? Button({
-              key: 'adopt',
-              label: '填入输入框',
-              icon: 'check',
-              onPress: async () => {
-                const list = ctx.state.get('versions') as VersionRecord[];
-                const index = ctx.state.get('currentIndex');
-                const chosen = list[Math.min(Math.max(index, 0), list.length - 1)];
-                const text = chosen ? chosen.text : '';
-                if (!text) {
-                  await ctx.ui.toast('还没有增强结果', { tone: 'warning' });
-                  return;
-                }
-                const filled = await ctx.prompt.fill({ text });
-                if (filled.written) {
-                  await ctx.ui.toast('已填入默认输入框，确认后回车发送', { tone: 'success' });
-                } else if (filled.reason === 'draft') {
-                  await ctx.ui.toast('默认输入框已有内容，请先清空再填入', { tone: 'warning' });
-                } else if (filled.reason === 'modal') {
-                  await ctx.ui.toast('当前有弹窗打开，关闭后再试', { tone: 'warning' });
-                } else {
-                  await ctx.ui.toast('没有可用的默认输入框', { tone: 'warning' });
-                }
-              },
-            })
-          : undefined,
-        status === 'error' ? Tag({ key: 'failed', label: '失败', tone: 'danger' }) : undefined,
-        Button({
-          key: paneOpen ? 'close-pane' : 'open-pane',
-          label: paneOpen ? '关闭面板' : '打开面板',
-          icon: paneOpen ? 'close' : 'list',
-          variant: 'plain',
-          onPress: async () => {
-            if (ctx.state.get('paneOpen')) {
-              await ctx.state.set('paneOpen', false);
-              try {
-                await ctx.ui.close(PANE_ID);
-              } catch (error) {
-                console.warn(`提示词增强：关闭结果面板失败 ${String(error)}`);
-              }
-            } else {
-              try {
-                await ctx.ui.open({ id: PANE_ID, title: '提示词增强', focus: true });
-                await ctx.state.set('paneOpen', true);
-              } catch (error) {
-                console.warn(`提示词增强：打开结果面板失败 ${String(error)}`);
-              }
-            }
-          },
+            Box({
+              key: 'band-actions',
+              direction: 'row',
+              wrap: true,
+              gap: '2',
+              align: 'center',
+              children: [
+                input.length > 0
+                  ? Button({
+                      key: 'clear-input',
+                      label: '清空',
+                      icon: 'close',
+                      variant: 'plain',
+                      onPress: async () => {
+                        const seq = Number(ctx.state.get('runSeq')) || 0;
+                        const rev = Number(ctx.state.get('inputRev')) || 0;
+                        await ctx.state.set('runSeq', seq + 1);
+                        await ctx.state.set('input', '');
+                        await ctx.state.set('inputRev', rev + 1);
+                        await ctx.state.set('expanded', false);
+                        await ctx.state.set('status', 'idle');
+                        await ctx.state.set('original', '');
+                        await ctx.state.set('versions', [] as VersionRecord[]);
+                        await ctx.state.set('currentIndex', 0);
+                        await ctx.state.set('supplements', [] as string[]);
+                        await ctx.state.set('pendingOriginal', '');
+                        await ctx.state.set('pendingSupplements', [] as string[]);
+                        await ctx.state.set('error', '');
+                      },
+                    })
+                  : undefined,
+                canExpand
+                  ? Button({
+                      key: expanded ? 'collapse-input' : 'expand-input',
+                      label: expanded ? '收起' : '展开',
+                      icon: expanded ? 'chevron-down' : 'chevron-right',
+                      variant: 'plain',
+                      onPress: async () => {
+                        await ctx.state.set('expanded', !ctx.state.get('expanded'));
+                      },
+                    })
+                  : undefined,
+                retrying
+                  ? Button({
+                      key: 'adopt',
+                      label: '填入输入框',
+                      icon: 'check',
+                      onPress: async () => {
+                        const list = ctx.state.get('versions') as VersionRecord[];
+                        const index = ctx.state.get('currentIndex');
+                        const chosen = list[Math.min(Math.max(index, 0), list.length - 1)];
+                        const text = chosen ? chosen.text : '';
+                        if (!text) {
+                          await ctx.ui.toast('还没有增强结果', { tone: 'warning' });
+                          return;
+                        }
+                        const filled = await ctx.prompt.fill({ text });
+                        if (filled.written) {
+                          await ctx.ui.toast('已填入默认输入框，确认后回车发送', { tone: 'success' });
+                        } else if (filled.reason === 'draft') {
+                          await ctx.ui.toast('默认输入框已有内容，请先清空再填入', { tone: 'warning' });
+                        } else if (filled.reason === 'modal') {
+                          await ctx.ui.toast('当前有弹窗打开，关闭后再试', { tone: 'warning' });
+                        } else {
+                          await ctx.ui.toast('没有可用的默认输入框', { tone: 'warning' });
+                        }
+                      },
+                    })
+                  : undefined,
+                Button({
+                  key: paneOpen ? 'close-pane' : 'open-pane',
+                  label: paneOpen ? '关闭面板' : '打开面板',
+                  icon: paneOpen ? 'close' : 'list',
+                  variant: 'plain',
+                  onPress: async () => {
+                    if (ctx.state.get('paneOpen')) {
+                      await ctx.state.set('paneOpen', false);
+                      try {
+                        await ctx.ui.close(PANE_ID);
+                      } catch (error) {
+                        console.warn(`提示词增强：关闭结果面板失败 ${String(error)}`);
+                      }
+                    } else {
+                      try {
+                        await ctx.ui.open({ id: PANE_ID, title: '提示词增强', focus: true });
+                        await ctx.state.set('paneOpen', true);
+                      } catch (error) {
+                        console.warn(`提示词增强：打开结果面板失败 ${String(error)}`);
+                      }
+                    }
+                  },
+                }),
+                status === 'running'
+                  ? Spinner({ key: 'enhancing', label: '增强中…' })
+                  : Button({
+                      key: mainKey,
+                      label: mainLabel,
+                      icon: mainIcon,
+                      variant: done ? 'plain' : 'default',
+                      onPress: async () => {
+                        const source = ctx.state.get('input').trim();
+                        if (!source) {
+                          await ctx.ui.toast('先在输入条里写一句提示词', { tone: 'warning' });
+                          return;
+                        }
+                        const existing = ctx.state.get('versions') as VersionRecord[];
+                        const sameTask = ctx.state.get('original') === source && existing.length > 0;
+                        const previous = sameTask ? existing[existing.length - 1].text : '';
+                        const supplements = sameTask
+                          ? (ctx.state.get('supplements') as string[])
+                              .map((item) => item.trim())
+                              .filter(Boolean)
+                          : [];
+                        const token = (Number(ctx.state.get('runSeq')) || 0) + 1;
+                        await ctx.state.set('runSeq', token);
+                        await ctx.state.set('pendingOriginal', source);
+                        await ctx.state.set('pendingSupplements', supplements);
+                        await ctx.state.set('status', 'running');
+                        await ctx.state.set('error', '');
+                        try {
+                          await ctx.ui.open({ id: PANE_ID, title: '提示词增强', focus: true });
+                          await ctx.state.set('paneOpen', true);
+                        } catch (error) {
+                          console.warn(`提示词增强：打开结果面板失败 ${String(error)}`);
+                        }
+                        let result;
+                        try {
+                          result = await ctx.model.complete({
+                            model: ctx.session.model,
+                            system: ENHANCE_SYSTEM,
+                            prompt: buildPrompt(source, previous, supplements),
+                            maxTokens: MODEL_MAX_TOKENS,
+                            timeoutMs: MODEL_TIMEOUT_MS,
+                          });
+                        } catch (error) {
+                          if (ctx.state.get('runSeq') !== token) return;
+                          const message = error instanceof Error ? error.message : String(error);
+                          const reason = `增强失败：${message || '未知错误'}`;
+                          await ctx.state.set('status', 'error');
+                          await ctx.state.set('error', reason);
+                          await ctx.ui.toast(reason, { tone: 'danger' });
+                          return;
+                        }
+                        if (ctx.state.get('runSeq') !== token) return;
+                        if (!result.isAnswered) {
+                          const reason = REASON_TEXT[result.reason] ?? '模型暂时不可用，请重试。';
+                          await ctx.state.set('status', 'error');
+                          await ctx.state.set('error', reason);
+                          await ctx.ui.toast(reason, { tone: 'danger' });
+                          return;
+                        }
+                        const enhancedText = result.text.trim();
+                        if (!enhancedText) {
+                          const reason = REASON_TEXT['empty-reply'];
+                          await ctx.state.set('status', 'error');
+                          await ctx.state.set('error', reason);
+                          await ctx.ui.toast(reason, { tone: 'danger' });
+                          return;
+                        }
+                        const nextVersions = sameTask
+                          ? [...existing, { text: enhancedText, supplements }]
+                          : [{ text: enhancedText, supplements: [] as string[] }];
+                        await ctx.state.set('original', source);
+                        await ctx.state.set('versions', nextVersions);
+                        await ctx.state.set('currentIndex', nextVersions.length - 1);
+                        if (!sameTask) await ctx.state.set('supplements', []);
+                        await ctx.state.set('pendingOriginal', '');
+                        await ctx.state.set('pendingSupplements', []);
+                        await ctx.state.set('status', 'done');
+                      },
+                    }),
+              ],
+            }),
+          ],
         }),
       ],
     });
@@ -324,8 +356,8 @@ export const register: Register = (on) => {
           model: ctx.session.model,
           system: ENHANCE_SYSTEM,
           prompt: buildPrompt(source, previous, items),
-          maxTokens: 2000,
-          timeoutMs: 120000,
+          maxTokens: MODEL_MAX_TOKENS,
+          timeoutMs: MODEL_TIMEOUT_MS,
         });
       } catch (caught) {
         if (ctx.state.get('runSeq') !== token) return;

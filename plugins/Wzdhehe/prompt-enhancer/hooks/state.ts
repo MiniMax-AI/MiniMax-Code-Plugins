@@ -13,6 +13,7 @@ export const state = defineState({
   paneOpen: { default: false },
   runSeq: { default: 0 },
   inputRev: { default: 0 },
+  expanded: { default: false },
 });
 
 // Gives `ctx.state` literal keys and value types in the editor.
