@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.plugin/claude-code-theme/schemas/claude-code-theme-preview.v1.json",
+  "title": "Claude Code theme preview result",
+  "description": "Structured result produced by claude-code-theme-preview and consumed by claude-code-theme-preview-visualizer. All values come from appearance/appearance.json; contrast ratios are derived locally with WCAG 2.x relative luminance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "source",
+    "theme",
+    "modes",
+    "fonts",
+    "pages",
+    "settings",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "claude-code-theme-preview/v1"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin",
+        "pluginVersion",
+        "file",
+        "themeId",
+        "appearanceSchemaVersion"
+      ],
+      "properties": {
+        "plugin": {
+          "const": "claude-code-theme"
+        },
+        "pluginVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "file": {
+          "const": "appearance/appearance.json"
+        },
+        "themeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "appearanceSchemaVersion": {
+          "const": 1
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "description",
+        "defaultMode",
+        "elevation",
+        "shape",
+        "codeFont"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "defaultMode": {
+          "enum": [
+            "dark",
+            "light"
+          ]
+        },
+        "elevation": {
+          "enum": [
+            "flat",
+            "soft",
+            "lifted"
+          ]
+        },
+        "shape": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "controlRadius",
+            "surfaceRadius",
+            "composerRadius",
+            "messageRadius"
+          ],
+          "properties": {
+            "controlRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "surfaceRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "composerRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "messageRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64
+            }
+          }
+        },
+        "codeFont": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ],
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/mode"
+        },
+        "dark": {
+          "$ref": "#/$defs/mode"
+        }
+      }
+    },
+    "fonts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "family",
+          "fallback"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fallback": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "label"
+        ],
+        "properties": {
+          "slot": {
+            "enum": [
+              "boot",
+              "pet"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "type",
+          "default"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "boolean",
+              "text",
+              "number",
+              "select",
+              "multiselect",
+              "files"
+            ]
+          },
+          "default": {}
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+    },
+    "colorTokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bg_default_primary",
+        "bg_default_primary_elevated",
+        "bg_default_secondary",
+        "bg_default_secondary_elevated",
+        "bg_default_tertiary",
+        "bg_default_tertiary_elevated",
+        "bg_default_scrim",
+        "bg_grouped_primary",
+        "bg_grouped_primary_elevated",
+        "bg_grouped_secondary",
+        "bg_grouped_secondary_elevated",
+        "bg_grouped_tertiary",
+        "bg_grouped_tertiary_elevated",
+        "bg_interaction_accent_focus_blue",
+        "bg_interaction_accent_focus_highlight",
+        "bg_interaction_primary_default",
+        "bg_interaction_primary_hover",
+        "bg_interaction_primary_press",
+        "bg_interaction_primary_selected",
+        "bg_interaction_secondary_default",
+        "bg_interaction_secondary_hover",
+        "bg_interaction_secondary_press",
+        "bg_interaction_secondary_selected",
+        "bg_interaction_tertiary_hover",
+        "bg_interaction_tertiary_press",
+        "bg_interaction_tertiary_selected",
+        "bg_status_blue",
+        "border_accent",
+        "border_default",
+        "border_heavy",
+        "border_light",
+        "icon_default_accent",
+        "icon_interaction_accent_accent",
+        "icon_default_inverted",
+        "icon_default_primary",
+        "icon_default_secondary",
+        "icon_default_tertiary",
+        "text_default_accent",
+        "text_default_inverted",
+        "text_default_primary",
+        "text_default_secondary",
+        "text_default_tertiary",
+        "text_label_accent_default",
+        "text_label_accent_hover",
+        "text_label_accent_press",
+        "utility_scrollbar"
+      ],
+      "properties": {
+        "bg_default_primary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_default_primary_elevated": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_default_secondary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_default_secondary_elevated": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_default_tertiary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_default_tertiary_elevated": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_default_scrim": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_grouped_primary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_grouped_primary_elevated": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_grouped_secondary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_grouped_secondary_elevated": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_grouped_tertiary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_grouped_tertiary_elevated": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_accent_focus_blue": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_accent_focus_highlight": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_primary_default": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_primary_hover": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_primary_press": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_primary_selected": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_secondary_default": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_secondary_hover": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_secondary_press": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_secondary_selected": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_tertiary_hover": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_tertiary_press": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_interaction_tertiary_selected": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "bg_status_blue": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "border_accent": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "border_default": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "border_heavy": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "border_light": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "icon_default_accent": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "icon_interaction_accent_accent": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "icon_default_inverted": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "icon_default_primary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "icon_default_secondary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "icon_default_tertiary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_default_accent": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_default_inverted": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_default_primary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_default_secondary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_default_tertiary": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_label_accent_default": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_label_accent_hover": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "text_label_accent_press": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "utility_scrollbar": {
+          "$ref": "#/$defs/hexColor"
+        }
+      }
+    },
+    "codeTokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default",
+        "muted",
+        "comment",
+        "keyword",
+        "string",
+        "function",
+        "type",
+        "property",
+        "number"
+      ],
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "muted": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "comment": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "keyword": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "string": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "function": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "type": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "property": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "number": {
+          "$ref": "#/$defs/hexColor"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "foregroundToken",
+        "backgroundToken",
+        "foreground",
+        "background",
+        "ratio",
+        "minimum",
+        "pass"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "foregroundToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "backgroundToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "foreground": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "background": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "minimum": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pass": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "colors",
+        "code",
+        "backdrop",
+        "checks"
+      ],
+      "properties": {
+        "colors": {
+          "$ref": "#/$defs/colorTokens"
+        },
+        "code": {
+          "$ref": "#/$defs/codeTokens"
+        },
+        "backdrop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "base",
+            "glowPrimary",
+            "glowSecondary"
+          ],
+          "properties": {
+            "base": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "glowPrimary": {
+              "$ref": "#/$defs/hexColor"
+            },
+            "glowSecondary": {
+              "$ref": "#/$defs/hexColor"
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        }
+      }
+    }
+  }
+}

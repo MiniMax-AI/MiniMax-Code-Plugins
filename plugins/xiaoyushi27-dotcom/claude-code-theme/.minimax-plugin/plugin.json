@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "claude-code-theme",
+  "displayName": "Claude Code 主题",
+  "version": "1.1.0",
+  "description": "Claude Code 风格外观：暖橙终端主题、等宽代码字体、Claude Code 风格启动画面与 Clawd 像素小蟹桌面宠物，并附带主题预览、对比度检查与 GenUI 交互预览 Skill。",
+  "author": "小鱼食",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Code",
+  "exampleQueries": [
+    "套用 Claude Code 风格的终端主题",
+    "把启动画面换成 Claude Code 风格",
+    "打开 Clawd 像素小蟹桌面宠物",
+    "预览 Claude Code 主题的配色与对比度"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/claude-code-theme-preview/SKILL.md",
+    "skills/claude-code-theme-preview-visualizer/SKILL.md"
+  ],
+  "appearance": "appearance/appearance.json"
+}

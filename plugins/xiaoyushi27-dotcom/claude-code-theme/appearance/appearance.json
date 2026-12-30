@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "claude-code-terminal",
+      "label": "Claude Code 终端",
+      "description": "Claude Code 风格的暖橙终端主题：Crail 橙点缀、暖黑终端底色与象牙白文字，平直硬朗的圆角，搭配等宽代码字体。",
+      "preview": {
+        "canvas": "#181714",
+        "surface": "#211E1A",
+        "accent": "#D97757",
+        "text": "#EDE9DF"
+      },
+      "modes": {
+        "light": {
+          "colors": {
+            "bg_default_primary": "#FAF9F5",
+            "bg_default_primary_elevated": "#FFFFFF",
+            "bg_default_secondary": "#F1EFE8",
+            "bg_default_secondary_elevated": "#F8F6F1",
+            "bg_default_tertiary": "#EAE7DE",
+            "bg_default_tertiary_elevated": "#F5F3EC",
+            "bg_default_scrim": "#E3DFD5",
+            "bg_grouped_primary": "#F2F0E9",
+            "bg_grouped_primary_elevated": "#FBFAF7",
+            "bg_grouped_secondary": "#F7F5EF",
+            "bg_grouped_secondary_elevated": "#FFFFFF",
+            "bg_grouped_tertiary": "#EDEAE1",
+            "bg_grouped_tertiary_elevated": "#F6F4EE",
+            "bg_interaction_accent_focus_blue": "#D97757",
+            "bg_interaction_accent_focus_highlight": "#F7DCD0",
+            "bg_interaction_primary_default": "#B5532F",
+            "bg_interaction_primary_hover": "#A24826",
+            "bg_interaction_primary_press": "#8C3C1F",
+            "bg_interaction_primary_selected": "#B5532F",
+            "bg_interaction_secondary_default": "#2B28240A",
+            "bg_interaction_secondary_hover": "#2B282412",
+            "bg_interaction_secondary_press": "#2B28241F",
+            "bg_interaction_secondary_selected": "#E8E3D9",
+            "bg_interaction_tertiary_hover": "#D977570F",
+            "bg_interaction_tertiary_press": "#D977571C",
+            "bg_interaction_tertiary_selected": "#D9775718",
+            "bg_status_blue": "#E3EBF2",
+            "border_accent": "#D97757",
+            "border_default": "#2B28241F",
+            "border_heavy": "#2B2824D9",
+            "border_light": "#2B282412",
+            "icon_default_accent": "#D97757",
+            "icon_interaction_accent_accent": "#C15F3E",
+            "icon_default_inverted": "#FFFDF8",
+            "icon_default_primary": "#262320",
+            "icon_default_secondary": "#666057",
+            "icon_default_tertiary": "#999187",
+            "text_default_accent": "#B5532F",
+            "text_default_inverted": "#FFFDF8",
+            "text_default_primary": "#1F1D1A",
+            "text_default_secondary": "#5E5850",
+            "text_default_tertiary": "#8E877C",
+            "text_label_accent_default": "#B5532F",
+            "text_label_accent_hover": "#9B4424",
+            "text_label_accent_press": "#853A1E",
+            "utility_scrollbar": "#D9775766"
+          },
+          "code": {
+            "default": "#2B2620",
+            "muted": "#8A8074",
+            "comment": "#8A8074",
+            "keyword": "#B5532F",
+            "string": "#4E7A43",
+            "function": "#356C8A",
+            "type": "#6C4F9C",
+            "property": "#9A5A24",
+            "number": "#2E7C79"
+          },
+          "backdrop": {
+            "base": "#F6F3EB",
+            "glowPrimary": "#F7D9C9",
+            "glowSecondary": "#EAE2D0"
+          }
+        },
+        "dark": {
+          "colors": {
+            "bg_default_primary": "#181714",
+            "bg_default_primary_elevated": "#201E1A",
+            "bg_default_secondary": "#13120F",
+            "bg_default_secondary_elevated": "#1B1A16",
+            "bg_default_tertiary": "#24221D",
+            "bg_default_tertiary_elevated": "#2B2822",
+            "bg_default_scrim": "#0C0B09",
+            "bg_grouped_primary": "#1C1B17",
+            "bg_grouped_primary_elevated": "#24221E",
+            "bg_grouped_secondary": "#171612",
+            "bg_grouped_secondary_elevated": "#1F1D19",
+            "bg_grouped_tertiary": "#262420",
+            "bg_grouped_tertiary_elevated": "#2E2B25",
+            "bg_interaction_accent_focus_blue": "#D97757",
+            "bg_interaction_accent_focus_highlight": "#3A261C",
+            "bg_interaction_primary_default": "#D97757",
+            "bg_interaction_primary_hover": "#E28B6D",
+            "bg_interaction_primary_press": "#C26548",
+            "bg_interaction_primary_selected": "#D97757",
+            "bg_interaction_secondary_default": "#F0EAE00D",
+            "bg_interaction_secondary_hover": "#F0EAE015",
+            "bg_interaction_secondary_press": "#F0EAE021",
+            "bg_interaction_secondary_selected": "#2E2B24",
+            "bg_interaction_tertiary_hover": "#D9775714",
+            "bg_interaction_tertiary_press": "#D9775722",
+            "bg_interaction_tertiary_selected": "#D977571C",
+            "bg_status_blue": "#2C3844",
+            "border_accent": "#D97757",
+            "border_default": "#F0EAE024",
+            "border_heavy": "#F0EAE0A6",
+            "border_light": "#F0EAE014",
+            "icon_default_accent": "#D97757",
+            "icon_interaction_accent_accent": "#E28B6D",
+            "icon_default_inverted": "#1A1815",
+            "icon_default_primary": "#E6E1D5",
+            "icon_default_secondary": "#ABA598",
+            "icon_default_tertiary": "#7B766B",
+            "text_default_accent": "#EB9A7C",
+            "text_default_inverted": "#1A1815",
+            "text_default_primary": "#EDE9DF",
+            "text_default_secondary": "#B4AEA1",
+            "text_default_tertiary": "#868074",
+            "text_label_accent_default": "#EB9A7C",
+            "text_label_accent_hover": "#F4AD93",
+            "text_label_accent_press": "#D57F60",
+            "utility_scrollbar": "#D9775766"
+          },
+          "code": {
+            "default": "#E8E3D7",
+            "muted": "#8F8879",
+            "comment": "#7E786B",
+            "keyword": "#D97757",
+            "string": "#A3C58C",
+            "function": "#E6C27E",
+            "type": "#C8A9E4",
+            "property": "#E8A98F",
+            "number": "#86C3CF"
+          },
+          "backdrop": {
+            "base": "#141310",
+            "glowPrimary": "#4A2A1B",
+            "glowSecondary": "#2A2620"
+          }
+        }
+      },
+      "recipe": {
+        "elevation": "flat",
+        "shape": {
+          "controlRadius": 4,
+          "surfaceRadius": 8,
+          "composerRadius": 10,
+          "messageRadius": 6
+        }
+      },
+      "fonts": {
+        "code": {
+          "font": "claude-code-mono"
+        }
+      }
+    }
+  ],
+  "fonts": [
+    {
+      "id": "claude-code-mono",
+      "family": "Consolas",
+      "label": "Claude Code Mono",
+      "fallback": [
+        "Cascadia Code",
+        "Cascadia Mono",
+        "Menlo",
+        "SF Mono",
+        "monospace"
+      ]
+    }
+  ],
+  "wallpapers": [],
+  "pages": [
+    {
+      "slot": "boot",
+      "entry": "pages/boot/index.html",
+      "label": "Claude Code 终端启动画面"
+    },
+    {
+      "slot": "pet",
+      "entry": "pages/pet/index.html",
+      "label": "Clawd 像素小蟹"
+    }
+  ],
+  "settings": [
+    {
+      "key": "boot-title",
+      "label": "启动画面标题",
+      "description": "显示在启动画面“✻ Welcome to …!”里的名称。",
+      "type": "text",
+      "default": "Claude Code"
+    },
+    {
+      "key": "boot-cwd",
+      "label": "cwd 行文本",
+      "description": "启动画面里 cwd: 后面显示的路径文字。",
+      "type": "text",
+      "default": "~/minimax-code"
+    },
+    {
+      "key": "boot-tips",
+      "label": "显示使用提示",
+      "description": "在启动画面里显示 Tips 提示与分隔线。",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "pet-bubble",
+      "label": "宠物显示状态气泡",
+      "description": "关闭后小蟹仍保留状态动画，但不再显示文字气泡。",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}

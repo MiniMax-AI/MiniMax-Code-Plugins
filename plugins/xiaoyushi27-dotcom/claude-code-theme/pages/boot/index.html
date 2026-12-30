@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <title>Claude Code Theme · 启动画面</title>
+    <style>
+      :root {
+        --orange: #d97757;
+        --orange-bright: #e8926f;
+        --orange-soft: #ef9e81;
+        --orange-deep: #a6502f;
+        --bg: #14130f;
+        --panel: #1b1915;
+        --text: #ede9df;
+        --muted: #a39c8f;
+        --faint: #6e695e;
+        --line: rgba(237, 233, 223, 0.14);
+        --mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, "SF Mono", Menlo,
+          "Microsoft YaHei UI", "PingFang SC", monospace;
+        --symbol: "Segoe UI Symbol", "Apple Symbols", var(--mono);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+      }
+
+      body {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        overflow: hidden;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 13.5px;
+        line-height: 1.65;
+        user-select: none;
+        cursor: default;
+        -webkit-font-smoothing: antialiased;
+        opacity: 1;
+        transition: opacity 0.44s ease;
+      }
+
+      body.leaving {
+        opacity: 0;
+      }
+
+      body.reduced {
+        transition: none !important;
+      }
+
+      /* 整页背景放在独立图层里，body 淡出时连同背景一起淡出，露出主界面 */
+      .bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(900px 540px at 8% 100%, rgba(217, 119, 87, 0.16), transparent 62%),
+          radial-gradient(760px 480px at 96% 0%, rgba(212, 162, 127, 0.07), transparent 60%),
+          var(--bg);
+      }
+
+      .bg::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(237, 233, 223, 0.055) 1px, transparent 1px);
+        background-size: 24px 24px;
+        mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
+        -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
+      }
+
+      .terminal {
+        position: relative;
+        z-index: 1;
+        width: min(88vw, 730px);
+        padding: 26px 32px 24px;
+        border: 1.5px solid rgba(217, 119, 87, 0.88);
+        border-radius: 14px;
+        background: linear-gradient(180deg, rgba(32, 30, 25, 0.95), rgba(24, 22, 18, 0.97));
+        box-shadow:
+          0 28px 90px rgba(0, 0, 0, 0.62),
+          0 0 0 1px rgba(217, 119, 87, 0.08),
+          0 0 80px rgba(217, 119, 87, 0.12);
+        transition: opacity 0.44s ease, transform 0.44s ease;
+      }
+
+      .terminal::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 28%);
+      }
+
+      body.leaving .terminal {
+        opacity: 0;
+        transform: scale(0.985);
+      }
+
+      /* ── 顶部：欢迎语 + 像素小蟹 ─────────────────────────── */
+      .top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .hello {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .welcome {
+        color: var(--orange);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: 0.2px;
+        text-shadow: 0 0 20px rgba(217, 119, 87, 0.3);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .spark {
+        display: inline-block;
+        margin-right: 6px;
+        font-family: var(--symbol);
+        font-weight: 400;
+        animation: spark-glow 2.8s ease-in-out infinite alternate;
+      }
+
+      .tagline {
+        margin: 6px 0 14px;
+        color: var(--muted);
+        font-size: 12.5px;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .meta {
+        display: grid;
+        gap: 2px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .meta > div {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .meta .cmd {
+        color: var(--orange);
+      }
+
+      .meta .path {
+        color: var(--text);
+      }
+
+      /* ── 像素小蟹 Clawd ─────────────────────────────────── */
+      .mascot {
+        flex: none;
+        width: 128px;
+        margin-top: 2px;
+      }
+
+      .mascot svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        animation: bob 2.6s ease-in-out infinite alternate;
+      }
+
+      .eye {
+        transform-box: fill-box;
+        transform-origin: center;
+        transition: transform 0.07s ease;
+      }
+
+      .mascot.blink .eye {
+        transform: scaleY(0.12);
+      }
+
+      .claw-r {
+        transform-box: fill-box;
+        transform-origin: 0% 88%;
+      }
+
+      .mascot.wave .claw-r {
+        animation: claw-wave 0.62s ease-in-out infinite alternate;
+      }
+
+      .mascot.celebrate svg {
+        animation: hop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) 2;
+      }
+
+      .mascot.celebrate .claw-r {
+        animation: claw-wave 0.3s ease-in-out infinite alternate;
+      }
+
+      @keyframes bob {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-2.5px);
+        }
+      }
+
+      @keyframes hop {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+
+      @keyframes claw-wave {
+        from {
+          transform: rotate(-16deg);
+        }
+        to {
+          transform: rotate(2deg);
+        }
+      }
+
+      @keyframes spark-glow {
+        from {
+          opacity: 0.72;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* ── Tips ───────────────────────────────────────────── */
+      .tips[hidden] {
+        display: none !important;
+      }
+
+      .rule {
+        height: 1px;
+        margin: 16px 0 12px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(237, 233, 223, 0.17) 6%,
+          rgba(237, 233, 223, 0.17) 94%,
+          transparent
+        );
+      }
+
+      .tips-title {
+        margin-bottom: 5px;
+        color: #d6d0c2;
+        font-size: 12.5px;
+      }
+
+      .tip-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .tip-list li {
+        display: flex;
+        gap: 8px;
+        line-height: 1.8;
+      }
+
+      .tip-list .idx {
+        flex: none;
+        width: 15px;
+        color: var(--orange);
+      }
+
+      .tip-list b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 0 5px;
+        border: 1px solid rgba(237, 233, 223, 0.28);
+        border-bottom-width: 2px;
+        border-radius: 3px;
+        background: rgba(237, 233, 223, 0.05);
+        color: var(--text);
+        font: inherit;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      /* ── 底部进度 ───────────────────────────────────────── */
+      .foot {
+        margin-top: 18px;
+      }
+
+      .prompt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+      }
+
+      .spinner {
+        flex: none;
+        width: 16px;
+        text-align: center;
+        color: var(--orange);
+        font-family: var(--symbol);
+      }
+
+      .chev {
+        flex: none;
+        color: var(--orange);
+        font-weight: 700;
+      }
+
+      .status-text {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--text);
+      }
+
+      .pct {
+        flex: none;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bar {
+        height: 10px;
+        margin-top: 9px;
+        border-radius: 3px;
+        overflow: hidden;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(237, 233, 223, 0.1) 0 7px,
+          transparent 7px 10px
+        );
+      }
+
+      .bar-fill {
+        width: 0%;
+        height: 100%;
+        background: repeating-linear-gradient(90deg, var(--orange) 0 7px, transparent 7px 10px);
+        transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+
+      /* ── 减少动态效果 ───────────────────────────────────── */
+      body.reduced .mascot svg,
+      body.reduced .mascot.wave .claw-r,
+      body.reduced .mascot.celebrate svg,
+      body.reduced .mascot.celebrate .claw-r,
+      body.reduced .spark,
+      body.reduced .spinner {
+        animation: none !important;
+      }
+
+      body.reduced .eye,
+      body.reduced .bar-fill,
+      body.reduced .terminal {
+        transition: none !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .mascot svg,
+        .mascot.wave .claw-r,
+        .mascot.celebrate svg,
+        .mascot.celebrate .claw-r,
+        .spark,
+        .spinner {
+          animation: none !important;
+        }
+        .eye,
+        .bar-fill,
+        .terminal,
+        body {
+          transition: none !important;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .terminal {
+          padding: 20px 20px 18px;
+        }
+        .welcome {
+          font-size: 17px;
+        }
+        .mascot {
+          width: 96px;
+        }
+      }
+
+      @media (max-height: 520px) {
+        .tips {
+          display: none !important;
+        }
+        .terminal {
+          padding: 18px 24px 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true"></div>
+
+    <main class="terminal" role="dialog" aria-label="Claude Code 主题启动画面">
+      <header class="top">
+        <div class="hello">
+          <div class="welcome">
+            <span class="spark">✻</span>Welcome to <span id="title">Claude Code</span>!
+          </div>
+          <p class="tagline">Claude Code 风格主题 · MiniMax Code 终端暖橙外观</p>
+          <div class="meta">
+            <div><span class="cmd">/help</span> for help, <span class="cmd">/theme</span> for changing the theme</div>
+            <div><span class="cmd">cwd:</span> <span class="path" id="cwd">~/minimax-code</span></div>
+          </div>
+        </div>
+
+        <div class="mascot" id="mascot" aria-hidden="true">
+          <svg viewBox="0 0 30 21" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+            <!-- 地面阴影 -->
+            <ellipse cx="15" cy="19.7" rx="8.6" ry="0.9" fill="#000000" opacity="0.5" />
+
+            <!-- 双钳（先画，让臂根被身体压住；右钳可挥动） -->
+            <g fill="#d97757">
+              <rect x="1.2" y="7.6" width="2.4" height="1.6" />
+              <rect x="2.6" y="8.8" width="2.4" height="2.2" />
+              <rect x="1.2" y="10.6" width="2.4" height="1.6" />
+            </g>
+            <g class="claw-r" fill="#d97757">
+              <rect x="26.4" y="7.6" width="2.4" height="1.6" />
+              <rect x="25" y="8.8" width="2.4" height="2.2" />
+              <rect x="26.4" y="10.6" width="2.4" height="1.6" />
+            </g>
+
+            <!-- 小短腿 -->
+            <g fill="#a6502f">
+              <rect x="7.2" y="16.2" width="2.4" height="2.8" />
+              <rect x="11.2" y="16.2" width="2.4" height="2.8" />
+              <rect x="16.4" y="16.2" width="2.4" height="2.8" />
+              <rect x="20.4" y="16.2" width="2.4" height="2.8" />
+            </g>
+
+            <!-- 身体 -->
+            <rect x="5" y="4.6" width="20" height="12" fill="#d97757" />
+            <rect x="5" y="13.4" width="20" height="3.2" fill="#c26548" />
+            <rect x="6.4" y="5.4" width="3.4" height="1.3" fill="#e8926f" />
+            <rect x="10.6" y="5.4" width="1.2" height="1.3" fill="#e8926f" opacity="0.85" />
+
+            <!-- 眼睛（可眨眼） -->
+            <g class="eye">
+              <rect x="9.6" y="7.4" width="2.8" height="3.6" fill="#1a1915" />
+              <rect x="10.3" y="8" width="1" height="1" fill="#f5efe4" />
+            </g>
+            <g class="eye">
+              <rect x="17.6" y="7.4" width="2.8" height="3.6" fill="#1a1915" />
+              <rect x="18.3" y="8" width="1" height="1" fill="#f5efe4" />
+            </g>
+
+            <!-- 腮红与小嘴 -->
+            <rect x="7.6" y="11.7" width="1.8" height="0.9" fill="#ef9e81" />
+            <rect x="20.6" y="11.7" width="1.8" height="0.9" fill="#ef9e81" />
+            <rect x="13.6" y="12.1" width="2.8" height="0.8" rx="0.4" fill="#8f3e22" />
+          </svg>
+        </div>
+      </header>
+
+      <section class="tips" id="tips">
+        <div class="rule" aria-hidden="true"></div>
+        <div class="tips-title">Tips for getting started:</div>
+        <ol class="tip-list">
+          <li><span class="idx">1.</span><span>在插件设置中点击「套用」，启用 <b>Claude Code 终端</b> 主题</span></li>
+          <li><span class="idx">2.</span><span>在「设置 → 外观」里切换明暗模式，主题会跟随系统</span></li>
+          <li><span class="idx">3.</span><span>按 <kbd>Esc</kbd> 可随时跳过这个启动画面</span></li>
+        </ol>
+      </section>
+
+      <footer class="foot">
+        <div class="prompt">
+          <span class="spinner" id="spinner" aria-hidden="true">✻</span>
+          <span class="chev" aria-hidden="true">&gt;</span>
+          <span class="status-text" id="status-text">正在唤醒运行时</span>
+          <span class="pct" id="pct">0%</span>
+        </div>
+        <div
+          class="bar"
+          id="bar"
+          role="progressbar"
+          aria-label="启动进度"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div class="bar-fill" id="bar-fill"></div>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var host = window.mcodeAppearance || null;
+
+        function byId(id) {
+          return document.getElementById(id);
+        }
+
+        var els = {
+          title: byId('title'),
+          cwd: byId('cwd'),
+          tips: byId('tips'),
+          mascot: byId('mascot'),
+          statusText: byId('status-text'),
+          bar: byId('bar'),
+          barFill: byId('bar-fill'),
+          pct: byId('pct'),
+          spinner: byId('spinner'),
+        };
+
+        var DEFAULT_SETTINGS = {
+          'boot-title': 'Claude Code',
+          'boot-cwd': '~/minimax-code',
+          'boot-tips': true,
+        };
+
+        // stage 文本与进度下限（宿主上报 value 为 0..1）
+        var STAGES = {
+          starting: { floor: 0.06, text: '正在唤醒运行时' },
+          'runtime-ready': { floor: 0.42, text: '运行时已就绪' },
+          'interface-rendered': { floor: 0.78, text: '界面渲染完成' },
+          ready: { floor: 1, text: '准备就绪 · 欢迎回来' },
+        };
+
+        var SPIN_FRAMES = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
+
+        var reduced = false;
+        var progress = 0;
+        var finished = false;
+        var spinIndex = 0;
+        var spinnerTimer = null;
+        var blinkTimer = null;
+        var blinkOffTimer = null;
+        var previewTimers = [];
+
+        function applySettings(settings) {
+          if (!settings || typeof settings !== 'object') return;
+          var title = settings['boot-title'];
+          els.title.textContent =
+            typeof title === 'string' && title.trim() ? title.trim() : DEFAULT_SETTINGS['boot-title'];
+          var cwd = settings['boot-cwd'];
+          els.cwd.textContent =
+            typeof cwd === 'string' && cwd.trim() ? cwd.trim() : DEFAULT_SETTINGS['boot-cwd'];
+          els.tips.hidden = settings['boot-tips'] === false;
+        }
+
+        function stopSpinner() {
+          if (spinnerTimer !== null) {
+            clearInterval(spinnerTimer);
+            spinnerTimer = null;
+          }
+        }
+
+        function startSpinner() {
+          if (reduced || spinnerTimer !== null) return;
+          spinnerTimer = setInterval(function () {
+            spinIndex = (spinIndex + 1) % SPIN_FRAMES.length;
+            els.spinner.textContent = SPIN_FRAMES[spinIndex];
+          }, 140);
+        }
+
+        function scheduleBlink() {
+          if (reduced || blinkTimer !== null || blinkOffTimer !== null) return;
+          blinkTimer = setTimeout(function () {
+            blinkTimer = null;
+            if (reduced) return;
+            els.mascot.classList.add('blink');
+            blinkOffTimer = setTimeout(function () {
+              blinkOffTimer = null;
+              els.mascot.classList.remove('blink');
+              scheduleBlink();
+            }, 130);
+          }, 2200 + Math.random() * 2600);
+        }
+
+        function clearBlinkTimers() {
+          if (blinkTimer !== null) {
+            clearTimeout(blinkTimer);
+            blinkTimer = null;
+          }
+          if (blinkOffTimer !== null) {
+            clearTimeout(blinkOffTimer);
+            blinkOffTimer = null;
+          }
+          els.mascot.classList.remove('blink');
+        }
+
+        function setReduced(value) {
+          var next = value === true;
+          if (next === reduced) {
+            document.body.classList.toggle('reduced', reduced);
+            return;
+          }
+          reduced = next;
+          document.body.classList.toggle('reduced', reduced);
+          if (reduced) {
+            stopSpinner();
+            clearBlinkTimers();
+            if (!finished) els.spinner.textContent = '✻';
+          } else if (!finished) {
+            startSpinner();
+            scheduleBlink();
+          }
+        }
+
+        function applyAppearance(appearance) {
+          if (!appearance || typeof appearance !== 'object') return;
+          setReduced(appearance.reducedMotion === true);
+        }
+
+        function applyProgress(stage, value) {
+          var meta = STAGES[stage] || null;
+          var target = progress;
+          if (typeof value === 'number' && isFinite(value)) {
+            var normalized = value > 1 ? value / 100 : value;
+            target = Math.max(target, Math.min(1, Math.max(0, normalized)));
+          }
+          if (meta) target = Math.max(target, meta.floor);
+          if (stage === 'ready') target = 1;
+          progress = Math.min(1, target);
+          var pct = Math.round(progress * 100);
+          els.barFill.style.width = pct + '%';
+          els.bar.setAttribute('aria-valuenow', String(pct));
+          els.pct.textContent = pct + '%';
+          if (meta) els.statusText.textContent = meta.text;
+        }
+
+        function dismiss() {
+          if (!host) return;
+          try {
+            var result = host.dismiss();
+            if (result && typeof result.catch === 'function') result.catch(function () {});
+          } catch (error) {
+            /* 宿主已关闭页面时忽略 */
+          }
+        }
+
+        function finish() {
+          if (finished) return;
+          finished = true;
+          applyProgress('ready', 1);
+          stopSpinner();
+          els.spinner.textContent = '✓';
+          clearBlinkTimers();
+          els.mascot.classList.add('celebrate', 'wave');
+
+          var celebrateMs = reduced ? 220 : 900;
+          setTimeout(function () {
+            document.body.classList.add('leaving');
+            if (reduced) {
+              setTimeout(dismiss, 60);
+              return;
+            }
+            var called = false;
+            var done = function () {
+              if (called) return;
+              called = true;
+              dismiss();
+            };
+            window.addEventListener('transitionend', function onEnd(event) {
+              if (event.target === document.body && event.propertyName === 'opacity') {
+                window.removeEventListener('transitionend', onEnd);
+                done();
+              }
+            });
+            setTimeout(done, 560);
+          }, celebrateMs);
+        }
+
+        function runPreview() {
+          // 直接双击打开（没有宿主）时的预览流程：只演示，不自动关闭
+          applyProgress('starting', 0.1);
+          els.statusText.textContent = '预览模式 · 正在唤醒运行时';
+          previewTimers.push(
+            setTimeout(function () {
+              applyProgress('runtime-ready', 0.46);
+            }, 800),
+          );
+          previewTimers.push(
+            setTimeout(function () {
+              applyProgress('interface-rendered', 0.82);
+            }, 1600),
+          );
+          previewTimers.push(
+            setTimeout(function () {
+              applyProgress('ready', 1);
+              els.statusText.textContent = '预览模式 · 启动画面已就绪';
+              els.mascot.classList.add('celebrate', 'wave');
+            }, 2300),
+          );
+        }
+
+        function initHost() {
+          try {
+            var settingsPromise = host.getSettings();
+            if (settingsPromise && typeof settingsPromise.then === 'function') {
+              settingsPromise.then(applySettings).catch(function () {});
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            var appearancePromise = host.getAppearance();
+            if (appearancePromise && typeof appearancePromise.then === 'function') {
+              appearancePromise.then(applyAppearance).catch(function () {});
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            if (typeof host.onAppearanceChanged === 'function') {
+              host.onAppearanceChanged(function (appearance) {
+                applyAppearance(appearance);
+              });
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            if (typeof host.onProgress === 'function') {
+              host.onProgress(function (payload) {
+                if (payload && typeof payload === 'object') {
+                  applyProgress(payload.stage, payload.value);
+                }
+              });
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            if (typeof host.onReady === 'function') {
+              host.onReady(finish);
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+        }
+
+        function initReducedFromMedia() {
+          try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              setReduced(true);
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+        }
+
+        applySettings(DEFAULT_SETTINGS);
+        applyProgress('starting', 0);
+
+        if (host) {
+          initHost();
+          startSpinner();
+          scheduleBlink();
+        } else {
+          initReducedFromMedia();
+          runPreview();
+          startSpinner();
+          scheduleBlink();
+        }
+      })();
+    </script>
+  </body>
+</html>
