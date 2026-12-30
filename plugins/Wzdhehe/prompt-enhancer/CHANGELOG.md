@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3
+
+- Simplified the status band to a single row: the prompt input (fills the remaining width), 增强,
+  and 打开面板.
+- Moved the other controls into the side panel: 原始提示词 is an editable multiline field synced
+  with the band input (展开 / 收起 for long prompts, 清空 resets the task), alongside 关闭面板,
+  version tabs, 填入输入框, 补充信息 and 重试.
+- 22 host-run tests in `hooks/register.test.tsx`.
+
 ## 0.5.2
 
 - Reworked the status band into two compact rows so the prompt input is never squeezed by the

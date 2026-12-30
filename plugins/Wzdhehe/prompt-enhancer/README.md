@@ -23,24 +23,23 @@ a new version.
 
 ## Features
 
-- **Status band** (`above-prompt` site), two compact rows: the prompt input spans the full band
-  width on its own row (one line collapsed, six lines when expanded), and the second row shows the
-  name 提示词增强 on the left with **清空** (when the input is not empty), **展开 / 收起** (for long
-  prompts), **填入输入框** (while the band still holds the prompt that was enhanced),
-  **打开面板 / 关闭面板**, and the main **增强 / 换一版 / 重试** button on the right (a spinner while
-  a request runs). The buttons never squeeze the input.
-- **Long prompts**: when the input is longer than 40 characters or contains a line break, an
-  **展开** button switches the band input to a six-line editor (it scrolls inside); **收起** returns
-  it to one line. Clearing the input collapses it again.
-- **Side panel** (`pane` site, id `enhancer`, tab title 提示词增强): the original prompt, the
-  enhanced Markdown result, version buttons (第 N 版) with the selected version highlighted,
-  **填入输入框**, and the **补充信息** list.
+- **Status band** (`above-prompt` site): a single row with the short-prompt input (it fills the
+  remaining width), the **增强** button (a spinner while a request runs), and **打开面板**.
+- **Side panel** (`pane` site, id `enhancer`, tab title 提示词增强): **原始提示词** is an editable
+  multiline field synced with the band input, with **展开 / 收起** for long prompts and **清空** to
+  reset the task; the panel also has **关闭面板**, the enhanced Markdown result, version buttons
+  (第 N 版) with the selected version highlighted, **填入输入框**, and the **补充信息** list with
+  **重试**.
+- **Long prompts**: when the prompt is longer than 40 characters or contains a line break, the
+  panel's 原始提示词 field shows **展开** to switch to a 10-line editor (3 lines collapsed, 1 line
+  for short prompts); **收起** returns it to 3 lines. Clearing the prompt collapses it again.
 - **Iterate on a result**: add, edit, or delete supplement items, then press **重试** in the panel
   to regenerate from the last version plus the supplements. Each successful run adds one version;
   a failed run keeps the previous versions and shows the error.
-- **Task switching**: editing the status band to a different prompt and pressing **增强** starts a
-  new task and resets the version history and supplements. The clear button resets everything for
-  the current session and discards any in-flight result.
+- **Task switching**: editing the prompt (in the band or in the panel's 原始提示词 field, they stay
+  in sync) to a different prompt and pressing **增强** starts a new task and resets the version
+  history and supplements. **清空** in the panel resets everything for the current session and
+  discards any in-flight result.
 - **Session state only**: everything lives in the session state of the current conversation; a new
   conversation starts empty.
 
@@ -82,7 +81,7 @@ whose `hooks` entry points to `hooks/hooks.json` (`{ "modules": ["./register.tsx
 hooks/hooks.json              declares the extension module
 hooks/register.tsx            above-prompt band and side panel
 hooks/state.ts                session state shape
-hooks/register.test.tsx       21 host-run tests
+hooks/register.test.tsx       22 host-run tests
 icon.png
 ```
 

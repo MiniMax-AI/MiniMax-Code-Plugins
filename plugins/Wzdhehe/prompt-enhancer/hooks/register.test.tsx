@@ -44,12 +44,14 @@ test('增强：读输入条文本、调用当前会话模型、保存第 1 版�
   expect(site.state().currentIndex).toBe(0);
   expect(site.state().paneOpen).toBe(true);
   expect(site.effects.some((effect) => effect.type === 'ui.open')).toBe(true);
-  expect(find(site, { key: 'retry' })).toBeDefined();
-  expect(find(site, { key: 'adopt' })).toBeDefined();
-  expect(find(site, { key: 'close-pane' })).toBeDefined();
+  expect(find(site, { key: 'enhance' })).toBeDefined();
+  expect(find(site, { key: 'open-pane' })).toBeDefined();
+  expect(find(site, { key: 'retry' })).not.toBeDefined();
+  expect(find(site, { key: 'adopt' })).not.toBeDefined();
+  expect(find(site, { key: 'close-pane' })).not.toBeDefined();
 });
 
-test('输入条换一版：把上一版增强结果全文一起发给模型，并新增版本', async () => {
+test('再次增强：把上一版增强结果全文一起发给模型，并新增版本', async () => {
   const requests: CapturedRequest[] = [];
   const site = await mount({
     register,
@@ -61,7 +63,7 @@ test('输入条换一版：把上一版增强结果全文一起发给模型，�
     },
   });
   await press(site, { key: 'enhance' });
-  await press(site, { key: 'retry' });
+  await press(site, { key: 'enhance' });
   expect(requests.length).toBe(2);
   expect(requests[1].prompt).toContain('上一版增强结果');
   expect(requests[1].prompt).toContain('第一版增强');
@@ -72,7 +74,7 @@ test('输入条换一版：把上一版增强结果全文一起发给模型，�
   expect(versions[1].text).toBe('## 目标\n第二版增强');
 });
 
-test('输入条换一版：会带上补充信息条目', async () => {
+test('再次增强：会带上补充信息条目', async () => {
   const requests: CapturedRequest[] = [];
   const site = await mount({
     register,
@@ -90,7 +92,7 @@ test('输入条换一版：会带上补充信息条目', async () => {
       return { isAnswered: true, text: '## 目标\n第二版' };
     },
   });
-  await press(site, { key: 'retry' });
+  await press(site, { key: 'enhance' });
   expect(requests.length).toBe(1);
   expect(requests[0].prompt).toContain('上一版增强结果');
   expect(requests[0].prompt).toContain('第一版');
@@ -104,12 +106,17 @@ test('输入条换一版：会带上补充信息条目', async () => {
 test('填入输入框：把当前查看的版本写入默认输入框并提示成功', async () => {
   const site = await mount({
     register,
-    site: 'above-prompt',
-    state: { input: '写一个旅行清单' },
-    model: async () => ({ isAnswered: true, text: '## 目标\n生成旅行清单' }),
+    site: 'pane',
+    id: 'enhancer',
+    state: {
+      status: 'done',
+      original: '写一个旅行清单',
+      input: '写一个旅行清单',
+      versions: [{ text: '## 目标\n生成旅行清单', supplements: [] }],
+      currentIndex: 0,
+    },
   });
-  await press(site, { key: 'enhance' });
-  await press(site, { key: 'adopt' });
+  await press(site, { key: 'pane-adopt' });
   const fill = site.effects.find((effect) => effect.type === 'prompt.fill');
   expect(fill).toBeDefined();
   if (fill && fill.type === 'prompt.fill') {
@@ -191,7 +198,7 @@ test('空输入：不发模型请求并给出警告', async () => {
   if (toast && toast.type === 'ui.toast') expect(toast.text).toContain('先在输入条里写一句提示词');
 });
 
-test('模型失败：进入 error 状态并显示失败原因', async () => {
+test('模型失败：进入 error 状态、提示原因并在面板显示失败', async () => {
   const site = await mount({
     register,
     site: 'above-prompt',
@@ -201,20 +208,29 @@ test('模型失败：进入 error 状态并显示失败原因', async () => {
   await press(site, { key: 'enhance' });
   expect(site.state().status).toBe('error');
   expect(String(site.state().error)).toContain('超时');
-  expect(find(site, { key: 'failed' })).toBeDefined();
+  expect(site.effects.some((effect) => effect.type === 'ui.toast' && effect.text.includes('超时'))).toBe(true);
+  expect(find(site, { key: 'failed' })).not.toBeDefined();
+  const pane = await mount({
+    register,
+    site: 'pane',
+    id: 'enhancer',
+    state: { status: 'error', error: '模型响应超时，请重试。', input: '帮我做周报', versions: [] },
+  });
+  expect(find(pane, { key: 'pane-failed' })).toBeDefined();
+  expect(find(pane, { key: 'pane-error' })).toBeDefined();
 });
 
-test('输入条的面板开关：可关闭并重新打开右侧面板', async () => {
-  const site = await mount({ register, site: 'above-prompt', state: { paneOpen: true } });
-  expect(find(site, { key: 'close-pane' })).toBeDefined();
-  await press(site, { key: 'close-pane' });
-  expect(site.state().paneOpen).toBe(false);
-  expect(site.effects.some((effect) => effect.type === 'ui.close')).toBe(true);
-  expect(find(site, { key: 'open-pane' })).toBeDefined();
-  await press(site, { key: 'open-pane' });
-  expect(site.state().paneOpen).toBe(true);
-  expect(site.effects.some((effect) => effect.type === 'ui.open')).toBe(true);
-  expect(find(site, { key: 'close-pane' })).toBeDefined();
+test('面板开关：输入条可打开面板，侧边面板可关闭', async () => {
+  const band = await mount({ register, site: 'above-prompt' });
+  expect(find(band, { key: 'open-pane' })).toBeDefined();
+  await press(band, { key: 'open-pane' });
+  expect(band.state().paneOpen).toBe(true);
+  expect(band.effects.some((effect) => effect.type === 'ui.open')).toBe(true);
+  const pane = await mount({ register, site: 'pane', id: 'enhancer', state: { paneOpen: true } });
+  expect(find(pane, { key: 'close-pane' })).toBeDefined();
+  await press(pane, { key: 'close-pane' });
+  expect(pane.state().paneOpen).toBe(false);
+  expect(pane.effects.some((effect) => effect.type === 'ui.close')).toBe(true);
 });
 
 test('结果面板：可切回历史版本并填入，顶部显示该版本用过的补充信息，且只有一个重试按钮', async () => {
@@ -415,30 +431,31 @@ test('点击重试：运行中状态记录 pending 原始提示词与补充条�
   expect(site.state().status).toBe('done');
 });
 
-test('输入条清空按钮：有内容时出现，点击后清空输入并自动隐藏', async () => {
-  const empty = await mount({ register, site: 'above-prompt' });
-  expect(find(empty, { key: 'clear-input' })).not.toBeDefined();
+test('清空按钮：有内容时出现在侧边面板，点击后清空输入并自动隐藏', async () => {
+  const idle = await mount({ register, site: 'pane', id: 'enhancer' });
+  expect(find(idle, { key: 'clear-input' })).not.toBeDefined();
   const site = await mount({
     register,
-    site: 'above-prompt',
+    site: 'pane',
+    id: 'enhancer',
     state: { input: '写一个日记' },
   });
   expect(find(site, { key: 'clear-input' })).toBeDefined();
   await press(site, { key: 'clear-input' });
   expect(site.state().input).toBe('');
   expect(find(site, { key: 'clear-input' })).not.toBeDefined();
-  expect(find(site, { key: 'source-0' })).not.toBeDefined();
-  const fresh = find(site, { key: 'source-1' });
+  const fresh = find(site, { key: 'pane-input' });
   expect(fresh).toBeDefined();
   if (fresh && fresh.node.type === 'Input') {
     expect(fresh.node.props.value).toBe('');
   }
 });
 
-test('清空输入条：同时清空右侧结果、补充条目并回到空闲状态', async () => {
+test('清空：同时清空原始提示词、右侧结果、补充条目并回到空闲状态', async () => {
   const site = await mount({
     register,
-    site: 'above-prompt',
+    site: 'pane',
+    id: 'enhancer',
     state: {
       input: '写一个日记',
       status: 'done',
@@ -451,8 +468,8 @@ test('清空输入条：同时清空右侧结果、补充条目并回到空闲�
       expanded: true,
     },
   });
-  expect(find(site, { key: 'adopt' })).toBeDefined();
   expect(find(site, { key: 'collapse-input' })).toBeDefined();
+  expect(find(site, { key: 'pane-adopt' })).toBeDefined();
   await press(site, { key: 'clear-input' });
   expect(site.state().expanded).toBe(false);
   expect(find(site, { key: 'collapse-input' })).not.toBeDefined();
@@ -463,59 +480,100 @@ test('清空输入条：同时清空右侧结果、补充条目并回到空闲�
   expect(site.state().currentIndex).toBe(0);
   expect(site.state().supplements).toEqual([]);
   expect(site.state().error).toBe('');
-  expect(find(site, { key: 'adopt' })).not.toBeDefined();
-  expect(find(site, { key: 'enhance' })).toBeDefined();
-  expect(find(site, { key: 'source-0' })).not.toBeDefined();
-  const fresh = find(site, { key: 'source-1' });
+  expect(find(site, { key: 'pane-adopt' })).not.toBeDefined();
+  expect(find(site, { key: 'pane-idle' })).toBeDefined();
+  const fresh = find(site, { key: 'pane-input' });
   expect(fresh).toBeDefined();
   if (fresh && fresh.node.type === 'Input') {
     expect(fresh.node.props.value).toBe('');
   }
 });
 
-test('输入条：填入与面板开关按钮保留在操作行，同一任务时主按钮为换一版', async () => {
-  const site = await mount({
+test('输入条只保留输入框、增强与打开面板；其余功能都在侧边面板', async () => {
+  const band = await mount({
     register,
     site: 'above-prompt',
     state: {
       input: '写一个日记',
       status: 'done',
       original: '写一个日记',
-      versions: [{ text: '## 目标\n写日记', supplements: [] }],
+      versions: [{ text: 'x', supplements: [] }],
+      currentIndex: 0,
+      paneOpen: false,
+      expanded: false,
+    },
+  });
+  expect(find(band, { key: 'source-0' })).toBeDefined();
+  expect(find(band, { key: 'enhance' })).toBeDefined();
+  expect(find(band, { key: 'open-pane' })).toBeDefined();
+  expect(find(band, { key: 'clear-input' })).not.toBeDefined();
+  expect(find(band, { key: 'expand-input' })).not.toBeDefined();
+  expect(find(band, { key: 'adopt' })).not.toBeDefined();
+  expect(find(band, { key: 'retry' })).not.toBeDefined();
+  expect(find(band, { key: 'close-pane' })).not.toBeDefined();
+  const pane = await mount({
+    register,
+    site: 'pane',
+    id: 'enhancer',
+    state: {
+      input: '写一个日记',
+      status: 'done',
+      original: '写一个日记',
+      versions: [{ text: 'x', supplements: [] }],
       currentIndex: 0,
       paneOpen: true,
     },
   });
-  expect(find(site, { key: 'retry' })).toBeDefined();
-  expect(find(site, { key: 'adopt' })).toBeDefined();
-  expect(find(site, { key: 'close-pane' })).toBeDefined();
-  expect(find(site, { key: 'clear-input' })).toBeDefined();
-  expect(find(site, { key: 'enhance' })).not.toBeDefined();
-  await press(site, { key: 'close-pane' });
-  expect(site.state().paneOpen).toBe(false);
-  expect(find(site, { key: 'open-pane' })).toBeDefined();
+  expect(find(pane, { key: 'clear-input' })).toBeDefined();
+  expect(find(pane, { key: 'pane-adopt' })).toBeDefined();
+  expect(find(pane, { key: 'regenerate' })).toBeDefined();
+  expect(find(pane, { key: 'close-pane' })).toBeDefined();
 });
 
-test('大段输入：显示展开/收起按钮，展开后输入框切成多行', async () => {
+test('原始提示词：侧边面板可修改并与输入条共享同一份 input 状态', async () => {
+  const pane = await mount({
+    register,
+    site: 'pane',
+    id: 'enhancer',
+    state: { input: '旧提示词' },
+  });
+  const field = find(pane, { key: 'pane-input' });
+  expect(field).toBeDefined();
+  if (field && field.node.type === 'Input') expect(field.node.props.value).toBe('旧提示词');
+  await press(pane, { key: 'pane-input' }, '新的长提示词');
+  expect(pane.state().input).toBe('新的长提示词');
+  const band = await mount({
+    register,
+    site: 'above-prompt',
+    state: { input: '新的长提示词' },
+  });
+  const source = find(band, { key: 'source-0' });
+  expect(source).toBeDefined();
+  if (source && source.node.type === 'Input') expect(source.node.props.value).toBe('新的长提示词');
+  await press(band, { key: 'source-0' }, '从输入条修改');
+  expect(band.state().input).toBe('从输入条修改');
+});
+
+test('大段输入：侧边面板显示展开/收起按钮，展开后输入框切成多行', async () => {
   const long = '把下面这段需求整理成结构化任务说明：' + '收集并对比三个方案的优缺点、成本与风险。'.repeat(4);
-  const short = await mount({ register, site: 'above-prompt', state: { input: '写一个日记' } });
+  const short = await mount({ register, site: 'pane', id: 'enhancer', state: { input: '写一个日记' } });
   expect(find(short, { key: 'expand-input' })).not.toBeDefined();
-  const site = await mount({ register, site: 'above-prompt', state: { input: long } });
+  const site = await mount({ register, site: 'pane', id: 'enhancer', state: { input: long } });
   expect(find(site, { key: 'expand-input' })).toBeDefined();
   expect(find(site, { key: 'collapse-input' })).not.toBeDefined();
-  const single = find(site, { key: 'source-0' });
-  if (single && single.node.type === 'Input') expect(single.node.props.rows).toBe(1);
+  const compact = find(site, { key: 'pane-input' });
+  if (compact && compact.node.type === 'Input') expect(compact.node.props.rows).toBe(3);
   await press(site, { key: 'expand-input' });
   expect(site.state().expanded).toBe(true);
-  const multi = find(site, { key: 'source-0' });
-  if (multi && multi.node.type === 'Input') expect(multi.node.props.rows).toBe(6);
+  const multi = find(site, { key: 'pane-input' });
+  if (multi && multi.node.type === 'Input') expect(multi.node.props.rows).toBe(10);
   expect(find(site, { key: 'expand-input' })).not.toBeDefined();
   expect(find(site, { key: 'collapse-input' })).toBeDefined();
   await press(site, { key: 'collapse-input' });
   expect(site.state().expanded).toBe(false);
   expect(find(site, { key: 'expand-input' })).toBeDefined();
-  const collapsed = find(site, { key: 'source-0' });
-  if (collapsed && collapsed.node.type === 'Input') expect(collapsed.node.props.rows).toBe(1);
+  const collapsed = find(site, { key: 'pane-input' });
+  if (collapsed && collapsed.node.type === 'Input') expect(collapsed.node.props.rows).toBe(3);
 });
 
 test('模型只返回思考没有正文：提示输出长度用尽并保留失败状态', async () => {
@@ -528,7 +586,14 @@ test('模型只返回思考没有正文：提示输出长度用尽并保留失�
   await press(site, { key: 'enhance' });
   expect(site.state().status).toBe('error');
   expect(String(site.state().error)).toContain('输出长度用尽');
-  expect(find(site, { key: 'failed' })).toBeDefined();
+  expect(site.effects.some((effect) => effect.type === 'ui.toast' && effect.text.includes('输出长度用尽'))).toBe(true);
+  const pane = await mount({
+    register,
+    site: 'pane',
+    id: 'enhancer',
+    state: { status: 'error', error: String(site.state().error), input: '把这段超长需求补全', versions: [] },
+  });
+  expect(find(pane, { key: 'pane-failed' })).toBeDefined();
 });
 
 test('结果面板：底部显示如何停用这个功能的提示', async () => {
