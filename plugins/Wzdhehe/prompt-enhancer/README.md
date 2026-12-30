@@ -17,9 +17,9 @@ Type this in the status band above the composer and press **增强**:
 
 Expected result: the **提示词增强** tab opens in the side panel with a Markdown task brief (for
 example 目标 / 背景与约束 / 交付物 / 验收标准) saved as **第 1 版**. Press **填入输入框** to copy that
-version into the message box — nothing is sent until you press Enter. Press **换一版** to generate a
-noticeably different version, or add items under **补充信息** and press **重试** to merge them into
-a new version.
+version into the message box — nothing is sent until you press Enter. Press **增强** again (or
+**重试** in the panel) to generate a noticeably different version, or add items under **补充信息**
+and press **重试** to merge them into a new version.
 
 ## Features
 
