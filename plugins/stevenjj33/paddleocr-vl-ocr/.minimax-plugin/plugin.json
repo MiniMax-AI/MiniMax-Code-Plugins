@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "paddleocr-vl-ocr",
+  "displayName": "PaddleOCR-VL-1.8 Cloud OCR",
+  "version": "1.0.0",
+  "description": "Recognize scanned pages, photos, screenshots, and image-only documents with Baidu AIStudio's PaddleOCR-VL-1.8 cloud API, returning layout-aware Markdown and tables.",
+  "author": "stevenjj33",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Tools",
+  "exampleQueries": [
+    "Recognize the text in this scanned page",
+    "Convert the table in this photo to Markdown",
+    "OCR this invoice and extract the amount"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "servers.mcp.json"
+  ],
+  "skills": [
+    "skills/paddleocr-vl-ocr/SKILL.md"
+  ]
+}

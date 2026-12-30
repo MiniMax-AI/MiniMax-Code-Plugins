@@ -20,7 +20,7 @@
 
 ## How it ships
 
-This repository follows the [portable Agent Plugins 1.0 contract](https://github.com/hetaoBackend/MiniMax-Code-Plugins/blob/main/docs/plugin-compatibility.md):
+This repository follows the [portable Agent Plugins 1.0 contract](https://github.com/MiniMax-AI/MiniMax-Code-Plugins/blob/main/docs/plugin-compatibility.md):
 
 ```text
 plugins/antianqi/skill-bridge/
@@ -47,18 +47,21 @@ The server speaks JSON-RPC over stdio. It declares four tools, named after the o
 | `classify(source)` | `{ tier, subTier, reason, recommendations }` |
 | `convert(source, target_dir, force?, run_lint?)` | `{ ok, tier, subTier, written, warnings, lint }` |
 
-`source` accepts an absolute path to a `SKILL.md` file or to a folder containing one. `target_dir` is the absolute path the converted skill should be written to. The transform step is **atomic** — re-running with the same `target_dir` is always safe.
+`source` accepts an absolute path to a `SKILL.md` file or to a folder containing one. `target_dir` must be an absolute path inside an allowed Skill destination (`<homedir>/.minimax/skills/<slug>`, `<homedir>/.minimax/agents/<agent>/skills/<slug>`, `<workspace>/.minimax/skills/<slug>`, `<workspace>/skills/<slug>`, or a temporary subdirectory under `os.tmpdir()`).
 
-The server requires only the Node.js that already ships with the host. It does not run `npm install`, does not register a global bin, does not write to the user's home directory.
+`force` defaults to `false`: if `target_dir` already exists, `convert` fails closed and returns `{ ok: false, reason }` without touching the existing path. Passing `force: true` overwrites an existing target atomically **only** when `target_dir` is an empty directory or an existing converted skill directory (`SKILL.md`, optional `conversion-report.md`, optional `references/*.md`); non-skill project directories, symlinks, non-directory files, and paths overlapping `source` are always rejected.
+
+The server requires only the Node.js that already ships with the host. It does not run `npm install`, does not register a global bin, does not write to the user's home directory unless explicitly targeted under `.minimax/skills` or `.minimax/agents/<agent>/skills`.
 
 ## Try the demo
 
-The plugin ships a single conversion demo under `examples/output/task-tracker/`. It is the result of running:
+The plugin ships a single conversion demo under `examples/output/task-tracker/`. It is the result of running `node examples/regen.mjs` (which passes `force: true` against the plugin's own `examples/output/task-tracker` demo target):
 
 ```text
 convert(
-  source      = "examples/input/task-tracker/SKILL.md",
-  target_dir  = "examples/output/task-tracker"
+  source      = "<plugin_root>/examples/input/task-tracker/SKILL.md",
+  target_dir  = "<plugin_root>/examples/output/task-tracker",
+  force       = true
 )
 ```
 
@@ -87,7 +90,7 @@ input SKILL.md (openclaw, possibly GBK, possibly with C:\Users paths)
 [classify]   4-question decision tree → pure / pure-wrapped-fix / wrapped / abandon
    │
    ▼
-[transform]  atomic backup-rename into <target_dir>; references/ split if body > 500 lines
+[transform]  containment + force check → atomic backup-rename into <target_dir>
    │
    ▼
 [lint]       invokes the host-installed skill-creator lint in a tmpdir
@@ -114,7 +117,7 @@ output: mavis-compatible skill at <target_dir>
 - No network access.
 - No credentials required.
 - Reads the source file the caller provides.
-- Writes only to the caller-provided `target_dir` and to a unique `os.tmpdir()/sb-lint-<pid>-<rand>/` directory that is removed after the lint step completes.
+- Writes only to a validated `target_dir` within allowed Skill roots and to a unique `os.tmpdir()/sb-lint-<pid>-<rand>/` directory that is removed after the lint step completes.
 
 ## Validation
 
@@ -129,8 +132,10 @@ CI runs the same `npm run check` on `ubuntu-latest` against Node 22. The validat
 ## Security
 
 - No symlinks, native binaries, installers, or hidden telemetry.
-- The transformer writes to a unique sibling `.staging-` directory first, then swaps it onto `target_dir` via `fs.rename`. If anything fails before the swap, `target_dir` keeps its previous content (or remains absent if it never existed).
-- The lint step stages a temporary `.mjs` copy in `os.tmpdir()` and removes it in a `finally` block. v0.1 of this plugin accidentally wrote a staged file into the user's `~/.minimax/.builtin-skills/` directory; v0.2 fixes that regression and adds a regression test.
+- Fail-closed overwrite protection (`force: false` by default): existing directories, files, and symlinks are never touched unless `force: true` is explicitly passed, and even with `force: true`, non-empty directories that contain anything outside the `skill-bridge` output contract (`SKILL.md`, `conversion-report.md`, `references/*.md`) are refused so unrelated project directories cannot be wiped.
+- Target path containment: `target_dir` must be an absolute path resolving under an allowed Skill root (`~/.minimax/skills/<slug>`, `~/.minimax/agents/<agent>/skills/<slug>`, `<workspace>/.minimax/skills/<slug>`, `<workspace>/skills/<slug>`, or a subdirectory of `os.tmpdir()`). Filesystem root, `$HOME`, `~/.minimax` top-level, workspace roots, `.git` paths, and paths overlapping `source` are hard-rejected.
+- Atomic swap & preserved recovery backup: the transformer writes to a sibling `.staging-` directory first, then swaps it onto `target_dir` via `fs.rename`. If both the swap and automatic rollback fail, the `.bak-` directory is preserved on disk at the path surfaced in the error's `.recovery` metadata.
+- The lint step stages a temporary `.mjs` copy in `os.tmpdir()` and removes it in a `finally` block. v0.1 of this plugin accidentally wrote a staged file into the user's `~/.minimax/.builtin-skills/` directory; v0.2+ fixes that regression and keeps a regression test.
 
 ## License
 

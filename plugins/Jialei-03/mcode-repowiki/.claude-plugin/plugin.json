@@ -1,0 +1,38 @@
+{
+  "name": "mcode-repowiki",
+  "version": "0.6.0",
+  "description": "Turn any codebase into an always-up-to-date local Wiki. Helps you and MiniMax Code understand unfamiliar projects fast, jump straight to the right files, see dependent files before editing, and save tokens.",
+  "author": {
+    "name": "Jialei-03",
+    "url": "https://github.com/Jialei-03"
+  },
+  "homepage": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/Jialei-03/mcode-repowiki",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins.git",
+  "license": "Apache-2.0",
+  "keywords": [
+    "wiki",
+    "codebase",
+    "documentation",
+    "onboarding",
+    "read-code",
+    "code-map",
+    "save-tokens",
+    "architecture",
+    "repowiki",
+    "mcp"
+  ],
+  "skills": [
+    "./skills/SKILL.md",
+    "./skills/mcode-repowiki/SKILL.md"
+  ],
+  "mcpServers": {
+    "mcode-repowiki": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server/main.mjs"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

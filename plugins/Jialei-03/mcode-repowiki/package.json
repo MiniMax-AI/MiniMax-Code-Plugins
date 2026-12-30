@@ -1,0 +1,36 @@
+{
+  "name": "repowiki",
+  "version": "0.6.0",
+  "description": "Universal Real-Time Repository Architecture Wiki & MCP Engine (CLI + SSE Live Watcher + MiniMax Code / Claude / Cursor Adapter)",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "jialei",
+  "bin": {
+    "repowiki": "./server/cli.mjs"
+  },
+  "exports": {
+    ".": "./server/main.mjs",
+    "./live-server": "./server/live-server.mjs",
+    "./auto-init": "./server/auto-init.mjs"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node ./server/cli.mjs serve",
+    "test": "node --test ./test/*.test.mjs",
+    "validate": "node ./scripts/validate-plugin.mjs",
+    "install:mcode": "node ./scripts/install-local.mjs"
+  },
+  "keywords": [
+    "repowiki",
+    "deepwiki",
+    "architecture",
+    "ast",
+    "pagerank",
+    "sse",
+    "mcp",
+    "minimax-code",
+    "mcode"
+  ]
+}

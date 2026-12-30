@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "open-artifacts": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./skills/open-artifacts/scripts/open-artifacts.mjs",
+        "mcp",
+        "--harness",
+        "minimax",
+        "--no-workspace"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

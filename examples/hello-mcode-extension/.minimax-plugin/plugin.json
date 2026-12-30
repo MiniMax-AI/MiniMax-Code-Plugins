@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "hello-mcode-extension",
+  "displayName": "Status Bar Counter",
+  "version": "0.1.0",
+  "description": "Count presses in the status band above the prompt and reset the count from a side panel.",
+  "author": "MiniMax Code contributors",
+  "icon": "icon.png",
+  "category": "Tools",
+  "exampleQueries": [],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [],
+  "hooks": ["hooks/hooks.json"]
+}

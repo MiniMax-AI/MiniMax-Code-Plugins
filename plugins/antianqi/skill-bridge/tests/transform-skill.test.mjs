@@ -31,8 +31,7 @@ async function tmpdir() {
 
 test('transformSkill writes SKILL.md and conversion-report.md', async () => {
   const out = await tmpdir();
-  // Use a stable outDir basename so the resulting name is deterministic.
-  const outDir = path.join(path.dirname(out), 'test-skill');
+  const outDir = path.join(out, 'test-skill');
   const r = await transformSkill({
     inputPath: 'fake.md',
     report: {
@@ -46,24 +45,22 @@ test('transformSkill writes SKILL.md and conversion-report.md', async () => {
     classify: { tier: 'pure', subTier: 'pure-wrapped-fix', reason: 'has hardcoded path', recommendations: [] },
     outDir,
   });
-  assert.ok(r.written.some(f => f.endsWith('SKILL.md')));
-  assert.ok(r.written.some(f => f.endsWith('conversion-report.md')));
+  assert.ok(r.written.some((f) => f.endsWith('SKILL.md')));
+  assert.ok(r.written.some((f) => f.endsWith('conversion-report.md')));
 
   const skill = await fs.readFile(path.join(outDir, 'SKILL.md'), 'utf-8');
-  // Original path should be parameterized (workspace rule wins for this input)
   assert.ok(skill.includes('${OPENCLAW_WORKSPACE}'));
-  // Required sections should be added
   assert.ok(/^##\s+Output contract/m.test(skill));
   assert.ok(/^##\s+Failure handling/m.test(skill));
-  // Frontmatter enrichment
-  const { frontmatter, body } = parseFrontmatter(skill);
+  const { frontmatter } = parseFrontmatter(skill);
   assert.equal(frontmatter.name, 'test-skill');
   assert.equal(frontmatter.metadata['skill-bridge'].classify_tier, 'pure');
-  await fs.rm(outDir, { recursive: true, force: true });
+  await fs.rm(out, { recursive: true, force: true });
 });
 
 test('transformSkill adds Windows notes when shell commands present', async () => {
-  const out = await tmpdir();
+  const root = await tmpdir();
+  const out = path.join(root, 'shell-skill');
   const bodyWithShell = '## Procedure\n\nRun `pip install foo` and then `python3 main.py`.';
   await transformSkill({
     inputPath: 'fake.md',
@@ -80,11 +77,12 @@ test('transformSkill adds Windows notes when shell commands present', async () =
   });
   const skill = await fs.readFile(path.join(out, 'SKILL.md'), 'utf-8');
   assert.ok(/^##\s+Windows \(win32\) platform notes/m.test(skill), 'should add Windows section');
-  await fs.rm(out, { recursive: true, force: true });
+  await fs.rm(root, { recursive: true, force: true });
 });
 
 test('transformSkill does NOT add Windows notes for pure prose', async () => {
-  const out = await tmpdir();
+  const root = await tmpdir();
+  const out = path.join(root, 'pure-skill');
   const body = '## Procedure\n\nJust do the thing. No shell needed.';
   await transformSkill({
     inputPath: 'fake.md',
@@ -101,12 +99,10 @@ test('transformSkill does NOT add Windows notes for pure prose', async () => {
   });
   const skill = await fs.readFile(path.join(out, 'SKILL.md'), 'utf-8');
   assert.ok(!/^##\s+Windows \(win32\) platform notes/m.test(skill));
-  await fs.rm(out, { recursive: true, force: true });
+  await fs.rm(root, { recursive: true, force: true });
 });
 
 test('transformSkill adds a References index when body is split into references/', async () => {
-  // Build a body with > 500 lines and 4 `##` sections so maybeSplitReferences
-  // (sections.length >= 3) fires.
   const sectionBody = (label) => {
     const lines = [`## ${label}`];
     for (let i = 0; i < 200; i++) lines.push(`Section ${label} line ${i}.`);
@@ -142,12 +138,10 @@ test('transformSkill adds a References index when body is split into references/
     outDir,
   });
 
-  // The split must have produced at least one references file.
   const refsDir = path.join(outDir, 'references');
   const refFiles = await fs.readdir(refsDir);
   assert.ok(refFiles.length >= 1, `expected references/ to be populated, got: ${refFiles.join(', ')}`);
 
-  // SKILL.md must surface them with a References section AND markdown links.
   const skill = await fs.readFile(path.join(outDir, 'SKILL.md'), 'utf-8');
   assert.ok(/^##\s+References\b/m.test(skill), 'should add a ## References section to SKILL.md');
   assert.ok(
@@ -155,7 +149,6 @@ test('transformSkill adds a References index when body is split into references/
     'should list each references/*.md as a link inside the index',
   );
 
-  // The link target must exist on disk.
   const linked = skill.match(/references\/([a-z0-9-]+\.md)/);
   assert.ok(linked, 'should find a references/*.md link in the body');
   assert.ok(
@@ -167,7 +160,7 @@ test('transformSkill adds a References index when body is split into references/
   await fs.rm(out, { recursive: true, force: true });
 });
 
-test('transformSkill replaces outDir atomically (no stale references/ on re-run)', async () => {
+test('transformSkill replaces outDir atomically when force=true (no stale references/ on re-run)', async () => {
   const out = await tmpdir();
   const outDir = path.join(out, 'atomic-skill');
 
@@ -201,12 +194,10 @@ test('transformSkill replaces outDir atomically (no stale references/ on re-run)
     outDir,
   });
 
-  // 1st pass leaves a populated references/ directory.
   const refsAfterFirst = await fs.readdir(path.join(outDir, 'references'));
   assert.ok(refsAfterFirst.length > 0, '1st pass should produce references/');
 
-  // 2nd pass: short body that does NOT trigger split. The atomic replace
-  // must wipe the old references/ — not just overwrite SKILL.md.
+  // 2nd pass with force: true: short body that does NOT trigger split.
   const shortBody = '# Top\n\nShort body, no split.\n\n## Procedure\n\nDo it.';
   await transformSkill({
     inputPath: 'fake.md',
@@ -220,9 +211,9 @@ test('transformSkill replaces outDir atomically (no stale references/ on re-run)
     },
     classify: { tier: 'pure', subTier: 'pure-translate', reason: 'r', recommendations: [] },
     outDir,
+    force: true,
   });
 
-  // No stale references/ on disk.
   const refsAfterSecond = await fs.readdir(path.join(outDir, 'references')).catch(() => null);
   assert.equal(
     refsAfterSecond,
@@ -230,7 +221,6 @@ test('transformSkill replaces outDir atomically (no stale references/ on re-run)
     'stale references/ from previous run must be removed by atomic replace',
   );
 
-  // And the new SKILL.md reflects the new body (not the long one).
   const skill = await fs.readFile(path.join(outDir, 'SKILL.md'), 'utf-8');
   assert.ok(skill.includes('Short body, no split.'), 'SKILL.md should reflect 2nd pass body');
   assert.ok(!/Section A line 0/.test(skill), 'old long-body content must not leak into new SKILL.md');

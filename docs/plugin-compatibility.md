@@ -1,16 +1,9 @@
 # MiniMax Code plugin compatibility
 
-This document describes what MiniMax Code reads from an Agent Plugin. There are two runtime
-layouts in active use:
-
-- The **portable Agent Plugins 1.0** layout below is the cross-runtime baseline. It is what the
-  validator checks and what mcode 0.3.x reads. It is also what mcode 0.4.0+ continues to accept
-  when it is found on disk.
-- The **v0.4.0+ plugin format** section below describes the Claude Code compatible layout that
-  mcode 0.4.0+ adopts as the preferred form: the manifest moves to `.claude-plugin/plugin.json`
-  and Hooks are inlined on the manifest. A Plugin that targets mcode 0.4.0+ exclusively should
-  use this layout; a Plugin that targets both 0.3.x and 0.4.0+ should ship both layouts in
-  parallel.
+Hosted Skills and MCP packages require a root `plugin.json` in the portable Agent Plugins 1.0
+format. A Plugin Extension executes only in MiniMax Code Desktop and uses
+`.minimax-plugin/plugin.json` with a module declaration in a hook file. The mcode 0.4.0+ CLI
+layout for command hooks is described separately below.
 
 The full v0.4.0+ Hooks specification is in
 [`proposals/hooks-v0.4-spec.md`](../proposals/hooks-v0.4-spec.md) and a working example is in
@@ -41,6 +34,27 @@ The only required manifest fields are `$schema` and `name`. Adding `version`, `d
 `author`, `homepage`, `repository`, `license`, and `keywords` improves catalog quality. Client
 `extensions` may be present but are ignored by MiniMax Code.
 
+## Desktop Plugin Extension package
+
+Use `.minimax-plugin/plugin.json` with `"schemaVersion": 1`. List contained `*.json` paths
+relative to the package root in `hooks`. Exactly one declared hook file must contain a
+`modules` array with a single relative module path. Resolve that path from the hook file's
+directory and keep the target inside the package.
+
+The scaffold defaults to `hooks/hooks.json`, beside `.minimax-plugin/` at the package root.
+That file contains `{ "modules": ["./register.tsx"] }`.
+
+MiniMax Code Desktop's `extension` `test` runner claims `*.test.{tsx,ts,jsx,js}`, so name
+`node:test` suites inside an Extension package with `.test.mjs` or `.test.cjs` suffixes.
+
+Omit the root `plugin.json` to prevent it from shadowing the Desktop manifest. Desktop gives a
+valid root manifest precedence and does not load the Extension module through that track.
+Use the portable package for Skills or MCP without an Extension.
+
+Include a package README and a root `LICENSE`. Keep `.minimax-plugin/types/`, `node_modules/`,
+`dist/`, `package.json`, and lockfiles out of the submitted Extension package.
+See the [working Extension example](../examples/hello-mcode-extension/).
+
 ## Skills
 
 MiniMax Code discovers immediate child directories under `skills/` and reads each `SKILL.md`. The
@@ -69,9 +83,8 @@ this portable subset.
 
 ## v0.4.0+ plugin format (mcode 0.4.0+ runtime)
 
-mcode 0.4.0+ (`@minimax-ai/code@0.4.0`, released 2026-09-11) adopts the Claude Code compatible
-plugin shape as the preferred form. A Plugin that targets mcode 0.4.0+ exclusively uses this
-layout; a Plugin that targets both 0.3.x and 0.4.0+ ships both layouts in parallel.
+mcode 0.4.0+ uses the Claude Code compatible layout for CLI command hooks. Hosted portable
+packages can ship `.claude-plugin/plugin.json` alongside the required root `plugin.json`.
 
 ```text
 plugin-root/
@@ -111,8 +124,8 @@ full schema and the inline `hooks` shape are in
 Three things bite Plugin authors migrating from the v0.3.x layout. The full lessons are in the
 proposal; the short version is:
 
-1. The manifest **must** live at `.claude-plugin/plugin.json`. A top-level `plugin.json` is
-   ignored by mcode 0.4.0+.
+1. Put the inline CLI hooks in `.claude-plugin/plugin.json`. Keep the top-level `plugin.json`
+   for hosted validation.
 2. The `skills` field must point at a path the snapshot builder can resolve. A path into a
    nested subdirectory whose name does not match the SKILL.md frontmatter `name` is silently
    dropped; the Plugin does not load, no diagnostic is emitted. Use `./skills/SKILL.md` for
