@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "name": "prompt-enhancer",
+  "displayName": "提示词增强",
+  "version": "0.5.0",
+  "description": "把输入框里简短、口语化的提示词补全成结构化的任务说明，支持多版本切换、按补充信息迭代改进，并一键填入输入框。",
+  "author": "Wzdhehe",
+  "icon": "icon.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "把「做一个动画介绍中国古代史」补全成结构化任务说明",
+    "帮我增强一下这段提示词"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
