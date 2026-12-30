@@ -1,0 +1,1770 @@
+import type { McpResult, Register, RenderNode } from '@minimax/mcode-plugin-extension';
+import {
+  Box,
+  Button,
+  Code,
+  Input,
+  Markdown,
+  Progress,
+  Spinner,
+  Svg,
+  Switch,
+  Tag,
+  Text,
+  createPortal,
+} from '@minimax/mcode-plugin-extension/ui';
+
+import type { FavEntry, FavSummary, Report, ToolUsage, ToolUse, TurnRow } from './state';
+import { isDefaultModel } from './state';
+
+export { state } from './state';
+
+// 账本读得太频繁会被宿主限流（每分钟 60 次），所以两重保险：
+// 两次读取至少隔 REFRESH_GAP_MS，一分钟内不超过 MAX_CALLS_PER_MINUTE 次。
+const REFRESH_GAP_MS = 5000;
+const MAX_CALLS_PER_MINUTE = 40;
+const callTimes: number[] = [];
+
+// 距离现在一分钟内的调用次数。
+function callsInLastMinute(now: number): number {
+  while (callTimes.length > 0 && now - callTimes[0] > 60000) callTimes.shift();
+  return callTimes.length;
+}
+
+// 「原理」那一页的正文。
+const PRINCIPLE = `**面板上的三个数**
+
+- 合计：整个会话到此刻的总消耗
+- 明细：每一轮各自的消耗
+- 本轮：你最后一次发言起算的那一轮
+
+**数据从哪来**
+
+只读本机账本的一张表。模型每被调用一次就落一行：属于哪个会话、哪一轮、用哪个模型、输入与输出与缓存读各花多少 token。读取用 \`sqlite3 -readonly\` 打开，全程不写库、不估算、不补数。
+
+- 账本位置：\`~/.minimax/v2/sqlite/runtime-state.sqlite\`
+- 表名：\`local_runtime_token_usage\`
+
+**一轮 = 一次发言**
+
+轮次（\`turn_id\`）由宿主分配，一轮就是你的一次发言，连同我这轮里的所有调用。所以每行的「N 次调用」是模型调用次数——我每跑一次工具就算一次——不是轮数。
+
+「本轮」的起点取消息表里你最后一条发言的时间，之后的调用都算进这一轮。子代理与侧边对话都算子会话，面板上「含子会话」这个开关可以把它们关掉。
+
+**skill 与 MCP 工具**
+
+每轮行上的小标签是这一轮用过哪些 skill、哪些扩展带来的 MCP 工具。名字从消息表的工具调用里取：skill 名在调用的参数里，MCP 工具名在 \`mcp_invoke\` 的参数里。
+
+合计那行的「N 个 skill · M 个 MCP 工具」算的是整棵树：开着「含子会话」时把子代理与侧边对话一起算。**明细只列主会话的轮次**，所以明细里看得见的名字只是合计的一部分，多出来的那部分就是子会话用过的。按模型那几行跟合计同一份数据。
+
+明细里的发言原文按 4000 字裁过：宿主对单段文字有上限（10000 字符），一条长提示词顶穿上限时，整棵面板树会被拒，面板只剩一句报错。裁掉的部分标了原字数。
+
+**三项消耗**
+
+- 输入：本轮新送进模型的内容
+- 输出：模型写出来的内容
+- 缓存读：命中已有上下文、被重读的那部分
+
+三项都是实际消耗的 token，都会计入消耗量。数字统一用 M 单位：过百万给两位小数，不到百万给四位小数（174.9k 写成 0.1749M）。
+
+**账本里看不到的两样**
+
+- 顾问模型那一次调用不走这个账本，面板里没有它。
+- 正在生成的这条回复，要等生成完、账本落行才出现。
+
+**宿主给的硬规则**
+
+这个扩展能写成现在这样，是被一堆限制框出来的。左边是规则，右边是这个扩展怎么绕过去的。宿主限制的出处都在宿主自己的文档里（\`reference.md\` 的 Limits 表、\`diagnostics.md\` 的错误码表、\`sites.md\`）。
+
+| 规则 | 这个扩展怎么绕 |
+| --- | --- |
+| MCP 工具每分钟每插件最多 60 次，超了报 \`mcp.call exceeded 60 per minute\` | 自己再压一层：两次读取至少隔 5 秒、一分钟最多 40 次（\`hooks/register.tsx\`） |
+| 换版本时宿主给所有会话重跑一遍「开始」，每个会话都要读一次账本 | 节流计数跟着源码摘要走，换版就清零，所以换版后第一波最容易撞上限；会话多的机器上，一换版就是几百次读取挤在一起 |
+| 一个 hook 自己最多跑 10 秒，同步代码 2 秒 | 读账本放在插件里的服务进程里做，面板渲染不阻塞 |
+| 同一个 hook 连着失败 3 次，宿主会把它停掉 | 读取失败只记错误、留着上一次的好数据，面板不会空着 |
+| 渲染体里写 state 会被拒（\`EXTENSION_RENDER_SIDE_EFFECT\`） | 写 state 只写在 onPress、onInput、onSubmit 里；回调名还得是宿主认的那个，自定义的会被拒 |
+| ctx 不能当值传给别的函数、不能解构、不能动态取（\`EXTENSION_CALL_SHAPE_INVALID\`） | 每个回调都在 hook 内部写死，不用辅助函数接 ctx |
+| 一棵树的体积上限 200 KB；单段文字实测 10000 字符，顶穿就整棵树被拒 | 发言原文裁到 4000 字，裁掉的部分标出原字数（\`usage-server.mjs\`） |
+| 元素只有 relative 与 absolute 两种位置，没有 fixed 与 sticky | 面板里做不出吸顶吸底，操作条因此改放第一行 |
+| 背景色只认 tone token 与 hex，\`surface-1\` 这类主题锚点会被拒（\`TREE_INVALID\`） | 底色用 tone token，特殊色用 hex |
+| 输入框上方那行不能画 Markdown 与 Code，最多约十二行 | band 里只放数字与图标，正文放面板 |
+| \`ctx.ui.open({ focus: true })\` 在有弹窗、你在打字、窗口在后台时会被拒 | 页面自己记一份当前页（state 的 \`page\`），点哪个页内就换哪个 |
+| 远程控制会话没有面板 | 面板上的按钮在那儿按不到，输入框上方那行还在 |
+| toast 每分钟 6 条、500 字 | 一次操作只弹一句 |
+
+**这个扩展自己定的几条**
+
+- 账本用 \`sqlite3 -readonly\` 打开，不写库、不估算、不补数。
+- 同步只做这几件：缺仓时建仓、提交、取回、推送。从不强推、从不 \`reset --hard\`、从不删未跟踪的文件；远端地址与 \`git-sync.json\` 里写的逐字比对，不符就拒绝推送（\`git-server.mjs\`）。
+
+**这个扩展自己耗 token 吗**
+
+不耗。这个扩展不调模型，只读本机账本再画界面。三条证据：
+
+- 账本里每一行都对应一次模型请求，扩展的读取不落行。单独跑一次读取，账本行数前后一样，一行没多。
+- 那行「本轮 输入…」是画在输入框上方的界面文字，不进对话上下文。全库含这行字的记录全在助手消息里，你的消息里一条没有。
+- 账本行数与助手消息数大致相当，多出的消息是压缩摘要之类不发请求的记录。扩展的读取若算消耗，账本会多出没有对应回复的行。
+
+唯一的例外：模型主动调这个扩展挂的那个读账本工具时，工具返回的 JSON 会进上下文，下一轮就得多读这些。
+
+另外有一笔固定开销：这个扩展往模型的工具清单里加了一条读账本工具，每轮都在。那条描述 51 个字符，折十几 token，可以忽略。`;
+
+// 那一页里贴出来的边界查询。
+const BOUNDARY_SQL = `-- 一轮的起点：你最后一条发言的时间
+select max(created_at_ms) from local_runtime_message_rows
+ where session_id = ? and role = 'user'`;
+
+// 原理页里的扩展机制流程图。底色跟已认可的 hover 气泡同一套（深底浅字）。
+const FLOW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#9aa0a6"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="16" y="16" width="216" height="64" rx="10" fill="#1f2023" stroke="#3a3d44"/>
+    <text x="124" y="44" text-anchor="middle" font-size="15" fill="#f4f4f5">1 你的一次发言</text>
+    <text x="124" y="64" text-anchor="middle" font-size="12" fill="#a8adb5">就是一轮</text>
+  </g>
+  <g>
+    <rect x="272" y="16" width="216" height="64" rx="10" fill="#1f2023" stroke="#3a3d44"/>
+    <text x="380" y="44" text-anchor="middle" font-size="15" fill="#f4f4f5">2 宿主分配轮次</text>
+    <text x="380" y="64" text-anchor="middle" font-size="12" fill="#a8adb5">模型每被调用一次落一行</text>
+  </g>
+  <g>
+    <rect x="528" y="16" width="216" height="64" rx="10" fill="#1f2023" stroke="#3a3d44"/>
+    <text x="636" y="44" text-anchor="middle" font-size="15" fill="#f4f4f5">3 写入本机账本</text>
+    <text x="636" y="64" text-anchor="middle" font-size="12" fill="#a8adb5">local_runtime_token_usage</text>
+  </g>
+  <g>
+    <rect x="160" y="156" width="216" height="64" rx="10" fill="#1f2023" stroke="#3a3d44"/>
+    <text x="268" y="184" text-anchor="middle" font-size="15" fill="#f4f4f5">4 插件钩子读账本</text>
+    <text x="268" y="204" text-anchor="middle" font-size="12" fill="#a8adb5">MCP 只读查询</text>
+  </g>
+  <g>
+    <rect x="440" y="156" width="216" height="64" rx="10" fill="#1f2023" stroke="#3a3d44"/>
+    <text x="548" y="184" text-anchor="middle" font-size="15" fill="#f4f4f5">5 画成一行与面板</text>
+    <text x="548" y="204" text-anchor="middle" font-size="12" fill="#a8adb5">band + 明细 + 原理</text>
+  </g>
+  <path d="M232 48 H268" fill="none" stroke="#9aa0a6" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <path d="M488 48 H524" fill="none" stroke="#9aa0a6" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <path d="M636 80 V116 H268 V152" fill="none" stroke="#9aa0a6" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <path d="M376 188 H436" fill="none" stroke="#9aa0a6" stroke-width="1.5" marker-end="url(#flow-arrow)"/>
+  <text x="380" y="140" text-anchor="middle" font-size="12" fill="#8b9098">每轮结束或账本落行时触发</text>
+</svg>`;
+
+let lastFetchAt = 0;
+
+const EMPTY_TOOL_USE: ToolUse = { kinds: 0, calls: 0, skills: [], mcps: [] };
+
+const EMPTY: Report = {
+  status: 'idle',
+  error: '',
+  total: { calls: 0, input: 0, output: 0, cacheRead: 0 },
+  models: [],
+  modelsTree: [],
+  turns: [],
+  childTurns: [],
+  turnCount: 0,
+  treeTurnCount: 0,
+  tree: { sessions: 0, calls: 0, input: 0, output: 0, cacheRead: 0 },
+  tools: {
+    session: EMPTY_TOOL_USE,
+    tree: EMPTY_TOOL_USE,
+    turns: {},
+    models: {},
+    modelsTree: {},
+  },
+  round: {
+    calls: 0,
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    turnId: '',
+    since: 0,
+    sinceLabel: '',
+    sessions: 0,
+    models: [],
+  },
+};
+
+// 用量统一用 M 单位：过百万给 2 位小数，不到百万给 4 位小数（174.9k 记成 0.1749M）。
+function fmtM(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0';
+  if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
+  if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
+  if (value >= 1e3) return `${(value / 1e6).toFixed(4)}M`;
+  return String(Math.round(value));
+}
+
+function shortModel(model: string): string {
+  if (!model) return '未知模型';
+  const parts = model.split('/');
+  return parts[parts.length - 1] || model;
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// 一段（会话、模型、轮次）用过的 skill 与 MCP 工具，画成小标签。
+// 只画这两样：宿主自带的那些工具（bash、read 之类）是噪音，不占位置。
+// 颜色按含义固定：skill 一个色，MCP 工具一个色。
+// 明细里的标签要全列出来：合计报了几个 skill、几个 MCP 工具，
+// 明细里就该能一个一个对上，藏起来就又对不上了。
+function toolTags(prefix: string, use: ToolUse | undefined): RenderNode[] {
+  if (!use) return [];
+  const out: RenderNode[] = [];
+  for (const skill of use.skills) {
+    out.push(Tag({ key: `${prefix}-skill-${skill}`, label: skill, tone: 'accent' }));
+  }
+  for (const mcp of use.mcps) {
+    out.push(Tag({ key: `${prefix}-mcp-${mcp}`, label: mcp, tone: 'secondary' }));
+  }
+  return out;
+}
+
+// 按模型那几行位置有限：前面留几个，剩下分开写清楚是 skill 还是 MCP，
+// 数字照样能对上。
+function toolTagsBrief(prefix: string, use: ToolUse | undefined, max = 2): RenderNode[] {
+  if (!use) return [];
+  const out: RenderNode[] = [];
+  const hiddenSkills = Math.max(0, use.skills.length - max);
+  const hiddenMcps = Math.max(0, use.mcps.length - max);
+  for (const skill of use.skills.slice(0, max)) {
+    out.push(Tag({ key: `${prefix}-skill-${skill}`, label: skill, tone: 'accent' }));
+  }
+  for (const mcp of use.mcps.slice(0, max)) {
+    out.push(Tag({ key: `${prefix}-mcp-${mcp}`, label: mcp, tone: 'secondary' }));
+  }
+  if (hiddenSkills > 0) {
+    out.push(Tag({ key: `${prefix}-more-skill`, label: `等 ${hiddenSkills} 个 skill`, tone: 'tertiary' }));
+  }
+  if (hiddenMcps > 0) {
+    out.push(Tag({ key: `${prefix}-more-mcp`, label: `等 ${hiddenMcps} 个 MCP`, tone: 'tertiary' }));
+  }
+  return out;
+}
+
+// 某一轮用过的 skill 与 MCP 工具。键是「会话 id|轮次 id」：
+// 侧边对话的轮次 id 可能和主会话重名，带上会话 id 才认得清。
+function turnTools(use: ToolUsage, row: TurnRow): ToolUse | undefined {
+  return use.turns[`${row.sid ?? ''}|${row.turnId}`] ?? use.turns[row.turnId];
+}
+
+// 会话级的概览：一句话。
+function toolSummary(use: ToolUse | undefined): string {
+  if (!use) return '';
+  const parts: string[] = [];
+  if (use.skills.length > 0) parts.push(`${use.skills.length} 个 skill`);
+  if (use.mcps.length > 0) parts.push(`${use.mcps.length} 个 MCP 工具`);
+  return parts.join(' · ');
+}
+
+// 账本读取器的返回 → 状态对象。纯函数，不碰 ctx。
+function toReport(result: McpResult): Report {
+  const text = result.content
+    .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text : ''))
+    .join('')
+    .trim();
+  if (result.isError) throw new Error(text || '读取账本失败');
+  const payload = JSON.parse(text);
+  if (!payload?.ok) throw new Error(text || '读取账本失败');
+  return {
+    ...EMPTY,
+    status: 'ready',
+    total: payload.total,
+    models: payload.models,
+    modelsTree: payload.modelsTree ?? payload.models ?? [],
+    turns: payload.turns,
+    childTurns: payload.childTurns ?? [],
+    turnCount: payload.turnCount ?? payload.turns?.length ?? 0,
+    treeTurnCount: payload.treeTurnCount ?? 0,
+    tree: payload.tree,
+    tools: {
+      session: payload.tools?.session ?? EMPTY_TOOL_USE,
+      tree: payload.tools?.tree ?? EMPTY_TOOL_USE,
+      turns: payload.tools?.turns ?? {},
+      models: payload.tools?.models ?? {},
+      modelsTree: payload.tools?.modelsTree ?? {},
+    },
+    round: { ...EMPTY.round, ...(payload.round ?? {}) },
+  };
+}
+
+function parseReport(raw: string): Report {
+  if (!raw) return EMPTY;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? { ...EMPTY, ...parsed } : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+// 同步报告：做成了什么、缺什么、怎么补。
+type SyncReport = {
+  ok: boolean;
+  at: number;
+  summary: string;
+  steps: string[];
+  problems: { code: string; text: string; detail: string; fix: string }[];
+};
+
+const EMPTY_SYNC: SyncReport = { ok: false, at: 0, summary: '', steps: [], problems: [] };
+
+// 报告文本 → 报告。state 里存的就是这份 JSON 文本。
+function readSync(raw: string): SyncReport {
+  if (!raw) return EMPTY_SYNC;
+  try {
+    const payload = JSON.parse(raw);
+    return {
+      ok: Boolean(payload?.ok),
+      at: Number(payload?.at ?? 0) || 0,
+      summary: String(payload?.summary ?? ''),
+      steps: Array.isArray(payload?.steps) ? payload.steps.map((step) => String(step)) : [],
+      problems: Array.isArray(payload?.problems)
+        ? payload.problems.map((problem) => ({
+            code: String(problem?.code ?? ''),
+            text: String(problem?.text ?? ''),
+            detail: String(problem?.detail ?? ''),
+            fix: String(problem?.fix ?? ''),
+          }))
+        : [],
+    };
+  } catch {
+    return { ...EMPTY_SYNC, summary: raw };
+  }
+}
+
+// git 服务给的同步结果 → 报告。
+function toSync(result: McpResult): SyncReport {
+  const text = result.content
+    .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text : ''))
+    .join('')
+    .trim();
+  if (result.isError) return { ...EMPTY_SYNC, summary: text || '同步没做成' };
+  return readSync(text);
+}
+
+// 常见疑问：账本读取器给的 Markdown 原文。
+function faqText(result: McpResult): string {
+  const text = result.content
+    .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text : ''))
+    .join('')
+    .trim();
+  if (!text) return '';
+  try {
+    const payload = JSON.parse(text);
+    if (payload?.ok === false) return '';
+    return typeof payload?.markdown === 'string' ? payload.markdown : '';
+  } catch {
+    return '';
+  }
+}
+
+// 常见疑问的正文：所有会话共用同一份（插件目录里的 faq.md），不是会话数据。
+// 模块作用域跟着版本走（宿主按源码摘要建作用域），换版本就是新的一份，这里自然空掉，
+// 下次打开原理页重读一遍，不会留着上一页的问答。
+let faqCache = '';
+
+// 收藏概要的备份：state 里读不到时用这份。渲染里不能写 state，只能放模块变量。
+let favSummaryCache: Record<string, FavSummary> = {};
+
+// 收藏：会话 id → 备注。真的那份存在 store 里，跨会话可见。
+const FAVORITES_KEY = 'token-meter.favorites';
+
+// 备忘录：一份自己的笔记，正文是 Markdown。存在 store 里，跨会话可见。
+const MEMO_KEY = 'token-meter.memo';
+
+// 收藏清单。store 里是数组，state 里是同一份的 JSON 文本。
+function favEntries(value: unknown): FavEntry[] {
+  let data: unknown = value;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(data)) return [];
+  const out: FavEntry[] = [];
+  for (const item of data) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Record<string, unknown>;
+    const sessionId = String(row.sessionId ?? '');
+    if (!sessionId) continue;
+    out.push({
+      sessionId,
+      note: String(row.note ?? ''),
+      addedAt: Number(row.addedAt ?? 0) || 0,
+    });
+  }
+  return out;
+}
+
+function favSummaryOf(row: Record<string, unknown>): FavSummary {
+  return {
+    sessionId: String(row.sessionId ?? ''),
+    title: String(row.title ?? ''),
+    calls: Number(row.calls ?? 0) || 0,
+    input: Number(row.input ?? 0) || 0,
+    output: Number(row.output ?? 0) || 0,
+    cacheRead: Number(row.cacheRead ?? 0) || 0,
+    turns: Number(row.turns ?? 0) || 0,
+    children: Number(row.children ?? 0) || 0,
+    firstAt: Number(row.firstAt ?? 0) || 0,
+    lastAt: Number(row.lastAt ?? 0) || 0,
+    updatedAt: Number(row.updatedAt ?? 0) || 0,
+  };
+}
+
+// 概要表：会话 id → 概要。
+function favSummaries(value: unknown): Record<string, FavSummary> {
+  let data: unknown = value;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return {};
+    }
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out: Record<string, FavSummary> = {};
+  for (const [sessionId, item] of Object.entries(data as Record<string, unknown>)) {
+    if (!item || typeof item !== 'object') continue;
+    out[sessionId] = { ...favSummaryOf(item as Record<string, unknown>), sessionId };
+  }
+  return out;
+}
+
+// 账本读取器给的概要 → 表。
+function toSummaries(result: McpResult): Record<string, FavSummary> {
+  const text = result.content
+    .map((part) => (part.type === 'text' && typeof part.text === 'string' ? part.text : ''))
+    .join('')
+    .trim();
+  if (result.isError) throw new Error(text || '读取概要失败');
+  const payload = JSON.parse(text);
+  const list = Array.isArray(payload?.summaries) ? payload.summaries : [];
+  const out: Record<string, FavSummary> = {};
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const summary = favSummaryOf(item as Record<string, unknown>);
+    if (summary.sessionId) out[summary.sessionId] = summary;
+  }
+  return out;
+}
+
+// 描述草稿：会话 id → 正在写的那句话。
+function favDrafts(value: unknown): Record<string, string> {
+  let data: unknown = value;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return {};
+    }
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out: Record<string, string> = {};
+  for (const [sessionId, item] of Object.entries(data as Record<string, unknown>)) {
+    out[sessionId] = String(item ?? '');
+  }
+  return out;
+}
+
+// 收藏页里的时间：月-日 时:分。
+function fmtStamp(ms: number): string {
+  if (!ms) return '';
+  const date = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+// 面板的三个页面：用量、原理、收藏。
+type PageId = 'usage' | 'principle' | 'favorites';
+
+// 页面导航栏。三个面板页都画这一行，点哪个跳到哪个。
+// 宿主不允许把 ctx 传给别的函数，所以三个回调由各自的 hook 内部定义，这里只管画。
+// 回调要写成 { onPress } 的样子：宿主的静态扫描只认直接挂在交互回调上的 state 写入。
+// actions 是右端的按钮组（收藏、刷新、同步），不给就只有左边三个页签。
+function navRow(opts: {
+  active: PageId;
+  usage: { onPress: () => void | Promise<void> };
+  principle: { onPress: () => void | Promise<void> };
+  favorites: { onPress: () => void | Promise<void> };
+  actions?: RenderNode[];
+}): RenderNode {
+  return Box({
+    key: 'page-nav',
+    direction: 'row',
+    align: 'center',
+    justify: 'between',
+    gap: '2',
+    wrap: true,
+    children: [
+      Box({
+        key: 'page-tabs',
+        direction: 'row',
+        align: 'center',
+        gap: '2',
+        children: [
+          Button({
+            key: 'page-usage',
+            label: '本会话',
+            size: 'lg',
+            tone: opts.active === 'usage' ? 'primary' : 'secondary',
+            variant: 'plain',
+            onPress: opts.usage.onPress,
+          }),
+          Button({
+            key: 'pane-principle',
+            label: '原理',
+            size: 'lg',
+            tone: opts.active === 'principle' ? 'primary' : 'secondary',
+            variant: 'plain',
+            onPress: opts.principle.onPress,
+          }),
+          Button({
+            key: 'pane-favorites',
+            label: '收藏',
+            size: 'lg',
+            tone: opts.active === 'favorites' ? 'primary' : 'secondary',
+            variant: 'plain',
+            onPress: opts.favorites.onPress,
+          }),
+        ],
+      }),
+      ...(opts.actions
+        ? [
+            Box({
+              key: 'page-actions',
+              direction: 'row',
+              align: 'center',
+              gap: '2',
+              children: opts.actions,
+            }),
+          ]
+        : []),
+    ],
+  });
+}
+
+export const register: Register = (on) => {
+  // 读取账本。四处读取各自内联：宿主不允许把 ctx 当值传给别的函数。
+  // 失败时只写 error，保留上一次的好数据——偶尔一次限流不该把数字清空。
+  on('session.start', async (ctx) => {
+    const now = ctx.clock.now();
+    if (callsInLastMinute(now) >= MAX_CALLS_PER_MINUTE) return;
+    callTimes.push(now);
+    lastFetchAt = now;
+    try {
+      const result = await ctx.mcp.call('usage', 'report', { sessionId: ctx.session.id, turns: 50 });
+      await ctx.state.set('report', JSON.stringify(toReport(result)));
+      await ctx.state.set('error', '');
+    } catch (error) {
+      await ctx.state.set('error', message(error) || '读取账本失败');
+    }
+
+    // 收藏清单从 store 读进来（store 是跨会话的）。读 store 不占额度。
+    //
+    // 概要与常见疑问都不在这里取。宿主换版本时会给所有会话重跑一遍「开始」，
+    // 几十个会话一口气就是几十次调用，排在后面的会被限流挡掉——
+    // 常见疑问就是这么没的（20:42 那次主会话就被挡了）。
+    // 所以这里只留一次账本读取：概要在打开收藏页时取，常见疑问在打开原理页时取。
+    const readFavs = async (): Promise<FavEntry[]> => {
+      try {
+        const raw = await ctx.store.get(FAVORITES_KEY);
+        if (raw !== undefined) return favEntries(raw);
+      } catch {
+        // store 读不到就用本会话的镜像
+      }
+      return favEntries(ctx.state.get('favs'));
+    };
+    const list = await readFavs();
+    await ctx.state.set('favs', JSON.stringify(list));
+  });
+
+  // 账本在每轮结束与压缩提交后落账；密集时按间隔与每分钟上限节流。
+  on('session.measure', async (ctx) => {
+    const now = ctx.clock.now();
+    if (now - lastFetchAt < REFRESH_GAP_MS) return;
+    if (callsInLastMinute(now) >= MAX_CALLS_PER_MINUTE) return;
+    callTimes.push(now);
+    lastFetchAt = now;
+    try {
+      const result = await ctx.mcp.call('usage', 'report', { sessionId: ctx.session.id, turns: 50 });
+      await ctx.state.set('report', JSON.stringify(toReport(result)));
+      await ctx.state.set('error', '');
+    } catch (error) {
+      await ctx.state.set('error', message(error) || '读取账本失败');
+    }
+  });
+
+  // 根节点声明 width: '100%'，band 的排布层会把这行单独放一行，其余插件的按钮留在另一行。
+  on('ui.render', { site: 'above-prompt' }, (ctx) => {
+    const report = parseReport(ctx.state.get('report'));
+    const { round } = report;
+
+    const left: RenderNode[] = [];
+    const error = ctx.state.get('error');
+    const includeSubs = ctx.state.get('includeSubs');
+    const scope = includeSubs ? round : round.root;
+    // 这个会话收藏了没有：band 里的星标要显示成已收藏的样子。
+    const faved = favEntries(ctx.state.get('favs')).some((f) => f.sessionId === ctx.session.id);
+
+    if (report.status === 'ready') {
+      // 上一次读取失败时保留数字，只标一个失败，数字不空。
+      if (error) left.push(Tag({ label: '读取失败', tone: 'danger' }));
+      if (scope.calls > 0) {
+        left.push(
+          Text({
+            size: 'sm',
+            tone: 'secondary',
+            children: `输入${fmtM(scope.input)} 输出${fmtM(scope.output)} 缓存 ${fmtM(scope.cacheRead)}`,
+          }),
+        );
+        left.push(Text({ size: 'sm', tone: 'secondary', children: `${scope.calls} 次调用` }));
+        const model = round.models[0]?.model ?? '';
+        if (model) left.push(Text({ size: 'sm', tone: 'secondary', children: shortModel(model) }));
+        if (round.models.length > 1) left.push(Tag({ label: `${round.models.length} 模型` }));
+      } else {
+        left.push(Text({ size: 'sm', tone: 'secondary', children: '本轮还没有消耗' }));
+      }
+    } else if (report.status === 'error') {
+      left.push(Tag({ label: '读取失败', tone: 'danger' }));
+      left.push(Text({ size: 'sm', tone: 'secondary', children: report.error || '点刷新重试' }));
+    } else {
+      left.push(Spinner({ label: '读取账本' }));
+    }
+
+    return Box({
+      key: 'usage-row',
+      direction: 'row',
+      width: '100%',
+      align: 'center',
+      justify: 'between',
+      gap: '2',
+      children: [
+        Box({
+          key: 'usage-left',
+          direction: 'row',
+          align: 'center',
+          gap: '2',
+          wrap: true,
+          children: left,
+        }),
+        Box({
+          key: 'usage-right',
+          direction: 'row',
+          align: 'center',
+          gap: '2',
+          children: [
+            Button({
+              key: 'open',
+              label: '明细',
+              onPress: async () => {
+                // 打开用量页时回到用量这一页：面板里可能还停在原理或收藏上。
+                await ctx.state.set('page', 'usage');
+                await ctx.ui.open({ id: 'usage', title: '本会话', focus: true });
+              },
+            }),
+            Button({
+              key: 'fav',
+              // 收藏这颗星放在 band 里：band 一直在，面板里要滚到底才按得到的按钮挪到这里，
+              // 随时能按。面板底部那条操作条因此撤掉。
+              label: '',
+              icon: 'star',
+              tone: faved ? 'warning' : 'secondary',
+              onPress: async () => {
+                // 清单在 store 里（跨会话），读不到就用本会话的镜像。
+                let list = favEntries(ctx.state.get('favs'));
+                try {
+                  const raw = await ctx.store.get(FAVORITES_KEY);
+                  if (raw !== undefined) list = favEntries(raw);
+                } catch {
+                  // store 读不到就用本会话的镜像
+                }
+                const id = ctx.session.id;
+                const has = list.some((f) => f.sessionId === id);
+                const next = has
+                  ? list.filter((f) => f.sessionId !== id)
+                  : [...list, { sessionId: id, note: '', addedAt: ctx.clock.now() }];
+                try {
+                  await ctx.store.set(FAVORITES_KEY, next);
+                } catch {
+                  // store 写不了就只留在本会话
+                }
+                await ctx.state.set('favs', JSON.stringify(next));
+                ctx.ui.invalidate();
+                await ctx.ui.toast(has ? '已取消收藏' : '已收藏');
+              },
+            }),
+            Button({
+              key: 'refresh',
+              // 只留图标，不留字；和左边那颗星一样用默认样式，
+              // 这样两个图标按钮都是同样的圆角小方块。
+              // 宿主渲染图标按钮时，图标后面永远跟着一个空标签，
+              // 两者之间有 4px 间距，所以图标会比方块中心偏左一点点，这是 API 下的极限。
+              label: '',
+              icon: 'refresh',
+              onPress: async () => {
+                const now = ctx.clock.now();
+                callTimes.push(now);
+                lastFetchAt = now;
+                let failed = '';
+                try {
+                  const result = await ctx.mcp.call('usage', 'report', {
+                    sessionId: ctx.session.id,
+                    turns: 50,
+                  });
+                  await ctx.state.set('report', JSON.stringify(toReport(result)));
+                  await ctx.state.set('error', '');
+                } catch (error) {
+                  failed = message(error) || '读取账本失败';
+                  await ctx.state.set('error', failed);
+                }
+                await ctx.ui.toast(failed ? `读取失败：${failed}` : '已刷新');
+              },
+            }),
+          ],
+        }),
+      ],
+    });
+  });
+
+  on('ui.render', { site: 'pane', id: 'usage' }, async (ctx, _e, next) => {
+    const report = parseReport(ctx.state.get('report'));
+    const { total, models, turns, tree, round, turnCount } = report;
+    const error = ctx.state.get('error');
+    const faved = favEntries(ctx.state.get('favs')).some((f) => f.sessionId === ctx.session.id);
+    // 「含子会话」开关：子代理与侧边对话的消耗算不算进来。
+    const includeSubs = ctx.state.get('includeSubs');
+    const scope = includeSubs ? round : round.root;
+    const sessionTotal = includeSubs ? tree : total;
+    const childCount = Math.max(0, (tree.sessions ?? 0) - 1);
+    // 上一次同步的结果：做成了什么、还缺什么。带同步按钮才有。
+    const syncReport = readSync(ctx.state.get('syncReport'));
+    const used = scope.input + scope.output + scope.cacheRead;
+    const all = sessionTotal.input + sessionTotal.output + sessionTotal.cacheRead;
+    const share = all > 0 ? Math.min(1, used / all) : 0;
+    // 合计那行右边的工具概览：开着「含子会话」就连子会话一起算。
+    const toolSummaryText = toolSummary(includeSubs ? report.tools.tree : report.tools.session);
+
+    // 按模型各行跟着「含子会话」开关走：开着时算上子会话，各行加起来正好等于合计。
+    const modelTools = includeSubs ? report.tools.modelsTree : report.tools.models;
+    const modelRows: RenderNode[] = (includeSubs ? report.modelsTree : models).map((row) =>
+      Box({
+        key: `m-${row.model}`,
+        direction: 'row',
+        align: 'center',
+        justify: 'between',
+        gap: '2',
+        padding: '2',
+        radius: 'sm',
+        children: [
+          // 模型名后面跟着这一行用过哪些 skill、哪些 MCP 工具。
+          Box({
+            direction: 'row',
+            align: 'center',
+            gap: '1',
+            wrap: true,
+            children: [
+              Text({ size: 'base', truncate: true, children: shortModel(row.model) }),
+              ...toolTagsBrief(`m-${row.model}`, modelTools[row.model]),
+            ],
+          }),
+          Text({
+            size: 'base',
+            weight: 'semibold',
+            children: `输入${fmtM(row.input)} 输出${fmtM(row.output)} 缓存 ${fmtM(row.cacheRead)} · ${row.calls} 次调用`,
+          }),
+        ],
+      }),
+    );
+
+    // 一轮 = 一次发言。上面是发言原文（一行，鼠标悬停看全文），下面是这一轮的模型与用量。
+    // 主会话的轮次与侧边对话的轮次用同一个画法，只是键要带上会话 id 才不重名。
+    const turnRow = (row: TurnRow): RenderNode => {
+      const model = shortModel(row.model);
+      const isDefault = isDefaultModel(ctx.session.model ?? '', row.model);
+      // 本轮那一行跟着「含子会话」开关走；其余轮次只算自己那个会话。
+      const isRound = row.turnId === round.turnId;
+      const input = isRound ? scope.input : row.input;
+      const output = isRound ? scope.output : row.output;
+      const cacheRead = isRound ? scope.cacheRead : row.cacheRead;
+      const calls = isRound ? scope.calls : row.calls;
+      const key = `t-${row.sid ?? ''}-${row.turnId}`;
+
+      const headline = `${row.time} · ${row.userText || row.turnId.slice(0, 8)}`;
+      const trigger = Text({
+        size: 'sm',
+        tone: 'secondary',
+        truncate: true,
+        children: headline,
+      });
+      // 气泡要盖住底下的字，所以给个不透明的底色。
+      const tip = Box({
+        position: 'absolute',
+        bottom: '100%',
+        left: 0,
+        marginBottom: '1',
+        maxWidth: 520,
+        padding: '2',
+        radius: 'sm',
+        border: true,
+        background: '#1f2023',
+        display: 'none',
+        hover: { display: 'flex' },
+        children: [Text({ size: 'sm', tone: '#f4f4f5', children: row.userText })],
+      });
+
+      return Box({
+        key,
+        direction: 'column',
+        gap: '1',
+        padding: '2',
+        radius: 'sm',
+        children: [
+          // 悬停气泡建不起来时，就把原文整个显示出来。
+          createPortal(tip, trigger) ??
+            Text({ size: 'sm', tone: 'secondary', children: headline }),
+          Box({
+            key: `${key}-usage`,
+            direction: 'row',
+            align: 'center',
+            justify: 'between',
+            children: [
+              Box({
+                direction: 'row',
+                align: 'center',
+                gap: '2',
+                wrap: true,
+                children: [
+                  Text({ size: 'sm', children: model }),
+                  ...(isDefault ? [Text({ size: 'sm', tone: 'secondary', children: 'default' })] : []),
+                  ...(isRound ? [Tag({ label: '本轮' })] : []),
+                  // 这一轮用过哪些 skill、哪些 MCP 工具。名字全列出来，
+                  // 合计报的数字才在明细里对得上。
+                  ...toolTags(key, turnTools(report.tools, row)),
+                ],
+              }),
+              Text({
+                size: 'base',
+                weight: 'semibold',
+                children: `输入${fmtM(input)} 输出${fmtM(output)} 缓存 ${fmtM(cacheRead)} · ${calls} 次调用`,
+              }),
+            ],
+          }),
+        ],
+      });
+    };
+
+    const turnRows: RenderNode[] = turns.map((row) => turnRow(row));
+
+    // 明细只列主会话的轮次。侧边对话与子代理不逐条列出来，
+    // 它们的消耗只汇总进合计、按模型与本轮。
+    const childTurnCount = report.childTurns.length;
+
+    // 轮次列不全时说清楚：列了多少，子会话的轮次去了哪儿。
+    const noteLines: string[] = [];
+    if (turnCount > turns.length) {
+      noteLines.push(`本会话共 ${turnCount} 次发言，这里只列最近 ${turns.length} 次`);
+    }
+    if (includeSubs && childTurnCount > 0) {
+      noteLines.push(
+        `子会话的 ${childTurnCount} 次发言只计入合计与按模型，不在明细里逐条列出`,
+      );
+      noteLines.push('所以合计里的 skill 与 MCP 数量，比明细里看得见的更多');
+    }
+
+    // 备忘录：一份自己的笔记，正文是 Markdown。store 里那份是准的。
+    let memo = String(ctx.state.get('memo') ?? '');
+    try {
+      const raw = await ctx.store.get(MEMO_KEY);
+      if (typeof raw === 'string') memo = raw;
+    } catch {
+      // store 读不到就用本会话的镜像
+    }
+    const memoDraft = String(ctx.state.get('memoDraft') ?? '');
+    const memoEditing = String(ctx.state.get('memoEdit') ?? '') === '1';
+
+    const body: RenderNode[] = [];
+
+    // 备忘录模块：写在合计上面。
+    body.push(
+      Box({
+        key: 'memo',
+        direction: 'column',
+        border: true,
+        radius: 'md',
+        padding: '4',
+        gap: '3',
+        children: [
+          Box({
+            direction: 'row',
+            align: 'center',
+            justify: 'between',
+            gap: '2',
+            children: [
+              Text({ size: 'sm', weight: 'medium', children: '备忘录' }),
+              ...(memoEditing
+                ? []
+                : [
+                    Button({
+                      key: 'memo-edit',
+                      label: memo.trim() ? '编辑' : '写一条',
+                      icon: 'edit',
+                      variant: 'plain',
+                      onPress: async () => {
+                        await ctx.state.set('memoDraft', memo);
+                        await ctx.state.set('memoEdit', '1');
+                      },
+                    }),
+                  ]),
+            ],
+          }),
+          ...(memoEditing
+            ? [
+                Input({
+                  key: 'memo-input',
+                  rows: 4,
+                  value: memoDraft,
+                  placeholder: '写点备忘，支持 Markdown…',
+                  submitLabel: '保存',
+                  onInput: async (value: string) => {
+                    await ctx.state.set('memoDraft', value);
+                  },
+                  onSubmit: async (value: string) => {
+                    try {
+                      await ctx.store.set(MEMO_KEY, value);
+                    } catch {
+                      // store 写不了就只留在本会话
+                    }
+                    await ctx.state.set('memo', value);
+                    await ctx.state.set('memoDraft', '');
+                    await ctx.state.set('memoEdit', '');
+                    await ctx.ui.toast('已保存');
+                  },
+                }),
+              ]
+            : memo.trim()
+              ? [Markdown({ key: 'memo-body', text: memo })]
+              : [Text({ size: 'sm', tone: 'secondary', children: '还没有备忘。' })]),
+        ],
+      }),
+    );
+
+    if (report.status === 'error') {
+      body.push(Tag({ label: '读取失败', tone: 'danger' }));
+      body.push(Text({ size: 'base', children: report.error || '点刷新重试' }));
+    } else if (report.status !== 'ready') {
+      body.push(Text({ size: 'base', tone: 'secondary', children: '读取中…' }));
+    } else {
+      if (error) body.push(Tag({ label: `读取失败：${error}`, tone: 'danger' }));
+      body.push(
+        Box({
+          direction: 'column',
+          border: true,
+          radius: 'md',
+          padding: '4',
+          gap: '3',
+          children: [
+            Box({
+              direction: 'column',
+              gap: '2',
+              children: [
+                Box({
+                  direction: 'row',
+                  align: 'center',
+                  gap: '2',
+                  wrap: true,
+                  children: [
+                    Text({
+                      size: 'sm',
+                      weight: 'medium',
+                      children: `合计（${ctx.session.id}${
+                        includeSubs && childCount > 0 ? ` + ${childCount} 个子会话` : ''
+                      }）`,
+                    }),
+                  ],
+                }),
+                Box({
+                  direction: 'row',
+                  align: 'center',
+                  gap: '2',
+                  wrap: true,
+                  children: [
+                    Text({
+                      size: 'base',
+                      weight: 'semibold',
+                      children: `输入${fmtM(sessionTotal.input)} 输出${fmtM(sessionTotal.output)} 缓存读 ${fmtM(sessionTotal.cacheRead)} · ${sessionTotal.calls} 次调用`,
+                    }),
+                    // 这个会话（开着子会话就算上子会话）用过多少工具、几个 skill。
+                    ...(toolSummaryText
+                      ? [Text({ size: 'sm', tone: 'secondary', children: toolSummaryText })]
+                      : []),
+                  ],
+                }),
+              ],
+            }),
+            Box({
+              direction: 'row',
+              align: 'center',
+              justify: 'between',
+              children: [
+                Switch({
+                  key: 'include-subs',
+                  checked: includeSubs,
+                  label: '含子会话',
+                  onChange: async (checked: boolean) => {
+                    await ctx.state.set('includeSubs', checked);
+                  },
+                }),
+                Progress({
+                  label: '本轮占本会话',
+                  value: share,
+                  max: 1,
+                  valueText: `${Math.round(share * 100)}%`,
+                }),
+              ],
+            }),
+            Text({
+              size: 'sm',
+              tone: 'secondary',
+              children:
+                childCount > 0
+                  ? includeSubs
+                    ? `已计入 ${childCount} 个子会话（子代理与侧边对话）`
+                    : `未计入 ${childCount} 个子会话：输入${fmtM(tree.input)} 输出${fmtM(tree.output)} 缓存 ${fmtM(tree.cacheRead)}`
+                  : '本会话没有子会话',
+            }),
+            Text({
+              size: 'sm',
+              tone: 'secondary',
+              children: '顾问模型的消耗不入账本；正在生成的这条回复，生成完才算进来。',
+            }),
+            Text({ size: 'sm', tone: 'secondary', children: '按模型' }),
+            ...modelRows,
+          ],
+        }),
+      );
+      body.push(
+        Box({
+          direction: 'column',
+          border: true,
+          radius: 'md',
+          padding: '4',
+          gap: '3',
+          children: [
+            Box({
+              direction: 'row',
+              align: 'center',
+              justify: 'between',
+              children: [
+                Text({
+                  size: 'sm',
+                  weight: 'medium',
+                  children: `明细（主会话 ${turns.length} 次）`,
+                }),
+              ],
+            }),
+            ...noteLines.map((line, i) =>
+              Text({
+                key: `note-${i}`,
+                size: 'sm',
+                tone: 'secondary',
+                children: line,
+              }),
+            ),
+            ...(round.sessions > 1
+              ? [
+                  Text({
+                    size: 'sm',
+                    tone: 'secondary',
+                    children: `标「本轮」的那行含 ${round.sessions - 1} 个子会话的消耗`,
+                  }),
+                ]
+              : []),
+            ...(turnRows.length > 0
+              ? turnRows
+              : [Text({ size: 'sm', tone: 'secondary', children: '还没有轮次记录' })]),
+          ],
+        }),
+      );
+    }
+
+    // 当前画哪一页：用量 / 原理 / 收藏。
+    // 实测：宿主在面板里点按钮时不一定肯把标签页切过去（从 band 里的「明细」点就会切），
+    // 所以自己记一份当前页，点哪个画哪个，切换一定生效；
+    // 同时仍然请宿主切到对应的标签页，宿主肯切就切到独立页。
+    const rawPage = String(ctx.state.get('page') ?? 'usage');
+    const page = rawPage === 'principle' || rawPage === 'favorites' ? rawPage : 'usage';
+
+    // 常见疑问的正文按需读：读过一次存在模块变量里，这一页和别的会话都复用。
+    let faq = faqCache;
+    if (!faq) {
+      try {
+        const res = await ctx.mcp.call('usage', 'faq', {});
+        const text = faqText(res);
+        if (text) {
+          faq = text;
+          faqCache = text;
+        }
+      } catch {
+        // 读不到就少这一段。
+      }
+    }
+
+    // 原理的内容：面板里直接显示时用这一份。
+    const principleNodes = (): RenderNode[] => [
+      Text({
+        size: 'sm',
+        tone: 'secondary',
+        children:
+          '只读本机账本，不做估算。一轮 = 一次发言；「本轮」从用户最后一次发言起算。输入是本轮新增的内容，输出是模型的回答，缓存读是重读已有上下文的那部分——三项都是实际消耗的 token。这个扩展自己不调模型，打开它不消耗 token。',
+      }),
+      Svg({ source: FLOW_SVG, alt: '扩展机制流程图', width: 760, height: 250 }),
+      Markdown({ text: PRINCIPLE }),
+      Code({ source: BOUNDARY_SQL, wrap: true }),
+      ...(faq ? [Markdown({ text: faq })] : []),
+    ];
+
+    // 收藏的数字还没读到就取一次。渲染里不能写 state，结果放模块变量。
+    let favSummaryMap = favSummaries(ctx.state.get('favSummary'));
+    const favList = favEntries(ctx.state.get('favs'));
+    if (favList.length > 0 && Object.keys(favSummaryMap).length === 0) {
+      if (Object.keys(favSummaryCache).length > 0) {
+        favSummaryMap = favSummaryCache;
+      } else {
+        try {
+          const res = await ctx.mcp.call('usage', 'summaries', {
+            sessionIds: favList.map((f) => f.sessionId),
+          });
+          favSummaryMap = toSummaries(res);
+          favSummaryCache = favSummaryMap;
+        } catch {
+          // 读不到就留着空，页面上写「还没读到用量」。
+        }
+      }
+    }
+
+    // 收藏的内容：面板里直接显示时用这一份。
+    const favoritesNodes = (): RenderNode[] => {
+      const list = favEntries(ctx.state.get('favs'));
+      const summaries = favSummaryMap;
+      const drafts = favDrafts(ctx.state.get('favDraft'));
+      if (list.length === 0) {
+        return [
+          Text({
+            size: 'sm',
+            tone: 'secondary',
+            children: '还没有收藏的会话。用底栏那颗星标点一下就收藏。',
+          }),
+        ];
+      }
+      return list.map((fav) => {
+        const s = summaries[fav.sessionId];
+        return Box({
+          key: `fav-${fav.sessionId}`,
+          direction: 'column',
+          gap: '2',
+          padding: '3',
+          radius: 'sm',
+          border: true,
+          children: [
+            Box({
+              direction: 'row',
+              align: 'center',
+              justify: 'between',
+              gap: '2',
+              children: [
+                Text({
+                  size: 'base',
+                  weight: 'medium',
+                  truncate: true,
+                  children: s?.title || '没有标题的会话',
+                }),
+                Button({
+                  key: `fav-remove-${fav.sessionId}`,
+                  label: '取消收藏',
+                  icon: 'trash',
+                  variant: 'plain',
+                  tone: 'danger',
+                  onPress: async () => {
+                    // 以 store 为准，读不到就用本页看到的清单。
+                    let current = list;
+                    try {
+                      const raw = await ctx.store.get(FAVORITES_KEY);
+                      if (raw !== undefined) current = favEntries(raw);
+                    } catch {
+                      // store 读不到就用本页看到的清单
+                    }
+                    const next = current.filter((f) => f.sessionId !== fav.sessionId);
+                    try {
+                      await ctx.store.set(FAVORITES_KEY, next);
+                    } catch {
+                      // store 写不了就只留在本会话
+                    }
+                    await ctx.state.set('favs', JSON.stringify(next));
+                    ctx.ui.invalidate();
+                    await ctx.ui.toast('已取消收藏');
+                  },
+                }),
+              ],
+            }),
+            Text({ size: 'sm', mono: true, tone: 'secondary', children: fav.sessionId }),
+            Text({
+              size: 'sm',
+              children: s
+                ? `输入${fmtM(s.input)} 输出${fmtM(s.output)} 缓存 ${fmtM(s.cacheRead)} · ${s.calls} 次调用 · ${s.turns} 轮`
+                : '还没读到用量',
+            }),
+            Input({
+              key: `fav-note-${fav.sessionId}`,
+              value: drafts[fav.sessionId] ?? fav.note,
+              placeholder: '写点说明…',
+              submitLabel: '保存',
+              onInput: async (value: string) => {
+                const d = favDrafts(ctx.state.get('favDraft'));
+                d[fav.sessionId] = value;
+                await ctx.state.set('favDraft', JSON.stringify(d));
+              },
+              onSubmit: async (value: string) => {
+                // 以 store 为准，读不到就用本页看到的清单。
+                let current = list;
+                try {
+                  const raw = await ctx.store.get(FAVORITES_KEY);
+                  if (raw !== undefined) current = favEntries(raw);
+                } catch {
+                  // store 读不到就用本页看到的清单
+                }
+                const next = current.map((f) =>
+                  f.sessionId === fav.sessionId ? { ...f, note: value } : f,
+                );
+                try {
+                  await ctx.store.set(FAVORITES_KEY, next);
+                } catch {
+                  // store 写不了就只留在本会话
+                }
+                await ctx.state.set('favs', JSON.stringify(next));
+                const d = favDrafts(ctx.state.get('favDraft'));
+                delete d[fav.sessionId];
+                await ctx.state.set('favDraft', JSON.stringify(d));
+                await ctx.ui.toast('描述已保存');
+              },
+            }),
+          ],
+        });
+      });
+    };
+
+    // 右端的按钮组：收藏、刷新、同步。以前贴在面板底部，现在跟页签同一行。
+    const actions: RenderNode[] = [
+      Button({
+        key: 'fav-toggle',
+        label: faved ? '已收藏' : '收藏',
+        icon: 'star',
+        variant: 'plain',
+        tone: faved ? 'warning' : 'secondary',
+        onPress: async () => {
+          // 清单在 store 里（跨会话），读不到就用本会话的镜像。
+          let list = favEntries(ctx.state.get('favs'));
+          try {
+            const raw = await ctx.store.get(FAVORITES_KEY);
+            if (raw !== undefined) list = favEntries(raw);
+          } catch {
+            // store 读不到就用本会话的镜像
+          }
+          const id = ctx.session.id;
+          const has = list.some((f) => f.sessionId === id);
+          const next = has
+            ? list.filter((f) => f.sessionId !== id)
+            : [...list, { sessionId: id, note: '', addedAt: ctx.clock.now() }];
+          try {
+            await ctx.store.set(FAVORITES_KEY, next);
+          } catch {
+            // store 写不了就只留在本会话
+          }
+          await ctx.state.set('favs', JSON.stringify(next));
+          ctx.ui.invalidate();
+          await ctx.ui.toast(has ? '已取消收藏' : '已收藏');
+        },
+      }),
+      Button({
+        key: 'pane-refresh',
+        label: '刷新',
+        icon: 'refresh',
+        variant: 'plain',
+        onPress: async () => {
+          const now = ctx.clock.now();
+          callTimes.push(now);
+          lastFetchAt = now;
+          let failed = '';
+          try {
+            const result = await ctx.mcp.call('usage', 'report', {
+              sessionId: ctx.session.id,
+              turns: 50,
+            });
+            await ctx.state.set('report', JSON.stringify(toReport(result)));
+            await ctx.state.set('error', '');
+          } catch (error) {
+            failed = message(error) || '读取账本失败';
+            await ctx.state.set('error', failed);
+          }
+          await ctx.ui.toast(failed ? `读取失败：${failed}` : '已刷新');
+        },
+      }),
+      Button({
+        key: 'pane-sync',
+        label: '同步',
+        icon: 'branch',
+        variant: 'plain',
+        onPress: async () => {
+          // 同步：提交本地改动、取回远端新提交、推上去。
+          // 扩展层跑不了命令，git 服务是插件里那个 Node 进程干的活。
+          // 先在面板上写一句「同步中…」：连远端慢的时候要等好几秒，
+          // 没有这句，用户会以为按钮没按到，又按一次。
+          await ctx.state.set(
+            'syncReport',
+            JSON.stringify({ ok: false, at: 0, summary: '同步中…', steps: [], problems: [] }),
+          );
+          let report: SyncReport;
+          try {
+            const result = await ctx.mcp.call('git', 'sync', {});
+            report = toSync(result);
+          } catch (error) {
+            report = { ...EMPTY_SYNC, summary: `同步没做成：${message(error)}` };
+          }
+          await ctx.state.set('syncReport', JSON.stringify(report));
+          await ctx.ui.toast(report.summary);
+        },
+      }),
+    ];
+
+    // 页面导航栏：点哪个跳到哪个。
+    // 宿主有时不肯把标签页切过去（面板正显示的是别的会话时就会这样），
+    // 所以用量页自己记一份当前页，点哪个页内就换哪个内容，切换一定生效；
+    // 同时仍然请宿主切到对应的标签页，宿主肯切就切到独立页。
+    const nav = navRow({
+      active: page,
+      actions,
+      usage: {
+        onPress: async () => {
+          await ctx.state.set('page', 'usage');
+          await ctx.ui.open({ id: 'usage', title: '本会话', focus: true });
+        },
+      },
+      principle: {
+        onPress: async () => {
+          await ctx.state.set('page', 'principle');
+          await ctx.ui.open({ id: 'usage-principle', title: '原理', focus: true });
+        },
+      },
+      favorites: {
+        onPress: async () => {
+          // 打开前取一次收藏清单与概要，页面上的数字才是新的。
+          let list = favEntries(ctx.state.get('favs'));
+          try {
+            const raw = await ctx.store.get(FAVORITES_KEY);
+            if (raw !== undefined) list = favEntries(raw);
+          } catch {
+            // store 读不到就用本会话的镜像
+          }
+          await ctx.state.set('favs', JSON.stringify(list));
+          const ids = list.map((f) => f.sessionId);
+          if (ids.length > 0) {
+            const at = ctx.clock.now();
+            if (callsInLastMinute(at) < MAX_CALLS_PER_MINUTE) {
+              callTimes.push(at);
+              try {
+                const res = await ctx.mcp.call('usage', 'summaries', { sessionIds: ids });
+                await ctx.state.set('favSummary', JSON.stringify(toSummaries(res)));
+              } catch {
+                // 概要读不到就留着上一次的
+              }
+            }
+          }
+          await ctx.state.set('page', 'favorites');
+          await ctx.ui.open({ id: 'usage-favorites', title: '收藏', focus: true });
+        },
+      },
+    });
+
+    return Box({
+      direction: 'column',
+      gap: '4',
+      children: [
+        // 页面导航栏：本会话 / 原理 / 收藏，点哪个换哪个；右端是收藏、刷新、同步。
+        nav,
+        // 上一次同步的结果：做成了什么、还缺什么、怎么补。
+        ...(syncReport.summary
+          ? [
+              Box({
+                key: 'sync-report',
+                direction: 'column',
+                gap: '1',
+                padding: '2',
+                radius: 'sm',
+                border: true,
+                children: [
+                  Text({
+                    size: 'sm',
+                    children: `上次同步${syncReport.at ? `（${fmtStamp(syncReport.at)}）` : ''}：${syncReport.summary}`,
+                  }),
+                  ...syncReport.problems.map((problem) =>
+                    Text({
+                      key: `sync-problem-${problem.code}`,
+                      size: 'sm',
+                      tone: 'danger',
+                      children: problem.fix
+                        ? `${problem.text}：${problem.fix}`
+                        : problem.detail
+                          ? `${problem.text}：${problem.detail.split('\n')[0]}`
+                          : problem.text,
+                    }),
+                  ),
+                ],
+              }),
+            ]
+          : []),
+        ...(page === 'principle'
+          ? principleNodes()
+          : page === 'favorites'
+            ? favoritesNodes()
+            : body),
+        await next(),
+      ],
+    });
+  });
+
+  // 「原理」单独一页：把每一项的来龙去脉摊开讲。
+  on('ui.render', { site: 'pane', id: 'usage-principle' }, async (ctx, _e, next) => {
+    // 常见疑问的正文按需读：打开这一页才读，读过就存着给别的会话复用。
+    // 渲染里不能写 state，所以读到的结果只放模块变量。
+    let faq = faqCache;
+    if (!faq) {
+      try {
+        const res = await ctx.mcp.call('usage', 'faq', {});
+        const text = faqText(res);
+        if (text) {
+          faq = text;
+          faqCache = text;
+        }
+      } catch {
+        // 读不到就留空，下面显示提示。
+      }
+    }
+
+    // 页面导航栏：三个页面都有这一行，点哪个跳到哪个。
+    // 宿主有时不肯把标签页切过去（你在输入框里打字、窗口在后台、或者有弹窗时就会这样），
+    // 所以这里先记一份当前页，同时请宿主切到对应的标签页，宿主肯切就切过去。
+    const nav = navRow({
+      active: 'principle',
+      usage: {
+        onPress: async () => {
+          await ctx.state.set('page', 'usage');
+          await ctx.ui.open({ id: 'usage', title: '本会话', focus: true });
+        },
+      },
+      principle: {
+        onPress: async () => {
+          await ctx.state.set('page', 'principle');
+          await ctx.ui.open({ id: 'usage-principle', title: '原理', focus: true });
+        },
+      },
+      favorites: {
+        onPress: async () => {
+          await ctx.state.set('page', 'favorites');
+          await ctx.ui.open({ id: 'usage-favorites', title: '收藏', focus: true });
+        },
+      },
+    });
+
+    return Box({
+      direction: 'column',
+      gap: '4',
+      children: [
+        nav,
+        Text({
+          size: 'sm',
+          tone: 'secondary',
+          children:
+            '只读本机账本，不做估算。一轮 = 一次发言；「本轮」从用户最后一次发言起算。输入是本轮新增的内容，输出是模型的回答，缓存读是重读已有上下文的那部分——三项都是实际消耗的 token。这个扩展自己不调模型，打开它不消耗 token。',
+        }),
+        Svg({ source: FLOW_SVG, alt: '扩展机制流程图', width: 760, height: 250 }),
+        Markdown({ text: PRINCIPLE }),
+        Code({ source: BOUNDARY_SQL, wrap: true }),
+        Box({
+          direction: 'column',
+          border: true,
+          radius: 'md',
+          padding: '4',
+          gap: '3',
+          children: [
+            Box({
+              direction: 'row',
+              align: 'center',
+              justify: 'between',
+              children: [
+                Text({ size: 'sm', weight: 'medium', children: '常见疑问' }),
+                Button({
+                  key: 'faq-refresh',
+                  label: '重新读',
+                  icon: 'refresh',
+                  variant: 'plain',
+                  onPress: async () => {
+                    let failed = '';
+                    try {
+                      const res = await ctx.mcp.call('usage', 'faq', {});
+                      const text = faqText(res);
+                      if (text) {
+                        // 正文存在模块变量里（渲染里不能写 state），写完让这一页重画。
+                        faqCache = text;
+                        ctx.ui.invalidate();
+                      } else {
+                        // 读空了不算成功，保留原来的内容。
+                        failed = 'faq.md 没读到内容';
+                      }
+                    } catch (error) {
+                      failed = message(error) || '读取失败';
+                    }
+                    await ctx.ui.toast(failed ? `读取失败：${failed}` : '已重新读');
+                  },
+                }),
+              ],
+            }),
+            ...(faq
+              ? [Markdown({ text: faq })]
+              : [
+                  Text({
+                    size: 'sm',
+                    tone: 'secondary',
+                    children:
+                      '没读到 faq.md：插件目录里可能没有这个文件，也可能刚才被宿主限流挡了。点「重新读」再试一次。',
+                  }),
+                ]),
+          ],
+        }),
+        await next(),
+      ],
+    });
+  });
+
+  // 「收藏」单独一页：所有收藏过的会话，每个会话能写一句说明。
+  on('ui.render', { site: 'pane', id: 'usage-favorites' }, async (ctx, _e, next) => {
+    // 清单在 store 里，渲染时读它（读可以，写不行）。
+    let list: FavEntry[] = [];
+    try {
+      const raw = await ctx.store.get(FAVORITES_KEY);
+      list = raw === undefined ? favEntries(ctx.state.get('favs')) : favEntries(raw);
+    } catch {
+      list = favEntries(ctx.state.get('favs'));
+    }
+    let summaries = favSummaries(ctx.state.get('favSummary'));
+    // 这一页的数字还没读到就取一次。渲染里不能写 state，结果放模块变量。
+    if (list.length > 0 && Object.keys(summaries).length === 0) {
+      if (Object.keys(favSummaryCache).length > 0) {
+        summaries = favSummaryCache;
+      } else {
+        try {
+          const res = await ctx.mcp.call('usage', 'summaries', {
+            sessionIds: list.map((f) => f.sessionId),
+          });
+          summaries = toSummaries(res);
+          favSummaryCache = summaries;
+        } catch {
+          // 读不到就留着空，页面上写「还没读到用量」。
+        }
+      }
+    }
+
+    const drafts = favDrafts(ctx.state.get('favDraft'));
+
+    const cards: RenderNode[] = list.map((fav) => {
+      const s = summaries[fav.sessionId];
+      return Box({
+        key: `fav-${fav.sessionId}`,
+        direction: 'column',
+        gap: '2',
+        padding: '3',
+        radius: 'sm',
+        border: true,
+        children: [
+          Box({
+            direction: 'row',
+            align: 'center',
+            justify: 'between',
+            gap: '2',
+            children: [
+              Text({
+                size: 'base',
+                weight: 'medium',
+                truncate: true,
+                children: s?.title || '没有标题的会话',
+              }),
+              Button({
+                key: `fav-remove-${fav.sessionId}`,
+                label: '取消收藏',
+                icon: 'trash',
+                variant: 'plain',
+                tone: 'danger',
+                onPress: async () => {
+                  // 以 store 为准，读不到就用本页看到的清单。
+                  let current = list;
+                  try {
+                    const raw = await ctx.store.get(FAVORITES_KEY);
+                    if (raw !== undefined) current = favEntries(raw);
+                  } catch {
+                    // store 读不到就用本页看到的清单
+                  }
+                  const next = current.filter((f) => f.sessionId !== fav.sessionId);
+                  try {
+                    await ctx.store.set(FAVORITES_KEY, next);
+                  } catch {
+                    // store 写不了就只留在本会话
+                  }
+                  await ctx.state.set('favs', JSON.stringify(next));
+                  ctx.ui.invalidate();
+                  await ctx.ui.toast('已取消收藏');
+                },
+              }),
+            ],
+          }),
+          Text({ size: 'sm', mono: true, tone: 'secondary', children: fav.sessionId }),
+          Text({
+            size: 'sm',
+            children: s
+              ? `输入${fmtM(s.input)} 输出${fmtM(s.output)} 缓存 ${fmtM(s.cacheRead)} · ${s.calls} 次调用 · ${s.turns} 轮`
+              : '还没读到用量',
+          }),
+          ...(s
+            ? [
+                Text({
+                  size: 'sm',
+                  tone: 'secondary',
+                  children: `最后活跃 ${fmtStamp(s.updatedAt || s.lastAt)}${s.children > 0 ? ` · ${s.children} 个子会话` : ''}`,
+                }),
+              ]
+            : []),
+          Input({
+            key: `fav-note-${fav.sessionId}`,
+            value: drafts[fav.sessionId] ?? fav.note,
+            placeholder: '写点说明…',
+            submitLabel: '保存',
+            onInput: async (value: string) => {
+              const d = favDrafts(ctx.state.get('favDraft'));
+              d[fav.sessionId] = value;
+              await ctx.state.set('favDraft', JSON.stringify(d));
+            },
+            onSubmit: async (value: string) => {
+              // 以 store 为准，读不到就用本页看到的清单。
+              let current = list;
+              try {
+                const raw = await ctx.store.get(FAVORITES_KEY);
+                if (raw !== undefined) current = favEntries(raw);
+              } catch {
+                // store 读不到就用本页看到的清单
+              }
+              const next = current.map((f) =>
+                f.sessionId === fav.sessionId ? { ...f, note: value } : f,
+              );
+              try {
+                await ctx.store.set(FAVORITES_KEY, next);
+              } catch {
+                // store 写不了就只留在本会话
+              }
+              await ctx.state.set('favs', JSON.stringify(next));
+              const d = favDrafts(ctx.state.get('favDraft'));
+              delete d[fav.sessionId];
+              await ctx.state.set('favDraft', JSON.stringify(d));
+              await ctx.ui.toast('描述已保存');
+            },
+          }),
+        ],
+      });
+    });
+
+    // 页面导航栏：三个页面都有这一行，点哪个跳到哪个。
+    const nav = navRow({
+      active: 'favorites',
+      usage: {
+        onPress: async () => {
+          await ctx.state.set('page', 'usage');
+          await ctx.ui.open({ id: 'usage', title: '本会话', focus: true });
+        },
+      },
+      principle: {
+        onPress: async () => {
+          await ctx.state.set('page', 'principle');
+          await ctx.ui.open({ id: 'usage-principle', title: '原理', focus: true });
+        },
+      },
+      favorites: {
+        onPress: async () => {
+          await ctx.state.set('page', 'favorites');
+          await ctx.ui.open({ id: 'usage-favorites', title: '收藏', focus: true });
+        },
+      },
+    });
+
+    return Box({
+      direction: 'column',
+      gap: '3',
+      children: [
+        nav,
+        Box({
+          direction: 'row',
+          align: 'center',
+          justify: 'between',
+          gap: '2',
+          children: [
+            Text({ size: 'base', weight: 'semibold', children: `收藏（${list.length}）` }),
+            Button({
+              key: 'fav-refresh',
+              label: '刷新',
+              icon: 'refresh',
+              variant: 'plain',
+              onPress: async () => {
+                // 清单与概要都重取一次：别的会话刚收藏的会话也会出现。
+                let current = list;
+                try {
+                  const raw = await ctx.store.get(FAVORITES_KEY);
+                  if (raw !== undefined) current = favEntries(raw);
+                } catch {
+                  // store 读不到就用本页看到的清单
+                }
+                await ctx.state.set('favs', JSON.stringify(current));
+                const ids = current.map((f) => f.sessionId);
+                if (ids.length > 0) {
+                  const at = ctx.clock.now();
+                  if (callsInLastMinute(at) < MAX_CALLS_PER_MINUTE) {
+                    callTimes.push(at);
+                    try {
+                      const res = await ctx.mcp.call('usage', 'summaries', { sessionIds: ids });
+                      await ctx.state.set('favSummary', JSON.stringify(toSummaries(res)));
+                    } catch {
+                      // 概要读不到就留着上一次的
+                    }
+                  }
+                }
+                await ctx.ui.toast('已刷新');
+              },
+            }),
+          ],
+        }),
+        ...(cards.length > 0
+          ? cards
+          : [
+              Text({
+                size: 'sm',
+                tone: 'secondary',
+                children: '还没有收藏的会话。用量页「合计」旁边的星标点一下就收藏。',
+              }),
+            ]),
+        await next(),
+      ],
+    });
+  });
+};

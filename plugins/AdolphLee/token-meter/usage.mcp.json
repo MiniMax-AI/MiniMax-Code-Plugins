@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "usage": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./usage-server.mjs"],
+      "env": {},
+      "description": "只读读取宿主 token 账本，按会话、模型和轮次汇总，另算本轮（用户最后一次发言起算）。",
+      "timeout": 20000
+    }
+  }
+}

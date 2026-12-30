@@ -1,0 +1,9 @@
+# 每次预览都会重写的类型定义，不进版本库
+.minimax-plugin/types/
+
+# 依赖与构建产物
+node_modules/
+dist/
+
+.DS_Store
+*.log
