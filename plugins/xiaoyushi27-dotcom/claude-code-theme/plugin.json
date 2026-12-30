@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "claude-code-theme",
+  "version": "1.1.0",
+  "description": "Claude Code 风格外观：暖橙终端主题、等宽代码字体、Claude Code 风格启动画面与 Clawd 像素小蟹桌面宠物，并附带主题预览、对比度检查与 GenUI 交互预览 Skill。",
+  "author": {
+    "name": "xiaoyushi27-dotcom",
+    "url": "https://github.com/xiaoyushi27-dotcom"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "claude-code",
+    "theme",
+    "appearance",
+    "theme-preview",
+    "genui"
+  ]
+}

@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Clawd 像素小蟹</title>
+    <style>
+      :root {
+        --orange: #d97757;
+        --mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, "SF Mono", Menlo,
+          "Microsoft YaHei UI", "PingFang SC", monospace;
+        --symbol: "Segoe UI Symbol", "Apple Symbols", var(--mono);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+
+      body {
+        position: relative;
+        color: #ede9df;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.5;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: default;
+        --bubble-bg: #201f1a;
+        --bubble-border: #d97757;
+        --bubble-text: #ede9df;
+        --bubble-muted: #8a857a;
+      }
+
+      body[data-mode="light"] {
+        --bubble-bg: #faf9f5;
+        --bubble-border: #d97757;
+        --bubble-text: #1f1d1a;
+        --bubble-muted: #a39c8f;
+      }
+
+      .pet {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* ── 状态气泡 ────────────────────────────────────────── */
+      .bubble {
+        position: absolute;
+        left: 50%;
+        bottom: 109px;
+        transform: translateX(-50%);
+        max-width: 190px;
+        padding: 3px 10px;
+        border: 1.5px solid var(--bubble-border);
+        border-radius: 10px;
+        background: var(--bubble-bg);
+        color: var(--bubble-text);
+        font-size: 12px;
+        line-height: 1.55;
+        white-space: nowrap;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        animation: bubble-pop 0.18s ease-out;
+      }
+
+      .bubble[hidden] {
+        display: none !important;
+      }
+
+      .bubble::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -5px;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        background: var(--bubble-bg);
+        border-right: 1.5px solid var(--bubble-border);
+        border-bottom: 1.5px solid var(--bubble-border);
+        transform: rotate(45deg);
+      }
+
+      .bubble-text {
+        display: block;
+        max-width: 166px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .pet[data-status="running"] .bubble {
+        --bubble-border: var(--bubble-muted);
+      }
+
+      .pet[data-status="completed"] .bubble {
+        --bubble-border: #6f9a5c;
+        --bubble-text: #b7d6a2;
+      }
+
+      .pet[data-status="error"] .bubble {
+        --bubble-border: #d9584f;
+        --bubble-text: #f2a39c;
+      }
+
+      body[data-mode="light"] .pet[data-status="completed"] .bubble {
+        --bubble-text: #3f6b31;
+      }
+
+      body[data-mode="light"] .pet[data-status="error"] .bubble {
+        --bubble-text: #9e352c;
+      }
+
+      /* ── 小蟹本体 ────────────────────────────────────────── */
+      .mascot {
+        position: absolute;
+        left: 50%;
+        bottom: 8px;
+        width: 138px;
+        transform: translateX(-50%);
+        cursor: grab;
+        touch-action: none;
+      }
+
+      .mascot:active,
+      body.dragging .mascot {
+        cursor: grabbing;
+      }
+
+      .mascot-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      /* ── 表情 ────────────────────────────────────────────── */
+      .eye-open {
+        transform-box: fill-box;
+        transform-origin: center;
+        transition: transform 0.07s ease;
+      }
+
+      .pet.blink .eye-open {
+        transform: scaleY(0.12);
+      }
+
+      .pet[data-status="error"] .eye-open {
+        transform: scaleY(0.45);
+      }
+
+      .eye-happy {
+        display: none;
+      }
+
+      .pet[data-status="completed"] .eye-happy {
+        display: inline;
+      }
+
+      .pet[data-status="completed"] .eye-open {
+        display: none;
+      }
+
+      .mouth-frown {
+        display: none;
+      }
+
+      .pet[data-status="error"] .mouth-frown {
+        display: inline;
+      }
+
+      .pet[data-status="error"] .mouth-smile {
+        display: none;
+      }
+
+      .sweat {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .pet[data-status="error"] .sweat {
+        opacity: 0.95;
+      }
+
+      /* ── 钳子与动画 ──────────────────────────────────────── */
+      .claw-l,
+      .claw-r {
+        transform-box: fill-box;
+      }
+
+      .claw-l {
+        transform-origin: 100% 88%;
+      }
+
+      .claw-r {
+        transform-origin: 0% 88%;
+      }
+
+      .pet[data-status="idle"] .mascot-svg {
+        animation: bob 2.9s ease-in-out infinite alternate;
+      }
+
+      .pet[data-status="running"] .mascot-svg {
+        animation: bounce 0.4s ease-in-out infinite alternate;
+      }
+
+      .pet[data-status="running"] .claw-l {
+        animation: tap-l 0.34s ease-in-out infinite alternate;
+      }
+
+      .pet[data-status="running"] .claw-r {
+        animation: tap-r 0.34s ease-in-out infinite alternate;
+      }
+
+      .pet[data-status="awaiting"] .mascot-svg {
+        animation: lean 0.9s ease-in-out infinite alternate;
+      }
+
+      .pet[data-status="awaiting"] .claw-r {
+        animation: wave 0.5s ease-in-out infinite alternate;
+      }
+
+      .pet[data-status="completed"] .mascot-svg {
+        animation: hop 1.25s cubic-bezier(0.3, 1.2, 0.5, 1) infinite;
+      }
+
+      .pet[data-status="completed"] .claw-l {
+        transform: rotate(18deg);
+      }
+
+      .pet[data-status="completed"] .claw-r {
+        transform: rotate(-18deg);
+      }
+
+      .pet[data-status="error"] .mascot-svg {
+        animation: shake 0.4s ease-in-out 2;
+      }
+
+      .pet[data-status="error"] .claw-l {
+        transform: rotate(-8deg);
+      }
+
+      .pet[data-status="error"] .claw-r {
+        transform: rotate(8deg);
+      }
+
+      /* ── 运行中的 ✻ 旋转符 ───────────────────────────────── */
+      .spinner {
+        position: absolute;
+        right: 10px;
+        top: 28px;
+        font-family: var(--symbol);
+        font-size: 19px;
+        line-height: 1;
+        color: var(--orange);
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        text-shadow: 0 0 12px rgba(217, 119, 87, 0.55);
+        pointer-events: none;
+      }
+
+      .pet[data-status="running"] .spinner {
+        opacity: 1;
+        animation: spin 1.05s steps(8) infinite;
+      }
+
+      @keyframes bob {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-2.5px);
+        }
+      }
+
+      @keyframes bounce {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-3.5px);
+        }
+      }
+
+      @keyframes lean {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-1.5px);
+        }
+      }
+
+      @keyframes hop {
+        0%,
+        55%,
+        100% {
+          transform: translateY(0);
+        }
+        25% {
+          transform: translateY(-7px);
+        }
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-2px);
+        }
+        75% {
+          transform: translateX(2px);
+        }
+      }
+
+      @keyframes wave {
+        from {
+          transform: rotate(-22deg);
+        }
+        to {
+          transform: rotate(4deg);
+        }
+      }
+
+      @keyframes tap-l {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(-6deg);
+        }
+      }
+
+      @keyframes tap-r {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(6deg);
+        }
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes bubble-pop {
+        from {
+          transform: translateX(-50%) scale(0.92);
+          opacity: 0.4;
+        }
+        to {
+          transform: translateX(-50%) scale(1);
+          opacity: 1;
+        }
+      }
+
+      /* ── 减少动态效果 ───────────────────────────────────── */
+      body.reduced .mascot-svg,
+      body.reduced .claw-l,
+      body.reduced .claw-r,
+      body.reduced .spinner,
+      body.reduced .bubble {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      body.reduced .eye-open,
+      body.reduced .sweat {
+        transition: none !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .mascot-svg,
+        .claw-l,
+        .claw-r,
+        .spinner,
+        .bubble {
+          animation: none !important;
+          transition: none !important;
+        }
+        .eye-open,
+        .sweat {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pet" id="pet" data-status="idle">
+      <div class="bubble solid" id="bubble" hidden>
+        <span class="bubble-text" id="bubble-text"></span>
+      </div>
+
+      <span class="spinner" id="spinner" aria-hidden="true">✻</span>
+
+      <div class="mascot solid" id="mascot" title="Clawd">
+        <svg
+          class="mascot-svg"
+          viewBox="0 0 30 21"
+          xmlns="http://www.w3.org/2000/svg"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <!-- 地面阴影 -->
+          <ellipse cx="15" cy="19.7" rx="8.6" ry="0.9" fill="#000000" opacity="0.42" />
+
+          <!-- 双钳（臂根被身体压住） -->
+          <g class="claw-l" fill="#d97757">
+            <rect x="1.2" y="7.6" width="2.4" height="1.6" />
+            <rect x="2.6" y="8.8" width="2.4" height="2.2" />
+            <rect x="1.2" y="10.6" width="2.4" height="1.6" />
+          </g>
+          <g class="claw-r" fill="#d97757">
+            <rect x="26.4" y="7.6" width="2.4" height="1.6" />
+            <rect x="25" y="8.8" width="2.4" height="2.2" />
+            <rect x="26.4" y="10.6" width="2.4" height="1.6" />
+          </g>
+
+          <!-- 小短腿 -->
+          <g fill="#a6502f">
+            <rect x="7.2" y="16.2" width="2.4" height="2.8" />
+            <rect x="11.2" y="16.2" width="2.4" height="2.8" />
+            <rect x="16.4" y="16.2" width="2.4" height="2.8" />
+            <rect x="20.4" y="16.2" width="2.4" height="2.8" />
+          </g>
+
+          <!-- 身体 -->
+          <rect x="5" y="4.6" width="20" height="12" fill="#d97757" />
+          <rect x="5" y="13.4" width="20" height="3.2" fill="#c26548" />
+          <rect x="6.4" y="5.4" width="3.4" height="1.3" fill="#e8926f" />
+          <rect x="10.6" y="5.4" width="1.2" height="1.3" fill="#e8926f" opacity="0.85" />
+
+          <!-- 睁眼（会眨眼 / 眯眼） -->
+          <g class="eye-open">
+            <rect x="9.6" y="7.4" width="2.8" height="3.6" fill="#1a1915" />
+            <rect x="10.3" y="8" width="1" height="1" fill="#f5efe4" />
+          </g>
+          <g class="eye-open">
+            <rect x="17.6" y="7.4" width="2.8" height="3.6" fill="#1a1915" />
+            <rect x="18.3" y="8" width="1" height="1" fill="#f5efe4" />
+          </g>
+
+          <!-- 开心眯眼 ^ ^ -->
+          <g class="eye-happy" fill="#1a1915">
+            <rect x="9.5" y="9" width="1.2" height="0.9" />
+            <rect x="10.7" y="8.1" width="1.2" height="0.9" />
+            <rect x="11.9" y="9" width="1.2" height="0.9" />
+          </g>
+          <g class="eye-happy" fill="#1a1915">
+            <rect x="17.5" y="9" width="1.2" height="0.9" />
+            <rect x="18.7" y="8.1" width="1.2" height="0.9" />
+            <rect x="19.9" y="9" width="1.2" height="0.9" />
+          </g>
+
+          <!-- 腮红 -->
+          <rect x="7.6" y="11.7" width="1.8" height="0.9" fill="#ef9e81" />
+          <rect x="20.6" y="11.7" width="1.8" height="0.9" fill="#ef9e81" />
+
+          <!-- 嘴：微笑 / 出错时的撇嘴 -->
+          <g class="mouth-smile">
+            <rect x="13.6" y="12.1" width="2.8" height="0.8" rx="0.4" fill="#8f3e22" />
+          </g>
+          <g class="mouth-frown" fill="#8f3e22">
+            <rect x="13" y="13" width="1.1" height="0.8" rx="0.3" />
+            <rect x="14.1" y="12.4" width="1.8" height="0.8" rx="0.3" />
+            <rect x="15.9" y="13" width="1.1" height="0.8" rx="0.3" />
+          </g>
+
+          <!-- 出错时的汗滴 -->
+          <g class="sweat">
+            <rect x="22.4" y="5.2" width="1.2" height="2" rx="0.5" fill="#86c3cf" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var host = window.mcodeAppearance || null;
+
+        function byId(id) {
+          return document.getElementById(id);
+        }
+
+        var pet = byId('pet');
+        var bubble = byId('bubble');
+        var bubbleText = byId('bubble-text');
+        var mascot = byId('mascot');
+
+        // 状态优先级：awaiting > error > running > completed > idle
+        var RANK = { awaiting: 0, error: 1, running: 2, completed: 3, idle: 4 };
+        var LABELS = {
+          awaiting: '需要你确认',
+          error: '出错了',
+          running: '运行中',
+          completed: '完成 ✓',
+        };
+
+        var sessions = [];
+        var bubbleEnabled = true;
+        var reduced = false;
+        var drag = null;
+        var clickThrough = null;
+        var blinkTimer = null;
+        var blinkOffTimer = null;
+
+        function safeCall(fn, a, b) {
+          if (typeof fn !== 'function') return;
+          try {
+            var result = fn.call(host, a, b);
+            if (result && typeof result.catch === 'function') result.catch(function () {});
+          } catch (error) {
+            /* 宿主拒绝或页面已关闭时静默忽略 */
+          }
+        }
+
+        function pickTop(list) {
+          var best = null;
+          var bestRank = 99;
+          for (var i = 0; i < list.length; i += 1) {
+            var item = list[i];
+            if (!item || typeof item.sessionId !== 'string') continue;
+            var rank = Object.prototype.hasOwnProperty.call(RANK, item.status) ? RANK[item.status] : 4;
+            if (rank < bestRank) {
+              bestRank = rank;
+              best = item;
+            }
+          }
+          return best;
+        }
+
+        function countStatus(list, status) {
+          var n = 0;
+          for (var i = 0; i < list.length; i += 1) {
+            if (list[i] && list[i].status === status) n += 1;
+          }
+          return n;
+        }
+
+        function render() {
+          var top = pickTop(sessions);
+          var status = 'idle';
+          if (top) {
+            status = Object.prototype.hasOwnProperty.call(RANK, top.status) ? top.status : 'idle';
+          }
+          pet.dataset.status = status;
+
+          var label = LABELS[status] || '';
+          if (label && top) {
+            var same = countStatus(sessions, top.status);
+            if (same > 1) label += ' · ' + same;
+          }
+          var showBubble = bubbleEnabled && label !== '';
+          bubbleText.textContent = label;
+          bubble.hidden = !showBubble;
+
+          var title = top && typeof top.title === 'string' && top.title ? top.title : 'Clawd';
+          mascot.setAttribute('title', title.slice(0, 120));
+        }
+
+        function onSessions(list) {
+          if (!Array.isArray(list)) return;
+          sessions = list;
+          render();
+        }
+
+        function applySettings(settings) {
+          if (!settings || typeof settings !== 'object') return;
+          bubbleEnabled = settings['pet-bubble'] !== false;
+          render();
+        }
+
+        function clearBlinkTimers() {
+          if (blinkTimer !== null) {
+            clearTimeout(blinkTimer);
+            blinkTimer = null;
+          }
+          if (blinkOffTimer !== null) {
+            clearTimeout(blinkOffTimer);
+            blinkOffTimer = null;
+          }
+          pet.classList.remove('blink');
+        }
+
+        function scheduleBlink() {
+          if (reduced || blinkTimer !== null) return;
+          blinkTimer = setTimeout(function () {
+            blinkTimer = null;
+            if (reduced) return;
+            var status = pet.dataset.status;
+            if (status === 'completed' || status === 'error') {
+              scheduleBlink();
+              return;
+            }
+            pet.classList.add('blink');
+            blinkOffTimer = setTimeout(function () {
+              blinkOffTimer = null;
+              pet.classList.remove('blink');
+              scheduleBlink();
+            }, 130);
+          }, 2400 + Math.random() * 2800);
+        }
+
+        function setReduced(next) {
+          next = next === true;
+          if (next === reduced) return;
+          reduced = next;
+          document.body.classList.toggle('reduced', reduced);
+          if (reduced) {
+            clearBlinkTimers();
+          } else {
+            scheduleBlink();
+          }
+        }
+
+        function applyAppearance(appearance) {
+          if (!appearance || typeof appearance !== 'object') return;
+          document.body.dataset.mode = appearance.mode === 'light' ? 'light' : 'dark';
+          setReduced(appearance.reducedMotion === true);
+        }
+
+        /* ── 鼠标穿透：透明区域让给桌面，小蟹与气泡可交互 ───── */
+        function setOver(over) {
+          var next = !over;
+          if (next === clickThrough) return;
+          clickThrough = next;
+          if (host) safeCall(host.setClickThrough, next);
+        }
+
+        document.addEventListener('mousemove', function (event) {
+          if (drag) {
+            setOver(true);
+            return;
+          }
+          var el = null;
+          try {
+            el = document.elementFromPoint(event.clientX, event.clientY);
+          } catch (error) {
+            el = null;
+          }
+          setOver(!!(el && el.closest && el.closest('.solid')));
+        });
+
+        document.addEventListener('mouseleave', function () {
+          if (!drag) setOver(false);
+        });
+
+        window.addEventListener('blur', function () {
+          if (!drag) setOver(false);
+        });
+
+        /* ── 点击 / 拖动 ─────────────────────────────────────── */
+        function activate() {
+          if (!host) return;
+          var top = pickTop(sessions);
+          if (top) safeCall(host.openSession, top.sessionId);
+          else safeCall(host.openMainWindow);
+        }
+
+        mascot.addEventListener('pointerdown', function (event) {
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          var winX = Number(window.screenX);
+          var winY = Number(window.screenY);
+          drag = {
+            id: event.pointerId,
+            startX: event.screenX,
+            startY: event.screenY,
+            winX: Number.isFinite(winX) ? winX : null,
+            winY: Number.isFinite(winY) ? winY : null,
+            moved: false,
+          };
+          try {
+            mascot.setPointerCapture(event.pointerId);
+          } catch (error) {
+            /* 忽略 */
+          }
+          event.preventDefault();
+        });
+
+        mascot.addEventListener('pointermove', function (event) {
+          if (!drag || event.pointerId !== drag.id) return;
+          var dx = event.screenX - drag.startX;
+          var dy = event.screenY - drag.startY;
+          if (!drag.moved) {
+            if (Math.sqrt(dx * dx + dy * dy) < 4) return;
+            drag.moved = true;
+            document.body.classList.add('dragging');
+            setOver(true);
+          }
+          if (!host || drag.winX === null || drag.winY === null) return;
+          safeCall(host.moveTo, drag.winX + dx, drag.winY + dy);
+        });
+
+        function endDrag(event) {
+          if (!drag || event.pointerId !== drag.id) return;
+          var wasClick = !drag.moved;
+          drag = null;
+          document.body.classList.remove('dragging');
+          try {
+            mascot.releasePointerCapture(event.pointerId);
+          } catch (error) {
+            /* 忽略 */
+          }
+          if (wasClick) activate();
+        }
+
+        mascot.addEventListener('pointerup', endDrag);
+        mascot.addEventListener('pointercancel', function () {
+          drag = null;
+          document.body.classList.remove('dragging');
+        });
+
+        /* ── 右键菜单 ────────────────────────────────────────── */
+        pet.addEventListener('contextmenu', function (event) {
+          event.preventDefault();
+          if (!host || typeof host.showMenu !== 'function') return;
+          var call = null;
+          try {
+            call = host.showMenu([
+              { id: 'open-main', label: '打开 MiniMax Code' },
+              { id: 'open-settings', label: '打开本插件设置' },
+              { id: 'fill-help', label: '在输入框填入 /help' },
+            ]);
+          } catch (error) {
+            call = null;
+          }
+          if (!call || typeof call.then !== 'function') return;
+          call
+            .then(function (choice) {
+              if (choice === 'open-main') safeCall(host.openMainWindow);
+              else if (choice === 'open-settings') safeCall(host.openSettings);
+              else if (choice === 'fill-help') safeCall(host.fillDraft, '/help');
+            })
+            .catch(function () {});
+        });
+
+        /* ── 初始化 ──────────────────────────────────────────── */
+        document.body.dataset.mode = 'dark';
+        render();
+        scheduleBlink();
+
+        if (host) {
+          setOver(false);
+          try {
+            var settingsCall = host.getSettings();
+            if (settingsCall && typeof settingsCall.then === 'function') {
+              settingsCall.then(applySettings).catch(function () {});
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            var appearanceCall = host.getAppearance();
+            if (appearanceCall && typeof appearanceCall.then === 'function') {
+              appearanceCall.then(applyAppearance).catch(function () {});
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            if (typeof host.onAppearanceChanged === 'function') {
+              host.onAppearanceChanged(function (appearance) {
+                applyAppearance(appearance);
+              });
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            var sessionsCall = host.getSessions();
+            if (sessionsCall && typeof sessionsCall.then === 'function') {
+              sessionsCall.then(onSessions).catch(function () {});
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+          try {
+            if (typeof host.onSessionsChanged === 'function') {
+              host.onSessionsChanged(onSessions);
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+        } else {
+          // 本地直接打开预览时尊重系统减少动态效果设置
+          try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              setReduced(true);
+            }
+          } catch (error) {
+            /* 忽略 */
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
