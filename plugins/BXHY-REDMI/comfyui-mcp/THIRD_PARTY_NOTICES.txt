@@ -1,0 +1,34 @@
+Third-party notices
+===================
+
+GenUI Widget foundation
+-----------------------
+Files under skills/comfyui-mcp-visualizer/references/genui-widget/ are a verbatim copy of the
+MiniMax Code GenUI Widget authoring foundation (protocol mavis.widget.v1), shipped with the
+MiniMax Code plugin-creator tooling. They are reproduced here so the derived Visualizer Skill is
+self-contained, because the Agent Plugins 1.0 package format has no cross-plugin dependency and
+no foundation version lock.
+
+The copy is byte-identical to the foundation as distributed with MiniMax Code. It is
+documentation and authoring guidance only: it contains no executable code, no bundled runtime, and
+no network endpoints. The MiniMax Code desktop application remains the only component that
+executes the mavis.widget.v1 protocol; the host enforces iframe sandboxing, CSP, allowed
+capabilities, output-size limits and protocol validation regardless of what a Skill contains.
+
+The derived Visualizer Skill records this provenance in skills/comfyui-mcp-visualizer/genui.json
+with mode "forked" and a source digest. Updates to the upstream foundation do not silently change
+this copy.
+
+ComfyUI MCP server
+-------------------
+This Plugin configures the official Comfy-Org comfy-mcp server
+(https://github.com/Comfy-Org/comfy-mcp, PyPI package "comfy-mcp"), which is downloaded at runtime
+by uvx and is licensed by its own authors under AGPL-3.0-or-later OR Commercial. That server is
+not redistributed in this package. comfy-cli (https://github.com/Comfy-Org/comfy-cli) is likewise
+an external runtime dependency, not bundled here.
+
+ComfyUI itself
+--------------
+ComfyUI (https://github.com/comfyanonymous/ComfyUI) is an independent project and is not included
+or redistributed by this Plugin. This Plugin only configures a client to talk to an instance you
+already run.

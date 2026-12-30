@@ -1,0 +1,240 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ComfyUI MCP 业务结果数据结构",
+  "description": "本文件描述 comfyui-mcp-visualizer 消费的三类业务结果：出图结果、队列与显存、本地模型资源。所有字段来自 comfy-mcp 0.12.0 实测返回，Widget 只做转换与呈现，不得自行发���业务调用或补造缺失值。",
+  "sourceTools": [
+    "generate_image",
+    "fetch_outputs",
+    "job",
+    "system_stats",
+    "search_models"
+  ],
+  "datasets": {
+    "generations": {
+      "description": "一轮出图的结果集合，由 generate_image 的返回与 fetch_outputs(inline_images=true) 的产物清单合并而成。",
+      "fields": {
+        "prompt_id": {
+          "type": "string",
+          "description": "ComfyUI 任务句柄，稳定标识符，用于 job/fetch_outputs 回查"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "出图提示词原文"
+        },
+        "checkpoint": {
+          "type": "string | null",
+          "description": "使用的底模文件名；为空表示用模板默认底模"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "running",
+            "failed",
+            "cancelled",
+            "timed_out"
+          ],
+          "description": "任务终态；timed_out 表示等待超时但任务仍在跑，不是失败"
+        },
+        "duration_seconds": {
+          "type": "number | null",
+          "description": "端到端耗时（秒），由业务层从提交到完成的墙钟时间得出；无数据则为 null"
+        },
+        "width": {
+          "type": "number | null",
+          "description": "出图宽度（像素）"
+        },
+        "height": {
+          "type": "number | null",
+          "description": "出图高度（像素）"
+        },
+        "outputs": {
+          "type": "array",
+          "description": "产物清单，来自 fetch_outputs 的 structuredContent 清单。",
+          "items": {
+            "path": {
+              "type": "string",
+              "description": "本机产物路径"
+            },
+            "type": {
+              "type": "string",
+              "description": "媒体类型，如 image/png、video/mp4"
+            },
+            "size_bytes": {
+              "type": "number | null",
+              "description": "文件字节数；未知为 null"
+            }
+          }
+        },
+        "error_code": {
+          "type": "string | null",
+          "description": "comfy-cli 归一化错误码，如 server_died；普通节点失败为 null"
+        },
+        "error_message": {
+          "type": "string | null",
+          "description": "面向用户的中文错误摘要，不得包含 traceback 全文或凭据"
+        }
+      },
+      "nullPolicy": "缺失字段一律用 null 并在 UI 省略该行，不得用 0 或空串冒充真实值。"
+    },
+    "queue": {
+      "description": "队列与资源占用，来自 job(action=queue) 与 system_stats。",
+      "fields": {
+        "jobs": {
+          "type": "array",
+          "items": {
+            "prompt_id": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "queued",
+                "completed",
+                "failed",
+                "cancelled"
+              ]
+            },
+            "progress": {
+              "type": "number | null",
+              "description": "0-1 之间的完成度；未知为 null"
+            },
+            "nodes_done": {
+              "type": "number | null",
+              "description": "已完成节点数"
+            },
+            "nodes_total": {
+              "type": "number | null",
+              "description": "总节点数"
+            },
+            "error_code": {
+              "type": "string | null"
+            }
+          }
+        },
+        "devices": {
+          "type": "array",
+          "description": "来自 system_stats.devices。",
+          "items": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "description": "如 cuda"
+            },
+            "vram_total": {
+              "type": "number",
+              "description": "显存总量（字节）"
+            },
+            "vram_free": {
+              "type": "number",
+              "description": "显存空闲（字节）"
+            }
+          }
+        },
+        "system": {
+          "type": "object",
+          "properties": {
+            "ram_total": {
+              "type": "number",
+              "description": "系统内存总量（字节）"
+            },
+            "ram_free": {
+              "type": "number",
+              "description": "系统内存空闲（字节）"
+            },
+            "comfyui_version": {
+              "type": "string"
+            },
+            "os": {
+              "type": "string"
+            }
+          },
+          "forbiddenFields": [
+            "argv",
+            "comfy_package_versions",
+            "python_version",
+            "pytorch_version"
+          ],
+          "forbiddenReason": "argv 是 ComfyUI 完整启动命令行，可能携带令牌与密钥，任何情况下不得进入 Widget 数据。"
+        }
+      }
+    },
+    "models": {
+      "description": "本地模型资源，来自 search_models 的三种模式。",
+      "fields": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "folders",
+            "folder",
+            "query"
+          ],
+          "description": "search_models 的返回模式，决定 rows/files 哪个字段有值"
+        },
+        "folders": {
+          "type": "array",
+          "description": "仅 mode=folders 时有值。",
+          "items": {
+            "name": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number | null",
+              "description": "该目录下的文件数；未单独查询时为 null"
+            }
+          }
+        },
+        "files": {
+          "type": "array",
+          "description": "仅 mode=folder 时有值，元素只有 name 与 pathIndex。",
+          "items": {
+            "name": {
+              "type": "string"
+            },
+            "pathIndex": {
+              "type": "number"
+            },
+            "folder": {
+              "type": "string | null"
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "description": "仅 mode=query 时有值。",
+          "items": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "description": "如 checkpoints、loras、custom_nodes"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "base_model": {
+              "type": "string | null"
+            },
+            "size": {
+              "type": "number | null",
+              "description": "字节数；未登记时为 null"
+            }
+          }
+        }
+      },
+      "notes": "search_models 只返回文件名，不含 base-model / 哈希 / 描述等登记信息；缺失不代表不存在。"
+    }
+  },
+  "provenance": {
+    "source": "comfy-mcp 0.12.0 (github.com/Comfy-Org/comfy-mcp) 经本机 ComfyUI 0.48.2 实测返回",
+    "collectedAt": "业务层调用工具的时刻",
+    "target": "本机 ComfyUI，除非设置 COMFYUI_URL / COMFYUI_HOST 指向远程实例"
+  }
+}

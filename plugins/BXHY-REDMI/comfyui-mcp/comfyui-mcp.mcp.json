@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "comfy-mcp": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["comfy-mcp"],
+      "env": {},
+      "description": "官方 ComfyUI MCP（github.com/Comfy-Org/comfy-mcp）：驱动本机 ComfyUI（默认 127.0.0.1:8188）生成图像、视频、音频与 3D，搜索模型、节点与模板，构建并运行工作流。需要 PATH 中可解析 uvx；生成类工具另需 comfy-cli 与运行中的 ComfyUI；可用 COMFYUI_URL 指向远程 ComfyUI。",
+      "timeout": 30000
+    }
+  }
+}
