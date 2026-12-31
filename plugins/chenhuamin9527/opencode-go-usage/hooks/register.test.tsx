@@ -2,6 +2,7 @@ import {
   expect,
   findAll,
   find,
+  listCommands,
   mount,
   press,
   runCommand,
@@ -67,6 +68,15 @@ test('the band can be dismissed and restored with /opencode-go show', async () =
   const hidden = await runCommand(site, 'opencode-go', 'hide');
   expect(hidden.text).toMatch(/已隐藏/);
   expect(find(site, { text: 'OpenCode Go' })).not.toBeDefined();
+  unmount(site);
+});
+
+test('/opencode-go advertises refresh, hide and show in its argument hint', async () => {
+  const site = await mount({ register, site: 'above-prompt', mcp: () => okResult() });
+  const commands = await listCommands(site);
+  const command = commands.find((item) => item.name === 'opencode-go');
+  expect(command).toBeDefined();
+  expect(command?.argumentHint).toBe('[refresh|hide|show]');
   unmount(site);
 });
 

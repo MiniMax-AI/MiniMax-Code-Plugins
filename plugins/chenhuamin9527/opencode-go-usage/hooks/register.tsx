@@ -321,8 +321,8 @@ export const register: Register = (on) => {
     try {
       await ctx.command.register({
         name: 'opencode-go',
-        description: '查看 OpenCode Go 套餐的 5 小时、每周、每月额度',
-        argumentHint: '[refresh]',
+        description: '查看 OpenCode Go 套餐额度；可刷新、隐藏或恢复状态栏',
+        argumentHint: '[refresh|hide|show]',
       });
     } catch (error) {
       console.warn(String(error));
@@ -396,6 +396,7 @@ export const register: Register = (on) => {
         key: 'refresh',
         label: '刷新',
         icon: 'refresh',
+        variant: 'plain',
         disabled: snapshot.refreshing,
         onPress: async () => {
           if (ctx.state.get('snapshot').refreshing) return;
