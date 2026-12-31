@@ -1,6 +1,6 @@
 import { expect, find, findAll, mount, press, test } from '@minimax/mcode-plugin-extension/testing';
 
-import { estimateFormula, register, subsScopeText } from './register';
+import { estimateFormula, register, subsScopeLines } from './register';
 import { isDefaultModel } from './state';
 import { estimate, fmtMoney, priceOf } from './pricing';
 
@@ -777,13 +777,16 @@ test('the formula names the models it could not price', () => {
 
 test('the line above the composer says what the estimate covers', () => {
   // 开着「含子会话」：写清有几条子会话、共计多少 token、子会话自己占多少。
-  expect(subsScopeText(true, 3, 18070000, 2100000)).toBe(
-    '含 3 条子会话，共计 18.07M token；子会话自身 2.10M token',
-  );
+  expect(subsScopeLines(true, 3, 18070000, 2100000)).toEqual([
+    '含 3 条子会话，共计 18.07M token',
+    '子会话自身 2.10M token',
+  ]);
   // 关掉：说不含子会话，不写「含 0 条」。
-  expect(subsScopeText(false, 3, 15970000, 2100000)).toBe('不含子会话，共计 15.97M token');
+  expect(subsScopeLines(false, 3, 15970000, 2100000)).toEqual([
+    '不含子会话，共计 15.97M token',
+  ]);
   // 本来就没有子会话：直说没有。
-  expect(subsScopeText(true, 0, 15970000, 0)).toBe('没有子会话，共计 15.97M token');
+  expect(subsScopeLines(true, 0, 15970000, 0)).toEqual(['没有子会话，共计 15.97M token']);
 });
 
 test('a report saved by an older version still renders', async () => {

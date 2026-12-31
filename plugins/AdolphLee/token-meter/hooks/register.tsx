@@ -233,15 +233,19 @@ function shortModel(model: string): string {
 // 输入框上方那行「预估」悬停时的一句话：这笔钱覆盖的范围。
 // 开着「含子会话」时写清子会话有几条、它们自己占多少；
 // 关掉时就说这个数不含子会话。算式不在这里展开，展开在面板里。
-export function subsScopeText(
+// 返回两行而不是一长句：气泡是定宽的，让它自己断行会断得难看。
+export function subsScopeLines(
   includeSubs: boolean,
   childCount: number,
   scopeTokens: number,
   subsTokens: number,
-): string {
-  if (!includeSubs) return `不含子会话，共计 ${fmtM(scopeTokens)} token`;
-  if (childCount <= 0) return `没有子会话，共计 ${fmtM(scopeTokens)} token`;
-  return `含 ${childCount} 条子会话，共计 ${fmtM(scopeTokens)} token；子会话自身 ${fmtM(subsTokens)} token`;
+): string[] {
+  if (!includeSubs) return [`不含子会话，共计 ${fmtM(scopeTokens)} token`];
+  if (childCount <= 0) return [`没有子会话，共计 ${fmtM(scopeTokens)} token`];
+  return [
+    `含 ${childCount} 条子会话，共计 ${fmtM(scopeTokens)} token`,
+    `子会话自身 ${fmtM(subsTokens)} token`,
+  ];
 }
 
 function message(error: unknown): string {
@@ -738,6 +742,9 @@ export const register: Register = (on) => {
             bottom: '100%',
             left: 0,
             marginBottom: '1',
+            // 定宽：不定宽的话，气泡会缩到触发词「预估 ¥xx」那么窄，
+            // 一个字一个字地换行。
+            width: 360,
             maxWidth: 520,
             padding: '2',
             radius: 'sm',
@@ -745,13 +752,17 @@ export const register: Register = (on) => {
             background: '#1f2023',
             display: 'none',
             hover: { display: 'flex' },
-            children: [
-              Text({
-                size: 'sm',
-                tone: '#f4f4f5',
-                children: subsScopeText(includeSubs, childCount, scopeTokens, subsTokens),
-              }),
-            ],
+            direction: 'column',
+            gap: '1',
+            children: subsScopeLines(includeSubs, childCount, scopeTokens, subsTokens).map(
+              (line, i) =>
+                Text({
+                  key: `scope-${i}`,
+                  size: 'sm',
+                  tone: '#f4f4f5',
+                  children: line,
+                }),
+            ),
           });
           const estimateTrigger = Text({
             key: 'band-estimate',
@@ -931,6 +942,9 @@ export const register: Register = (on) => {
       bottom: '100%',
       right: 0,
       marginBottom: '1',
+      // 定宽：不定宽的话，气泡会缩到触发词「预估 ¥xx」那么窄，
+      // 一行算式断成好几截。
+      width: 420,
       maxWidth: 520,
       padding: '2',
       radius: 'sm',
@@ -1007,6 +1021,8 @@ export const register: Register = (on) => {
         bottom: '100%',
         left: 0,
         marginBottom: '1',
+        // 定宽：不定宽的话，气泡会缩到触发词（那行发言摘要）那么窄。
+        width: 380,
         maxWidth: 520,
         padding: '2',
         radius: 'sm',
