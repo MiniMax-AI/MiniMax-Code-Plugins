@@ -779,7 +779,7 @@ test('the line above the composer says what the estimate covers', () => {
   // 开着「含子会话」：写清有几条子会话、共计多少 token、子会话自己占多少。
   expect(subsScopeLines(true, 3, 18070000, 2100000)).toEqual([
     '含 3 条子会话，共计 18.07M token',
-    '子会话自身 2.10M token',
+    '其中子会话占 2.10M token',
   ]);
   // 关掉：说不含子会话，不写「含 0 条」。
   expect(subsScopeLines(false, 3, 15970000, 2100000)).toEqual([

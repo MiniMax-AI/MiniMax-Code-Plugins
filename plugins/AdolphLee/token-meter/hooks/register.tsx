@@ -244,7 +244,7 @@ export function subsScopeLines(
   if (childCount <= 0) return [`没有子会话，共计 ${fmtM(scopeTokens)} token`];
   return [
     `含 ${childCount} 条子会话，共计 ${fmtM(scopeTokens)} token`,
-    `子会话自身 ${fmtM(subsTokens)} token`,
+    `其中子会话占 ${fmtM(subsTokens)} token`,
   ];
 }
 
@@ -743,8 +743,9 @@ export const register: Register = (on) => {
             left: 0,
             marginBottom: '1',
             // 定宽：不定宽的话，气泡会缩到触发词「预估 ¥xx」那么窄，
-            // 一个字一个字地换行。
-            width: 360,
+            // 一个字一个字地换行。260 是照着第一行最长时（约 230px）留一点余量定的，
+            // 再宽右边就空出一大块。
+            width: 260,
             maxWidth: 520,
             padding: '2',
             radius: 'sm',
