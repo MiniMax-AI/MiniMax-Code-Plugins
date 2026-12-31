@@ -29,8 +29,6 @@ export type Round = UsageTotal & {
   sinceLabel: string;
   sessions: number;
   models: ModelRow[];
-  // 同一轮只算主会话的按模型分布，开关切换时用这份。
-  rootModels: ModelRow[];
   // 同一轮只算主会话的数字（不含子代理），供开关切换。
   root: UsageTotal;
 };

@@ -273,7 +273,6 @@ function reportRound(sessionId) {
     output: 0,
     cacheRead: 0,
     models: [],
-    rootModels: [],
   };
   if (!since) return base;
 
@@ -314,25 +313,6 @@ function reportRound(sessionId) {
     cacheRead: num(row.cache_read),
   }));
 
-  // 只算主会话的按模型分布：开关关掉时也要能折出预估。
-  const rootModels = query(`select u.model,
-                                   count(*) calls,
-                                   coalesce(sum(u.input_tokens),0) input,
-                                   coalesce(sum(u.output_tokens),0) output,
-                                   coalesce(sum(u.cache_read_tokens),0) cache_read
-                              from local_runtime_token_usage u
-                             where u.session_id='${sessionId}'
-                               and u.ts >= ${since}
-                               and u.model is not null
-                             group by u.model
-                             order by (sum(u.input_tokens) + sum(u.output_tokens)) desc`).map((row) => ({
-    model: String(row.model ?? ''),
-    calls: num(row.calls),
-    input: num(row.input),
-    output: num(row.output),
-    cacheRead: num(row.cache_read),
-  }));
-
   return {
     ...base,
     sessions: num(totals?.sessions),
@@ -341,7 +321,6 @@ function reportRound(sessionId) {
     output: num(totals?.output),
     cacheRead: num(totals?.cache_read),
     models,
-    rootModels,
     root: {
       calls: num(rootTotals?.calls),
       input: num(rootTotals?.input),

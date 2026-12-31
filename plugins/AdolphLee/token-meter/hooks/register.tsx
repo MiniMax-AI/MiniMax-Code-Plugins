@@ -26,10 +26,21 @@ const REFRESH_GAP_MS = 5000;
 const MAX_CALLS_PER_MINUTE = 40;
 const callTimes: number[] = [];
 
+// 宿主那 60 次是按插件算的，跨会话一起数。这边每个会话各有一份计数，
+// 几百个会话一起来读，整个插件就超了。撞上限不硬撞：退避一分钟再试，
+// 否则每 5 秒撞一次，越撞越恢复不了，屏上的数字就一直停在旧快照。
+const RATE_LIMIT_BACKOFF_MS = 60_000;
+let rateLimitedUntil = 0;
+
 // 距离现在一分钟内的调用次数。
 function callsInLastMinute(now: number): number {
   while (callTimes.length > 0 && now - callTimes[0] > 60000) callTimes.shift();
   return callTimes.length;
+}
+
+// 撞的是宿主那个每分钟 60 次的上限。
+function isRateLimited(error: unknown): boolean {
+  return message(error).includes('exceeded 60 per minute');
 }
 
 // 「原理」那一页的正文。
@@ -72,7 +83,7 @@ const PRINCIPLE = `**面板上的三个数**
 
 合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。鼠标悬在「预估」上，会列出这笔钱逐项怎么算的。
 
-输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。它末尾那个「预估」算的是本轮这一次的花销，算法与口径一样；逐项算式在面板里那个「预估」上悬停看。
+输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
@@ -198,7 +209,6 @@ const EMPTY: Report = {
     sinceLabel: '',
     sessions: 0,
     models: [],
-    rootModels: [],
   },
 };
 
@@ -341,13 +351,12 @@ function parseReport(raw: string): Report {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return EMPTY;
-    // 老版本存下来的 report 里没有 round.rootModels，兜底补齐，
-    // 不然把「含子会话」关掉时 band 那一行会炸。
+    // 老版本存下来的 report 可能缺 round 里的字段，兜底补齐，别让渲染炸。
     const round = { ...EMPTY.round, ...(parsed.round ?? {}) };
     return {
       ...EMPTY,
       ...parsed,
-      round: { ...round, models: round.models ?? [], rootModels: round.rootModels ?? [] },
+      round: { ...round, models: round.models ?? [] },
     };
   } catch {
     return EMPTY;
@@ -608,15 +617,21 @@ export const register: Register = (on) => {
   // 失败时只写 error，保留上一次的好数据——偶尔一次限流不该把数字清空。
   on('session.start', async (ctx) => {
     const now = ctx.clock.now();
-    if (callsInLastMinute(now) >= MAX_CALLS_PER_MINUTE) return;
-    callTimes.push(now);
-    lastFetchAt = now;
-    try {
-      const result = await ctx.mcp.call('usage', 'report', { sessionId: ctx.session.id, turns: 50 });
-      await ctx.state.set('report', JSON.stringify(toReport(result)));
-      await ctx.state.set('error', '');
-    } catch (error) {
-      await ctx.state.set('error', message(error) || '读取账本失败');
+    if (now < rateLimitedUntil) {
+      // 刚被限流，退避中。这一分钟里不读账本，但收藏照读（store 不占额度）。
+    } else if (callsInLastMinute(now) >= MAX_CALLS_PER_MINUTE) {
+      // 本会话一分钟读太多次了，这次不读。
+    } else {
+      callTimes.push(now);
+      lastFetchAt = now;
+      try {
+        const result = await ctx.mcp.call('usage', 'report', { sessionId: ctx.session.id, turns: 50 });
+        await ctx.state.set('report', JSON.stringify(toReport(result)));
+        await ctx.state.set('error', '');
+      } catch (error) {
+        if (isRateLimited(error)) rateLimitedUntil = now + RATE_LIMIT_BACKOFF_MS;
+        await ctx.state.set('error', message(error) || '读取账本失败');
+      }
     }
 
     // 收藏清单从 store 读进来（store 是跨会话的）。读 store 不占额度。
@@ -641,6 +656,7 @@ export const register: Register = (on) => {
   // 账本在每轮结束与压缩提交后落账；密集时按间隔与每分钟上限节流。
   on('session.measure', async (ctx) => {
     const now = ctx.clock.now();
+    if (now < rateLimitedUntil) return;
     if (now - lastFetchAt < REFRESH_GAP_MS) return;
     if (callsInLastMinute(now) >= MAX_CALLS_PER_MINUTE) return;
     callTimes.push(now);
@@ -650,6 +666,7 @@ export const register: Register = (on) => {
       await ctx.state.set('report', JSON.stringify(toReport(result)));
       await ctx.state.set('error', '');
     } catch (error) {
+      if (isRateLimited(error)) rateLimitedUntil = now + RATE_LIMIT_BACKOFF_MS;
       await ctx.state.set('error', message(error) || '读取账本失败');
     }
   });
@@ -677,15 +694,16 @@ export const register: Register = (on) => {
             children: `输入${fmtM(scope.input)} 输出${fmtM(scope.output)} 缓存 ${fmtM(scope.cacheRead)}`,
           }),
         );
-        // 预估金额：跟面板同一套算法，也跟「含子会话」开关走同一份数据。
-        // 这行是总结，不展开算式，算式在面板里那个「预估」上悬停看。
-        const roundRows = includeSubs ? round.models : round.rootModels ?? [];
-        const roundCost = estimate(roundRows);
+        // 预估金额：这个会话一共折成多少钱，与面板合计行同一个数，
+        // 也跟「含子会话」开关走同一份数据。这行是总结，不展开算式，
+        // 算式在面板里那个「预估」上悬停看。
+        const sessionRows = includeSubs ? report.modelsTree : report.models;
+        const sessionCost = estimate(sessionRows);
         const roundCostText =
-          roundRows.length === 0
+          sessionRows.length === 0
             ? ''
-            : roundCost.total > 0
-              ? `预估 ¥${fmtMoney(roundCost.total)}`
+            : sessionCost.total > 0
+              ? `预估 ¥${fmtMoney(sessionCost.total)}`
               : '预估 无法估算';
         if (roundCostText) {
           left.push(
@@ -781,6 +799,10 @@ export const register: Register = (on) => {
               icon: 'refresh',
               onPress: async () => {
                 const now = ctx.clock.now();
+                if (now < rateLimitedUntil) {
+                  await ctx.ui.toast('刚被限流，等一分钟再按刷新');
+                  return;
+                }
                 callTimes.push(now);
                 lastFetchAt = now;
                 let failed = '';
@@ -793,6 +815,7 @@ export const register: Register = (on) => {
                   await ctx.state.set('error', '');
                 } catch (error) {
                   failed = message(error) || '读取账本失败';
+                  if (isRateLimited(error)) rateLimitedUntil = now + RATE_LIMIT_BACKOFF_MS;
                   await ctx.state.set('error', failed);
                 }
                 await ctx.ui.toast(failed ? `读取失败：${failed}` : '已刷新');

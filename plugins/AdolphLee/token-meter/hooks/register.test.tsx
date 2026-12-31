@@ -69,16 +69,6 @@ function reportText(round: Record<string, unknown> = {}, top: Record<string, unk
           cacheRead: 2400,
         },
       ],
-      // 同一轮只算主会话的按模型分布。
-      rootModels: [
-        {
-          model: 'minimax/MiniMax-M3.1-Flash',
-          calls: 3,
-          input: 300,
-          output: 60,
-          cacheRead: 2400,
-        },
-      ],
       ...round,
     },
     ...top,
@@ -136,7 +126,8 @@ test('the band asks for a full-width line and counts the latest round', async ()
   // The headline is the round, not the whole session.
   expect(find(site, { text: '输入300 输出60 缓存 2.40k' })).toBeDefined();
   // band 那行现在是四个字段：输入、输出、缓存、预估金额。
-  expect(find(site, { text: '预估 ¥0.0008' })).toBeDefined();
+  // 预估是整个会话的钱，与面板合计行同一个数。
+  expect(find(site, { text: '预估 ¥0.0098' })).toBeDefined();
   expect(find(site, { text: '3 次调用' })).not.toBeDefined();
   // 这行是四个字段的总结，模型名不在这儿显示。
   expect(find(site, { text: 'MiniMax-M3.1-Flash' })).not.toBeDefined();
@@ -784,10 +775,10 @@ test('the formula names the models it could not price', () => {
   expect(lines.includes('合计 ¥3.20')).toBe(false);
 });
 
-test('a report saved before rootModels existed still renders', async () => {
-  // 老版本存进 state 的 report 没有 round.rootModels：兜底补齐，别让 band 崩。
+test('a report saved by an older version still renders', async () => {
+  // 老版本存进 state 的 report 可能缺 round 里的字段：兜底补齐，别让 band 崩。
   const old = JSON.parse(reportText());
-  delete old.round.rootModels;
+  delete old.round.models;
   const oldText = JSON.stringify(old);
   const site = await mount({
     register,
@@ -797,5 +788,5 @@ test('a report saved before rootModels existed still renders', async () => {
   });
 
   expect(find(site, { text: '输入300 输出60 缓存 2.40k' })).toBeDefined();
-  expect(find(site, { text: '预估 ¥0.0008' })).toBeDefined();
+  expect(find(site, { text: '预估 ¥0.0098' })).toBeDefined();
 });
