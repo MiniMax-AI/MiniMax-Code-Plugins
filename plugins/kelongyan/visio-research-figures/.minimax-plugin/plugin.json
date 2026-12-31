@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "name": "visio-research-figures",
+  "displayName": "Visio 科研绘图",
+  "version": "1.1.0",
+  "description": "用 Microsoft Visio 绘制深度学习论文级科研插图：网络结构图、训练流程、消融示意，导出 .vsdx 源文件与 LaTeX 可用的 SVG、300/600 dpi PNG，并附印刷适配检查卡片。",
+  "author": "kelongyan",
+  "icon": "icon.png",
+  "darkIcon": "icon-dark.png",
+  "category": "Design & Sites",
+  "exampleQueries": [
+    "帮我用 Visio 画一张行人重识别模型的整体结构图",
+    "把这个消融实验流程画成论文插图，导出 SVG 和 600 dpi PNG",
+    "生成一个 ReID 训练管线图，包含主干、分类头和度量学习分支"
+  ],
+  "apps": [
+    "github.app.json"
+  ],
+  "mcpServers": [
+    "visio-figures.mcp.json"
+  ],
+  "skills": [
+    "skills/reid-figure/SKILL.md",
+    "skills/reid-figure-visualizer/SKILL.md"
+  ],
+  "agents": [
+    "agents/figure-reviewer.md"
+  ]
+}

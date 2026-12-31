@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReID figure print-fit result",
+  "description": "Structured result produced by the reid-figure business flow and consumed by the reid-figure-visualizer Widget. All lengths are inches, all point sizes are PostScript points at the figure's own scale, before any print scaling.",
+  "type": "object",
+  "required": ["figure", "targets", "thresholds"],
+  "properties": {
+    "figure": {
+      "type": "object",
+      "required": ["id", "canvas", "blocks"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier of the figure specification, e.g. the output basename. Used to refer to the exact source row in a follow-up.",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "description": "Human readable figure title. May be absent; the Widget shows the id instead."
+        },
+        "canvas": {
+          "type": "object",
+          "required": ["width_in", "height_in"],
+          "properties": {
+            "width_in": { "type": "number", "exclusiveMinimum": 0, "description": "Canvas width in inches, the surface the blocks were laid out on." },
+            "height_in": { "type": "number", "exclusiveMinimum": 0, "description": "Canvas height in inches." }
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Every drawn block. The Widget uses only the style fields listed below.",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "label": { "type": "string" },
+              "style": {
+                "type": "object",
+                "properties": {
+                  "font_size_pt": { "type": "number", "exclusiveMinimum": 0, "description": "Label font size in points. Null means the block carries no text and is ignored by the font check." },
+                  "stroke_width_pt": { "type": "number", "exclusiveMinimum": 0, "description": "Border weight in points. Null means the block has no border and is ignored by the line check." }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "description": "Print columns the figure is tested against.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "width_in"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "description": "Target name shown to the user, e.g. IEEE 单栏." },
+          "width_in": { "type": "number", "exclusiveMinimum": 0, "description": "Print column width in inches. IEEE single column is 3.5, double column is 7.0." },
+          "max_height_in": { "type": "number", "exclusiveMinimum": 0, "description": "Maximum printable height in inches for this target. Optional; when absent the height check is skipped." }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": ["min_font_pt", "min_line_pt"],
+      "properties": {
+        "min_font_pt": { "type": "number", "exclusiveMinimum": 0, "description": "Legibility floor for printed text in points. 6 is the floor for a printed paper figure." },
+        "min_line_pt": { "type": "number", "exclusiveMinimum": 0, "description": "Legibility floor for printed line weight in points. 0.5 is the floor." }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "Optional short caveats shown as a single line, e.g. that the figure was checked against the repository rather than the paper.",
+      "items": { "type": "string" }
+    }
+  }
+}

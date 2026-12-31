@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "visio-figures": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./server.js"
+      ],
+      "env": {},
+      "description": "Create and export publication-ready research figures with Microsoft Visio (architecture diagrams for deep-learning papers).",
+      "timeout": 180000
+    }
+  }
+}
