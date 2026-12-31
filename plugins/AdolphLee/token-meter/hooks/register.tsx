@@ -85,7 +85,7 @@ const PRINCIPLE = `**面板上的三个数**
 
 合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。鼠标悬在「预估」上，会列出这笔钱逐项怎么算的。
 
-输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。输入框上方那个「预估」悬停只给一句话：这笔钱覆盖的范围——含几条子会话、共计多少 token；「含子会话」关掉时就说这个数不含子会话。
+输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。输入框上方那个「预估」悬停只给一句话：这笔钱覆盖的范围——含几条子会话、共计多少 token；「含子会话」关掉时就说这个数不含子会话。这句话里的 token 数与面板合计行取自同一批账本行。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
@@ -724,13 +724,15 @@ export const register: Register = (on) => {
         if (roundCostText) {
           // 悬在「预估」上的一句话：这笔钱覆盖的范围。
           // 算式在面板里那个「预估」上悬停看，这里只说范围。
-          // token 口径跟这行钱对齐：按同一批按模型的行加出来的。
+          // token 口径跟面板合计行一样（主会话或整棵树的账本行），
+          // 这样两处显示的数天生对得上。
           const childCount = Math.max(0, (report.tree?.sessions ?? 0) - 1);
-          const scopeRows = includeSubs ? report.modelsTree : report.models;
-          const sumTokens = (rows: ModelRow[]): number =>
-            rows.reduce((sum, row) => sum + row.input + row.output + row.cacheRead, 0);
-          const scopeTokens = sumTokens(scopeRows);
-          const subsTokens = Math.max(0, sumTokens(report.modelsTree) - sumTokens(report.models));
+          const treeTokens =
+            (report.tree?.input ?? 0) + (report.tree?.output ?? 0) + (report.tree?.cacheRead ?? 0);
+          const mainTokens =
+            (report.total?.input ?? 0) + (report.total?.output ?? 0) + (report.total?.cacheRead ?? 0);
+          const scopeTokens = includeSubs ? treeTokens : mainTokens;
+          const subsTokens = Math.max(0, treeTokens - mainTokens);
           const scopeTip = Box({
             position: 'absolute',
             bottom: '100%',
