@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "visio-research-figures",
+  "version": "1.1.0",
+  "description": "Draw publication-ready architecture and pipeline figures for deep-learning papers with Microsoft Visio, exporting editable .vsdx source plus LaTeX-ready SVG and 300/600 dpi PNG, with a print-fit check that catches unreadable type before rendering.",
+  "author": {
+    "name": "kelongyan",
+    "url": "https://github.com/kelongyan"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax-code",
+    "plugin",
+    "visio",
+    "figure",
+    "diagram",
+    "deep-learning",
+    "person-re-identification"
+  ]
+}
