@@ -134,7 +134,7 @@ test('the band asks for a full-width line and counts the latest round', async ()
   expect(row.props.width).toBe('100%');
 
   // The headline is the round, not the whole session.
-  expect(find(site, { text: '输入300 输出60 缓存 0.0024M' })).toBeDefined();
+  expect(find(site, { text: '输入300 输出60 缓存 2.40k' })).toBeDefined();
   // band 那行现在是四个字段：输入、输出、缓存、预估金额。
   expect(find(site, { text: '预估 ¥0.0008' })).toBeDefined();
   expect(find(site, { text: '3 次调用' })).not.toBeDefined();
@@ -297,7 +297,7 @@ test('the detail lists the main session only and folds child sessions into the t
   expect(texts(site).some((t) => t.includes('侧边对话 ·'))).toBe(false);
 
   // 子会话的消耗仍然进合计与按模型。
-  expect(find(site, { text: '输入0.01M 输出700 缓存读 0.02M · 20 次调用' })).toBeDefined();
+  expect(find(site, { text: '输入5.00k 输出700 缓存读 0.02M · 20 次调用' })).toBeDefined();
   expect(texts(site).some((t) => t.includes('+ 1 个子会话'))).toBe(true);
 
   // 明细里说清楚子会话的轮次去了哪儿。
@@ -314,7 +314,7 @@ test('a round shows the model, its usage and the call count', async () => {
     mcp: () => ({ content: [{ type: 'text', text: reportText() }] }),
   });
 
-  expect(find(site, { text: '输入300 输出60 缓存 0.0024M · 3 次调用' })).toBeDefined();
+  expect(find(site, { text: '输入300 输出60 缓存 2.40k · 3 次调用' })).toBeDefined();
 });
 
 test('the row marks the model the session is running as default', async () => {
@@ -534,16 +534,16 @@ test('the child-session switch changes what the totals count', async () => {
   });
 
   // 关：只算主会话。
-  expect(find(off, { text: '输入0.0010M 输出200 缓存读 0.01M · 9 次调用' })).toBeDefined();
-  expect(find(off, { text: '输入0.0010M 输出200 缓存 0.01M · 9 次调用' })).toBeDefined();
-  expect(find(off, { text: '输入200 输出40 缓存 0.0016M · 2 次调用' })).toBeDefined();
+  expect(find(off, { text: '输入1.00k 输出200 缓存读 9.00k · 9 次调用' })).toBeDefined();
+  expect(find(off, { text: '输入1.00k 输出200 缓存 9.00k · 9 次调用' })).toBeDefined();
+  expect(find(off, { text: '输入200 输出40 缓存 1.60k · 2 次调用' })).toBeDefined();
   expect(texts(off).some((t) => t.includes('+ 1 个子会话'))).toBe(false);
-  expect(find(off, { text: '未计入 1 个子会话：输入0.01M 输出700 缓存 0.02M' })).toBeDefined();
+  expect(find(off, { text: '未计入 1 个子会话：输入5.00k 输出700 缓存 0.02M' })).toBeDefined();
 
   // 开：主会话加上子会话，按模型各行也跟着变。
-  expect(find(on, { text: '输入0.01M 输出700 缓存读 0.02M · 20 次调用' })).toBeDefined();
-  expect(find(on, { text: '输入0.01M 输出700 缓存 0.02M · 20 次调用' })).toBeDefined();
-  expect(find(on, { text: '输入300 输出60 缓存 0.0024M · 3 次调用' })).toBeDefined();
+  expect(find(on, { text: '输入5.00k 输出700 缓存读 0.02M · 20 次调用' })).toBeDefined();
+  expect(find(on, { text: '输入5.00k 输出700 缓存 0.02M · 20 次调用' })).toBeDefined();
+  expect(find(on, { text: '输入300 输出60 缓存 2.40k · 3 次调用' })).toBeDefined();
   expect(texts(on).some((t) => t.includes('+ 1 个子会话'))).toBe(true);
   expect(find(on, { text: '已计入 1 个子会话（子代理与侧边对话）' })).toBeDefined();
 });
@@ -682,7 +682,7 @@ test('the favorites page lists a favorited session with its numbers', async () =
   expect(find(site, { text: '收藏（1）' })).toBeDefined();
   expect(find(site, { text: '一个重要会话' })).toBeDefined();
   expect(find(site, { text: 'mvs_fav1' })).toBeDefined();
-  expect(find(site, { text: '输入0.0010M 输出200 缓存 0.01M · 12 次调用 · 3 轮' })).toBeDefined();
+  expect(find(site, { text: '输入1.00k 输出200 缓存 9.00k · 12 次调用 · 3 轮' })).toBeDefined();
   expect(find(site, { type: 'Input' })).toBeDefined();
 });
 
@@ -782,4 +782,20 @@ test('the formula names the models it could not price', () => {
 
   expect(lines.includes('没有公开单价：Some-New-Model')).toBe(true);
   expect(lines.includes('合计 ¥3.20')).toBe(false);
+});
+
+test('a report saved before rootModels existed still renders', async () => {
+  // 老版本存进 state 的 report 没有 round.rootModels：兜底补齐，别让 band 崩。
+  const old = JSON.parse(reportText());
+  delete old.round.rootModels;
+  const oldText = JSON.stringify(old);
+  const site = await mount({
+    register,
+    site: 'above-prompt',
+    state: { report: oldText },
+    mcp: () => ({ content: [{ type: 'text', text: oldText }] }),
+  });
+
+  expect(find(site, { text: '输入300 输出60 缓存 2.40k' })).toBeDefined();
+  expect(find(site, { text: '预估 ¥0.0008' })).toBeDefined();
 });

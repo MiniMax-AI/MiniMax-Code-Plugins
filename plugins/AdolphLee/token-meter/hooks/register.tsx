@@ -66,7 +66,7 @@ const PRINCIPLE = `**面板上的三个数**
 - 输出：模型写出来的内容
 - 缓存读：命中已有上下文、被重读的那部分
 
-三项都是实际消耗的 token，都会计入消耗量。数字统一用 M 单位，给两位小数（4.00M、0.82M）；不到 0.01M 的才多给几位，免得全是 0.00M 看不出差别。
+三项都是实际消耗的 token，都会计入消耗量。数字最多两位小数，单位按量级挑：1 万以上用 M（4.00M、0.02M），1 千以上用 k（5.00k），再小给原数（300）。
 
 **「预估」是什么**
 
@@ -198,20 +198,17 @@ const EMPTY: Report = {
     sinceLabel: '',
     sessions: 0,
     models: [],
+    rootModels: [],
   },
 };
 
-// 用量统一用 M 单位：过百万给 2 位小数，不到百万给 4 位小数（174.9k 记成 0.1749M）。
+// 数字写法：最多两位小数，单位按量级挑。
+// 1 万以上用 M（4.00M、0.02M），1 千以上用 k（5.00k），再小给原数（300）。
 function fmtM(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0';
   if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
-  if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
-  if (value >= 1e3) {
-    // 两位小数够看的时候不给更多。两位看不全（不到 0.01M）才多给几位，
-    // 别让 0.0024M 缩成 0.00M。
-    const two = (value / 1e6).toFixed(2);
-    return `${two === '0.00' ? (value / 1e6).toFixed(4) : two}M`;
-  }
+  if (value >= 1e4) return `${(value / 1e6).toFixed(2)}M`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(2)}k`;
   return String(Math.round(value));
 }
 
@@ -343,7 +340,15 @@ function parseReport(raw: string): Report {
   if (!raw) return EMPTY;
   try {
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? { ...EMPTY, ...parsed } : EMPTY;
+    if (!parsed || typeof parsed !== 'object') return EMPTY;
+    // 老版本存下来的 report 里没有 round.rootModels，兜底补齐，
+    // 不然把「含子会话」关掉时 band 那一行会炸。
+    const round = { ...EMPTY.round, ...(parsed.round ?? {}) };
+    return {
+      ...EMPTY,
+      ...parsed,
+      round: { ...round, models: round.models ?? [], rootModels: round.rootModels ?? [] },
+    };
   } catch {
     return EMPTY;
   }
@@ -674,7 +679,7 @@ export const register: Register = (on) => {
         );
         // 预估金额：跟面板同一套算法，也跟「含子会话」开关走同一份数据。
         // 这行是总结，不展开算式，算式在面板里那个「预估」上悬停看。
-        const roundRows = includeSubs ? round.models : round.rootModels;
+        const roundRows = includeSubs ? round.models : round.rootModels ?? [];
         const roundCost = estimate(roundRows);
         const roundCostText =
           roundRows.length === 0
