@@ -14,7 +14,7 @@ import {
   createPortal,
 } from '@minimax/mcode-plugin-extension/ui';
 
-import type { FavEntry, FavSummary, Report, ToolUsage, ToolUse, TurnRow } from './state';
+import type { FavEntry, FavSummary, ModelRow, Report, ToolUsage, ToolUse, TurnRow } from './state';
 import { isDefaultModel } from './state';
 import { breakdown, estimate, fmtMoney } from './pricing';
 
@@ -85,7 +85,7 @@ const PRINCIPLE = `**面板上的三个数**
 
 合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。鼠标悬在「预估」上，会列出这笔钱逐项怎么算的。
 
-输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。
+输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。输入框上方那个「预估」悬停只给一句话：这笔钱覆盖的范围——含几条子会话、共计多少 token；「含子会话」关掉时就说这个数不含子会话。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
@@ -228,6 +228,20 @@ function shortModel(model: string): string {
   if (!model) return '未知模型';
   const parts = model.split('/');
   return parts[parts.length - 1] || model;
+}
+
+// 输入框上方那行「预估」悬停时的一句话：这笔钱覆盖的范围。
+// 开着「含子会话」时写清子会话有几条、它们自己占多少；
+// 关掉时就说这个数不含子会话。算式不在这里展开，展开在面板里。
+export function subsScopeText(
+  includeSubs: boolean,
+  childCount: number,
+  scopeTokens: number,
+  subsTokens: number,
+): string {
+  if (!includeSubs) return `不含子会话，共计 ${fmtM(scopeTokens)} token`;
+  if (childCount <= 0) return `没有子会话，共计 ${fmtM(scopeTokens)} token`;
+  return `含 ${childCount} 条子会话，共计 ${fmtM(scopeTokens)} token；子会话自身 ${fmtM(subsTokens)} token`;
 }
 
 function message(error: unknown): string {
@@ -708,14 +722,44 @@ export const register: Register = (on) => {
               ? `预估 ¥${fmtMoney(sessionCost.total)}`
               : '预估 无法估算';
         if (roundCostText) {
-          left.push(
-            Text({
-              size: 'sm',
-              weight: 'medium',
-              tone: 'accent',
-              children: roundCostText,
-            }),
-          );
+          // 悬在「预估」上的一句话：这笔钱覆盖的范围。
+          // 算式在面板里那个「预估」上悬停看，这里只说范围。
+          // token 口径跟这行钱对齐：按同一批按模型的行加出来的。
+          const childCount = Math.max(0, (report.tree?.sessions ?? 0) - 1);
+          const scopeRows = includeSubs ? report.modelsTree : report.models;
+          const sumTokens = (rows: ModelRow[]): number =>
+            rows.reduce((sum, row) => sum + row.input + row.output + row.cacheRead, 0);
+          const scopeTokens = sumTokens(scopeRows);
+          const subsTokens = Math.max(0, sumTokens(report.modelsTree) - sumTokens(report.models));
+          const scopeTip = Box({
+            position: 'absolute',
+            bottom: '100%',
+            left: 0,
+            marginBottom: '1',
+            maxWidth: 520,
+            padding: '2',
+            radius: 'sm',
+            border: true,
+            background: '#1f2023',
+            display: 'none',
+            hover: { display: 'flex' },
+            children: [
+              Text({
+                size: 'sm',
+                tone: '#f4f4f5',
+                children: subsScopeText(includeSubs, childCount, scopeTokens, subsTokens),
+              }),
+            ],
+          });
+          const estimateTrigger = Text({
+            key: 'band-estimate',
+            size: 'sm',
+            weight: 'medium',
+            tone: 'accent',
+            children: roundCostText,
+          });
+          // 气泡建不起来时，「预估」照常显示，只是没有那句话。
+          left.push(createPortal(scopeTip, estimateTrigger) ?? estimateTrigger);
         }
         // 这行只留四个字段：输入、输出、缓存、预估金额。模型名不在这儿显示，
         // 面板里「按模型」那几行有。
