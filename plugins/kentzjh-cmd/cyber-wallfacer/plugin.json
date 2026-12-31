@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cyber-wallfacer",
+  "version": "0.14.0",
+  "description": "Blue-team-first, white-box AI security agent for reverse attack-chain deduction, multi-layer verification, and risk closure.",
+  "author": {
+    "name": "kentzjh-cmd",
+    "url": "https://github.com/kentzjh-cmd"
+  },
+  "homepage": "https://github.com/kentzjh-cmd/cyber-wallfacer",
+  "repository": "https://github.com/kentzjh-cmd/cyber-wallfacer",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "blue-team",
+    "mcp",
+    "sast",
+    "attack-chain",
+    "sarif"
+  ]
+}
