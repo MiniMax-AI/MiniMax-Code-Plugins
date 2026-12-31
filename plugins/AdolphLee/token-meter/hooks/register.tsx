@@ -16,6 +16,7 @@ import {
 
 import type { FavEntry, FavSummary, Report, ToolUsage, ToolUse, TurnRow } from './state';
 import { isDefaultModel } from './state';
+import { estimate, fmtMoney } from './pricing';
 
 export { state } from './state';
 
@@ -66,6 +67,16 @@ const PRINCIPLE = `**面板上的三个数**
 - 缓存读：命中已有上下文、被重读的那部分
 
 三项都是实际消耗的 token，都会计入消耗量。数字统一用 M 单位：过百万给两位小数，不到百万给四位小数（174.9k 写成 0.1749M）。
+
+**「预估」是什么**
+
+合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。
+
+- 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
+- 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
+- 只算标准档：闲时半价、优先服务 1.5 倍、缓存写入都不算。DeepSeek-Flash 按高峰价算。
+- 账本里没有的也不在里面：顾问模型那一次调用、缓存写入。所以这个数的口径比真实账单窄。
+- 官方价目表里没有的模型不计，面板上会标出有几个模型没算进去。
 
 **账本里看不到的两样**
 
@@ -752,6 +763,12 @@ export const register: Register = (on) => {
     // 合计那行右边的工具概览：开着「含子会话」就连子会话一起算。
     const toolSummaryText = toolSummary(includeSubs ? report.tools.tree : report.tools.session);
 
+    // 合计那行末尾的「预估」：按公开 API 单价把这一摊 token 折成钱。
+    // 跟「含子会话」开关走同一份按模型数据：开着就含子会话。
+    const costRows = includeSubs ? report.modelsTree : models;
+    const cost = estimate(costRows);
+    const costText = costRows.length > 0 ? `预估 ¥${fmtMoney(cost.total)}` : '';
+
     // 按模型各行跟着「含子会话」开关走：开着时算上子会话，各行加起来正好等于合计。
     const modelTools = includeSubs ? report.tools.modelsTree : report.tools.models;
     const modelRows: RenderNode[] = (includeSubs ? report.modelsTree : models).map((row) =>
@@ -1004,6 +1021,27 @@ export const register: Register = (on) => {
                     // 这个会话（开着子会话就算上子会话）用过多少工具、几个 skill。
                     ...(toolSummaryText
                       ? [Text({ size: 'sm', tone: 'secondary', children: toolSummaryText })]
+                      : []),
+                    // 折成钱：按公开 API 单价算的等价成本，不是账单。
+                    ...(costText
+                      ? [
+                          Text({
+                            size: 'sm',
+                            weight: 'medium',
+                            tone: 'accent',
+                            children: costText,
+                          }),
+                        ]
+                      : []),
+                    // 官方价目表里没有的模型，这部分钱没算进去。
+                    ...(cost.unknown.length > 0
+                      ? [
+                          Text({
+                            size: 'sm',
+                            tone: 'secondary',
+                            children: `${cost.unknown.length} 个模型没有公开单价，未计入`,
+                          }),
+                        ]
                       : []),
                   ],
                 }),

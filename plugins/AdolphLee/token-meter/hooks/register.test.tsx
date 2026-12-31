@@ -2,6 +2,7 @@ import { expect, find, findAll, mount, press, test } from '@minimax/mcode-plugin
 
 import { register } from './register';
 import { isDefaultModel } from './state';
+import { estimate, fmtMoney, priceOf } from './pricing';
 
 const PANE = { site: 'pane', id: 'usage' } as const;
 const PRINCIPLE_PANE = { site: 'pane', id: 'usage-principle' } as const;
@@ -158,6 +159,61 @@ test('the panel keeps the session totals and folds the round into the round list
   expect(find(site, { text: '明细（主会话 1 次）' })).toBeDefined();
   expect(find(site, { label: '本轮' })).toBeDefined();
   expect(find(site, { text: '本轮（16:55 起）' })).not.toBeDefined();
+});
+
+test('the totals row prices the session at the public API rates', async () => {
+  // 1M 输入 × ¥1 + 1M 输出 × ¥4 + 1M 缓存读 × ¥0.10 = ¥5.10
+  const priced = reportText(
+    {},
+    {
+      models: [
+        {
+          model: 'minimax/MiniMax-M3.1-Flash',
+          calls: 9,
+          input: 1000000,
+          output: 1000000,
+          cacheRead: 1000000,
+        },
+      ],
+      modelsTree: [
+        {
+          model: 'minimax/MiniMax-M3.1-Flash',
+          calls: 20,
+          input: 1000000,
+          output: 1000000,
+          cacheRead: 1000000,
+        },
+      ],
+    },
+  );
+  const site = await mount({
+    register,
+    ...PANE,
+    state: { report: priced },
+    mcp: () => ({ content: [{ type: 'text', text: priced }] }),
+  });
+
+  expect(find(site, { text: '预估 ¥5.10' })).toBeDefined();
+});
+
+test('a model without a public price is left out and said so', async () => {
+  const unknownModel = reportText(
+    {},
+    {
+      modelsTree: [
+        { model: 'minimax/Some-New-Model', calls: 1, input: 1000000, output: 1000000, cacheRead: 0 },
+      ],
+    },
+  );
+  const site = await mount({
+    register,
+    ...PANE,
+    state: { report: unknownModel },
+    mcp: () => ({ content: [{ type: 'text', text: unknownModel }] }),
+  });
+
+  expect(find(site, { text: '预估 ¥0.00' })).toBeDefined();
+  expect(find(site, { text: '1 个模型没有公开单价，未计入' })).toBeDefined();
 });
 
 test('every round in the panel carries the prompt that started it', async () => {
@@ -629,4 +685,37 @@ test('a note written on the favorites page is kept', async () => {
   expect(toasts.length).toBe(1);
   expect((toasts[0] as { text: string }).text).toBe('描述已保存');
   expect(favs(site)[0].note).toBe('这条会话要接着看');
+});
+
+test('the price table reads the model name without the provider prefix', () => {
+  expect(priceOf('minimax/MiniMax-M3.1-Flash')).toEqual({ input: 1, output: 4, cacheRead: 0.1 });
+  expect(priceOf('MiniMax-M4')).toEqual({ input: 5, output: 20, cacheRead: 0.3 });
+  expect(priceOf('minimax/DeepSeek-Flash')).toEqual({ input: 2, output: 8, cacheRead: 0.04 });
+  expect(priceOf('minimax/Some-New-Model') === undefined).toBe(true);
+});
+
+test('the estimate adds up what each model cost', () => {
+  const priced = estimate([
+    { model: 'minimax/MiniMax-M3.1-Flash', calls: 2, input: 1000000, output: 500000, cacheRead: 2000000 },
+    { model: 'minimax/MiniMax-M4', calls: 1, input: 100000, output: 0, cacheRead: 0 },
+  ]);
+
+  // M3.1-Flash: 1×1 + 0.5×4 + 2×0.1 = ¥3.2；M4: 0.1×5 = ¥0.5，合计 ¥3.7。
+  expect(Math.abs(priced.total - 3.7) < 1e-6).toBe(true);
+  expect(priced.unknown).toEqual([]);
+});
+
+test('a model without a public price is reported, not guessed', () => {
+  const priced = estimate([
+    { model: 'minimax/Some-New-Model', calls: 1, input: 1000000, output: 1000000, cacheRead: 0 },
+  ]);
+
+  expect(priced.total).toBe(0);
+  expect(priced.unknown).toEqual(['Some-New-Model']);
+});
+
+test('money keeps its digits when it is smaller than a cent', () => {
+  expect(fmtMoney(5.1)).toBe('5.10');
+  expect(fmtMoney(0.0098)).toBe('0.0098');
+  expect(fmtMoney(0)).toBe('0.00');
 });
