@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "opencode-go-usage": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "./opencode-go-usage-server.mjs"
+      ],
+      "env": {},
+      "description": "读取本机 OpenCode API Key 并查询 OpenCode Go 套餐额度（只读）。",
+      "timeout": 30000
+    }
+  }
+}
