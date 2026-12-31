@@ -1,6 +1,6 @@
 import { expect, find, findAll, mount, press, test } from '@minimax/mcode-plugin-extension/testing';
 
-import { register } from './register';
+import { estimateFormula, register } from './register';
 import { isDefaultModel } from './state';
 import { estimate, fmtMoney, priceOf } from './pricing';
 
@@ -740,4 +740,33 @@ test('money keeps its digits when it is smaller than a cent', () => {
   expect(fmtMoney(5.1)).toBe('5.10');
   expect(fmtMoney(0.0098)).toBe('0.0098');
   expect(fmtMoney(0)).toBe('0.00');
+});
+
+test('hovering the estimate shows how the money was worked out', async () => {
+  const lines = estimateFormula([
+    {
+      model: 'minimax/MiniMax-M3.1-Flash',
+      calls: 1,
+      input: 1000000,
+      output: 500000,
+      cacheRead: 2000000,
+    },
+  ]).map((line) => line.text);
+
+  expect(lines[0]).toBe('预估怎么算的');
+  expect(lines.includes('MiniMax-M3.1-Flash')).toBe(true);
+  expect(lines.includes('输入 1.00M × ¥1.00 = ¥1.00')).toBe(true);
+  expect(lines.includes('输出 0.5000M × ¥4.00 = ¥2.00')).toBe(true);
+  expect(lines.includes('缓存读 2.00M × ¥0.10 = ¥0.20')).toBe(true);
+  expect(lines.includes('合计 ¥3.20')).toBe(true);
+  expect(lines.includes('按公开价折算的等价成本，不是账单')).toBe(true);
+});
+
+test('the formula names the models it could not price', () => {
+  const lines = estimateFormula([
+    { model: 'minimax/Some-New-Model', calls: 1, input: 1000000, output: 0, cacheRead: 0 },
+  ]).map((line) => line.text);
+
+  expect(lines.includes('没有公开单价：Some-New-Model')).toBe(true);
+  expect(lines.includes('合计 ¥3.20')).toBe(false);
 });

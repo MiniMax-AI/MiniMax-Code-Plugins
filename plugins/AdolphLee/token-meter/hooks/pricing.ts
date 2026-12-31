@@ -67,6 +67,38 @@ export function estimate(rows: ModelRow[]): Estimate {
   return { total, unknown };
 }
 
+// 一个模型这一行算出来的账：三项 token 各多少、各花了多少钱。
+export type CostLine = {
+  model: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  price: Price;
+  inputCost: number;
+  outputCost: number;
+  cacheCost: number;
+};
+
+// 逐模型拆开算，给悬浮气泡按行展示用。
+export function breakdown(rows: ModelRow[]): CostLine[] {
+  const out: CostLine[] = [];
+  for (const row of rows) {
+    const price = priceOf(row.model);
+    if (!price) continue;
+    out.push({
+      model: shortModel(row.model),
+      input: row.input,
+      output: row.output,
+      cacheRead: row.cacheRead,
+      price,
+      inputCost: (row.input / 1e6) * price.input,
+      outputCost: (row.output / 1e6) * price.output,
+      cacheCost: (row.cacheRead / 1e6) * price.cacheRead,
+    });
+  }
+  return out;
+}
+
 // 钱的写法：够一分的给两位小数，不够的给四位，别让它显示成 0.00。
 export function fmtMoney(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0.00';

@@ -16,7 +16,7 @@ import {
 
 import type { FavEntry, FavSummary, Report, ToolUsage, ToolUse, TurnRow } from './state';
 import { isDefaultModel } from './state';
-import { estimate, fmtMoney } from './pricing';
+import { breakdown, estimate, fmtMoney } from './pricing';
 
 export { state } from './state';
 
@@ -70,7 +70,7 @@ const PRINCIPLE = `**面板上的三个数**
 
 **「预估」是什么**
 
-合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。
+合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。鼠标悬在「预估」上，会列出这笔钱逐项怎么算的。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
@@ -270,6 +270,35 @@ function toolSummary(use: ToolUse | undefined): string {
   if (use.skills.length > 0) parts.push(`${use.skills.length} 个 skill`);
   if (use.mcps.length > 0) parts.push(`${use.mcps.length} 个 MCP 工具`);
   return parts.join(' · ');
+}
+
+// 悬浮气泡里的算式：逐行文本。纯函数，不碰 ctx。
+export function estimateFormula(rows: ModelRow[]): { text: string; strong?: boolean }[] {
+  const lines = breakdown(rows);
+  const cost = estimate(rows);
+  const out: { text: string; strong?: boolean }[] = [{ text: '预估怎么算的', strong: true }];
+  for (const line of lines) {
+    out.push({ text: line.model, strong: true });
+    out.push({
+      text: `输入 ${fmtM(line.input)} × ¥${line.price.input.toFixed(2)} = ¥${fmtMoney(line.inputCost)}`,
+    });
+    out.push({
+      text: `输出 ${fmtM(line.output)} × ¥${line.price.output.toFixed(2)} = ¥${fmtMoney(line.outputCost)}`,
+    });
+    out.push({
+      text: `缓存读 ${fmtM(line.cacheRead)} × ¥${line.price.cacheRead.toFixed(2)} = ¥${fmtMoney(line.cacheCost)}`,
+    });
+  }
+  if (cost.unknown.length > 0) {
+    out.push({ text: `没有公开单价：${cost.unknown.join('、')}` });
+  }
+  if (lines.length > 0) {
+    out.push({ text: `合计 ¥${fmtMoney(cost.total)}`, strong: true });
+  }
+  out.push({ text: '单价：platform.minimax.cn/docs/pricing/overview（2026-12-31 取）' });
+  out.push({ text: '只算标准档：闲时半价、优先服务 1.5 倍、缓存写入都不计' });
+  out.push({ text: '按公开价折算的等价成本，不是账单' });
+  return out;
 }
 
 // 账本读取器的返回 → 状态对象。纯函数，不碰 ctx。
@@ -784,6 +813,41 @@ export const register: Register = (on) => {
         ? `${cost.unknown.length} 个模型没有公开单价，未计入`
         : '';
 
+    // 悬在「预估」上的气泡：把这笔钱逐项算出来。
+    const formulaLines: RenderNode[] = estimateFormula(costRows).map((line, i) =>
+      Text({
+        key: `formula-${i}`,
+        size: 'sm',
+        weight: line.strong ? 'medium' : 'default',
+        tone: line.strong ? '#f4f4f5' : '#a1a1aa',
+        children: line.text,
+      }),
+    );
+    // 气泡要盖住底下的字，所以给个不透明的底色。
+    // 「预估」在行的右端，气泡往左展开，不越过面板右边。
+    const formulaTip = Box({
+      position: 'absolute',
+      bottom: '100%',
+      right: 0,
+      marginBottom: '1',
+      maxWidth: 520,
+      padding: '2',
+      radius: 'sm',
+      border: true,
+      background: '#1f2023',
+      display: 'none',
+      hover: { display: 'flex' },
+      direction: 'column',
+      gap: '1',
+      children: formulaLines,
+    });
+    const estimateTrigger = Text({
+      size: 'sm',
+      weight: 'medium',
+      tone: 'accent',
+      children: costText,
+    });
+
     // 按模型各行跟着「含子会话」开关走：开着时算上子会话，各行加起来正好等于合计。
     const modelTools = includeSubs ? report.tools.modelsTree : report.tools.models;
     const modelRows: RenderNode[] = (includeSubs ? report.modelsTree : models).map((row) =>
@@ -1038,15 +1102,9 @@ export const register: Register = (on) => {
                       ? [Text({ size: 'sm', tone: 'secondary', children: toolSummaryText })]
                       : []),
                     // 折成钱：按公开 API 单价算的等价成本，不是账单。
+                    // 悬上去看逐项算式。
                     ...(costText
-                      ? [
-                          Text({
-                            size: 'sm',
-                            weight: 'medium',
-                            tone: 'accent',
-                            children: costText,
-                          }),
-                        ]
+                      ? [createPortal(formulaTip, estimateTrigger) ?? estimateTrigger]
                       : []),
                     // 官方价目表里没有的模型，这部分钱没算进去。
                     ...(costNote
