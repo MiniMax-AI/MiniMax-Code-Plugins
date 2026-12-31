@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pstack-mcode.local/schemas/show-me-your-work-trail.json",
+  "title": "show-me-your-work decision trail widget dataset",
+  "description": "Transformed result of a decisions.tsv trail produced by show-me-your-work. Values are copied verbatim from the TSV; only rowId and hasEvidence are derived.",
+  "type": "object",
+  "required": ["logPath", "format", "columns", "rowCount", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "logPath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path of the TSV the business flow wrote, shown verbatim as provenance, for example decisions.tsv or .audit/<task-slug>.tsv."
+    },
+    "format": {
+      "const": "tsv",
+      "description": "Source format."
+    },
+    "columns": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "prefixItems": [
+        { "const": "ts" },
+        { "const": "phase" },
+        { "const": "decision" },
+        { "const": "why" },
+        { "const": "evidence" },
+        { "const": "result" }
+      ],
+      "description": "TSV header cells in file order."
+    },
+    "rowCount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Equal to rows.length."
+    },
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/row" }
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": ["rowId", "ts", "phase", "decision", "why", "evidence", "result", "hasEvidence"],
+      "additionalProperties": false,
+      "properties": {
+        "rowId": {
+          "type": "string",
+          "pattern": "^r[1-9][0-9]*$",
+          "description": "Stable identifier in file order: r1, r2, ..."
+        },
+        "ts": {
+          "type": "string",
+          "description": "Original ISO-8601 timestamp from the TSV. Display verbatim; do not convert time zone."
+        },
+        "phase": {
+          "type": "string",
+          "description": "Phase or workstream from the TSV. May be 'start' for a run boundary row."
+        },
+        "decision": {
+          "type": "string",
+          "description": "What was chosen or done, one line."
+        },
+        "why": {
+          "type": "string",
+          "description": "Plain-words reason from the TSV. Empty string when the cell is empty."
+        },
+        "evidence": {
+          "type": "string",
+          "description": "Evidence pointer from the TSV or empty string. Never supplemented by the visualizer."
+        },
+        "result": {
+          "type": "string",
+          "description": "Outcome or predicate state text from the TSV. No enum is imposed."
+        },
+        "hasEvidence": {
+          "type": "boolean",
+          "description": "Derived: evidence.trim() is not empty and not '-' and not '—'."
+        }
+      }
+    }
+  },
+  "x-derived": {
+    "rowCount": "rows.length",
+    "phaseCount": "number of distinct phase values in rows, first-appearance order",
+    "phaseCounts": "for each distinct phase in first-appearance order: count of rows with that phase",
+    "missingEvidenceCount": "count of rows where hasEvidence === false",
+    "maxPhaseCount": "maximum of phaseCounts, used as the CSS/SVG bar denominator (1 when rows is empty)"
+  },
+  "x-example-shape": {
+    "logPath": "decisions.tsv",
+    "format": "tsv",
+    "columns": ["ts", "phase", "decision", "why", "evidence", "result"],
+    "rowCount": 1,
+    "rows": [
+      {
+        "rowId": "r1",
+        "ts": "2026-05-24T09:02:00Z",
+        "phase": "frame",
+        "decision": "先数清工作量",
+        "why": "开始前先知道规模",
+        "evidence": "commit 3a9f1c2",
+        "result": "ok",
+        "hasEvidence": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pstack-mcode",
+  "version": "0.15.52",
+  "description": "pstack 的 MiniMax Code 本地移植版（上游 0.15.51，MIT）：60 个 pstack Skill + show-me-your-work 决策审计看板（GenUI Visualizer）、22 套 playbooks、24 条 principles，以及 poteto-agent 和 comment-sicko 两个子代理，帮助写出更少但更高质量的代码。",
+  "author": {
+    "name": "Chas2016",
+    "url": "https://github.com/Chas2016"
+  },
+  "homepage": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins/tree/main/plugins/Chas2016/pstack-mcode",
+  "repository": "https://github.com/MiniMax-AI/MiniMax-Code-Plugins",
+  "license": "MIT",
+  "keywords": [
+    "pstack",
+    "poteto-mode",
+    "workflow",
+    "principles",
+    "code-review",
+    "subagents",
+    "unslop",
+    "minimax-code"
+  ]
+}
