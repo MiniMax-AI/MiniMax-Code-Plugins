@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "opencode-go-usage",
+  "displayName": "OpenCode Go 用量",
+  "version": "0.4.2",
+  "description": "在输入框上方极简显示 OpenCode Go 套餐的 5 小时、每周、每月额度，详情面板提供月度用量趋势折线图与到期预测，并支持 /opencode-go 命令",
+  "author": "chenhuamin9527",
+  "icon": "icon.png",
+  "category": "Code",
+  "exampleQueries": [
+    "看一下我的 OpenCode Go 套餐 5 小时、每周和每月额度",
+    "本月 OpenCode Go 用量趋势怎么样，按当前速度到期会用多少？"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "opencode-go-usage.mcp.json"
+  ],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
