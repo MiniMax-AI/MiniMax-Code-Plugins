@@ -4,7 +4,7 @@ Shows what a MiniMax Code conversation actually costs, in the place where you ar
 
 ## The problem
 
-MiniMax Code reports token usage per model request, but not in a form you can read at a glance: there is no per-round total, no session total, and no way to see which rounds were expensive. You end up guessing from the context meter.
+MiniMax Code reports token usage per model request, but not in a form you can read at a glance: there is no per-round total, no session total, and no way to see which rounds were expensive. The figure under the composer is one total; it does not split by round or by model.
 
 ## What you get
 
