@@ -8,7 +8,7 @@ MiniMax Code reports token usage per model request, but not in a form you can re
 
 ## What you get
 
-- A permanent line above the composer: the current round's input, output and cache-read tokens, plus the call count.
+- A permanent line above the composer: the current round's input, output and cache reads, plus what that round comes to at the public API rates.
 - A panel with three pages:
   - **本会话 (This session)**: session totals, per-model rows, and every round of the main session with your own prompt text (hover for the full text), the tools each round used, and its token cost.
   - **原理 (How it works)**: where every number comes from, and the host limits this Plugin works around.

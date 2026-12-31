@@ -66,11 +66,13 @@ const PRINCIPLE = `**面板上的三个数**
 - 输出：模型写出来的内容
 - 缓存读：命中已有上下文、被重读的那部分
 
-三项都是实际消耗的 token，都会计入消耗量。数字统一用 M 单位：过百万给两位小数，不到百万给四位小数（174.9k 写成 0.1749M）。
+三项都是实际消耗的 token，都会计入消耗量。数字统一用 M 单位，给两位小数（4.00M、0.82M）；不到 0.01M 的才多给几位，免得全是 0.00M 看不出差别。
 
 **「预估」是什么**
 
 合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。鼠标悬在「预估」上，会列出这笔钱逐项怎么算的。
+
+输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。它末尾那个「预估」算的是本轮这一次的花销，算法与口径一样；逐项算式在面板里那个「预估」上悬停看。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
@@ -204,7 +206,12 @@ function fmtM(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0';
   if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
   if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
-  if (value >= 1e3) return `${(value / 1e6).toFixed(4)}M`;
+  if (value >= 1e3) {
+    // 两位小数够看的时候不给更多。两位看不全（不到 0.01M）才多给几位，
+    // 别让 0.0024M 缩成 0.00M。
+    const two = (value / 1e6).toFixed(2);
+    return `${two === '0.00' ? (value / 1e6).toFixed(4) : two}M`;
+  }
   return String(Math.round(value));
 }
 
@@ -665,10 +672,28 @@ export const register: Register = (on) => {
             children: `输入${fmtM(scope.input)} 输出${fmtM(scope.output)} 缓存 ${fmtM(scope.cacheRead)}`,
           }),
         );
-        left.push(Text({ size: 'sm', tone: 'secondary', children: `${scope.calls} 次调用` }));
-        const model = round.models[0]?.model ?? '';
-        if (model) left.push(Text({ size: 'sm', tone: 'secondary', children: shortModel(model) }));
-        if (round.models.length > 1) left.push(Tag({ label: `${round.models.length} 模型` }));
+        // 预估金额：跟面板同一套算法，也跟「含子会话」开关走同一份数据。
+        // 这行是总结，不展开算式，算式在面板里那个「预估」上悬停看。
+        const roundRows = includeSubs ? round.models : round.rootModels;
+        const roundCost = estimate(roundRows);
+        const roundCostText =
+          roundRows.length === 0
+            ? ''
+            : roundCost.total > 0
+              ? `预估 ¥${fmtMoney(roundCost.total)}`
+              : '预估 无法估算';
+        if (roundCostText) {
+          left.push(
+            Text({
+              size: 'sm',
+              weight: 'medium',
+              tone: 'accent',
+              children: roundCostText,
+            }),
+          );
+        }
+        // 这行只留四个字段：输入、输出、缓存、预估金额。模型名不在这儿显示，
+        // 面板里「按模型」那几行有。
       } else {
         left.push(Text({ size: 'sm', tone: 'secondary', children: '本轮还没有消耗' }));
       }
