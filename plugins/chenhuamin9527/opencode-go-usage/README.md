@@ -8,10 +8,10 @@ A MiniMax Code Desktop plugin extension that keeps your OpenCode Go subscription
 
 ## Features
 
-- **Composer status band** — shows `OpenCode Go`, a small ring gauge for the tightest window, and `5h x% · week x% · month x%`. A warning tag appears only when usage is high (70%+), near the limit, exhausted, stale, or failing. A plain details button opens the side panel; an icon-only refresh button fetches new data immediately.
+- **Composer status band** — shows `OpenCode Go`, a small ring gauge for the tightest window, and `5h x% · week x% · month x%`. A warning tag appears only when usage is high (70%+), near the limit, exhausted, stale, or failing. A plain details button opens the side panel; a refresh button fetches new data immediately. A trailing × hides the band for the current conversation (new conversations show it again); run `/opencode-go show` to restore it.
 - **Details panel** — shows the monthly usage headline and linear forecast ("at the current pace, it will reach x%"), an SVG line chart (recorded usage in green, forecast in orange dashed, 100% limit in grey dashed), daily average, and the 5-hour / weekly / monthly windows with reset times.
 - **Auto refresh** — every 5 minutes while MiniMax Code is running; manual refresh via the band icon, the panel button, or `/opencode-go refresh`.
-- **Slash command** — `/opencode-go` prints a text status report; `/opencode-go help` shows usage.
+- **Slash command** — `/opencode-go` prints a text status report; `/opencode-go refresh` forces a refresh; `/opencode-go hide` and `/opencode-go show` hide or restore the band in the current conversation; `/opencode-go help` shows usage.
 - **MCP tool** — the bundled `opencode-go-usage` server exposes `get_usage` (read-only), so the agent can answer questions about your quota.
 
 ## Example

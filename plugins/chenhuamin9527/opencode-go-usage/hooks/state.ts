@@ -44,4 +44,8 @@ export const state = defineState({
   history: {
     default: { resetsAt: '', points: [] } as MonthlyHistory,
   },
+  // Hides the status band for this conversation only; reset in a new conversation or by /opencode-go show.
+  bandHidden: {
+    default: false,
+  },
 });

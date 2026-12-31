@@ -56,6 +56,20 @@ test('band shows the three quota percentages and opens the detail pane', async (
   unmount(site);
 });
 
+test('the band can be dismissed and restored with /opencode-go show', async () => {
+  const site = await mount({ register, site: 'above-prompt', mcp: () => okResult() });
+  expect(find(site, { text: 'OpenCode Go' })).toBeDefined();
+  await press(site, { label: '隐藏 OpenCode Go 状态栏' });
+  expect(find(site, { text: 'OpenCode Go' })).not.toBeDefined();
+  const shown = await runCommand(site, 'opencode-go', 'show');
+  expect(shown.text).toMatch(/恢复显示/);
+  expect(find(site, { text: 'OpenCode Go' })).toBeDefined();
+  const hidden = await runCommand(site, 'opencode-go', 'hide');
+  expect(hidden.text).toMatch(/已隐藏/);
+  expect(find(site, { text: 'OpenCode Go' })).not.toBeDefined();
+  unmount(site);
+});
+
 test('pane lists the three windows with percentages', async () => {
   const site = await mount({ register, site: 'pane', id: 'opencode-go', mcp: () => okResult() });
   expect(find(site, { text: 'OpenCode Go 用量' })).toBeDefined();

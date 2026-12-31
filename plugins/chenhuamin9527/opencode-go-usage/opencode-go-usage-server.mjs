@@ -154,7 +154,7 @@ async function answer(method, params) {
     return {
       protocolVersion: params && params.protocolVersion ? params.protocolVersion : '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'opencode-go-usage', version: '0.4.2' },
+      serverInfo: { name: 'opencode-go-usage', version: '0.4.3' },
     };
   }
   if (method === 'ping') return {};

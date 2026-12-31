@@ -332,6 +332,7 @@ export const register: Register = (on) => {
   });
 
   on('ui.render', { site: 'above-prompt' }, (ctx) => {
+    if (ctx.state.get('bandHidden') === true) return undefined;
     const snapshot = ctx.state.get('snapshot');
     const rows = snapshot.windows;
     const worstRow = worstOf(rows);
@@ -431,6 +432,16 @@ export const register: Register = (on) => {
           } else {
             await ctx.ui.toast('OpenCode Go 用量已刷新', { tone: 'success' });
           }
+        },
+      }),
+    );
+    children.push(
+      Button({
+        key: 'hide',
+        role: 'dismiss',
+        label: '隐藏 OpenCode Go 状态栏',
+        onPress: async () => {
+          await ctx.state.set('bandHidden', true);
         },
       }),
     );
@@ -755,11 +766,19 @@ export const register: Register = (on) => {
     };
     const args = e.args.trim().toLowerCase();
     if (args === 'help' || args === '--help' || args === '-h') {
-      return { text: '用法：/opencode-go 查看额度；/opencode-go refresh 立即刷新。' };
+      return { text: '用法：/opencode-go 查看额度；/opencode-go refresh 立即刷新；/opencode-go hide 隐藏状态栏；/opencode-go show 恢复状态栏。' };
+    }
+    if (args === 'hide' || args === 'off') {
+      await ctx.state.set('bandHidden', true);
+      return { text: 'OpenCode Go 状态栏已隐藏；发送 /opencode-go show 可恢复显示。' };
+    }
+    if (args === 'show' || args === 'on') {
+      await ctx.state.set('bandHidden', false);
+      return { text: 'OpenCode Go 状态栏已恢复显示。' };
     }
     const force = args === 'refresh' || args === '--refresh' || args === '-r';
     if (args !== '' && args !== 'status' && !force) {
-      return { text: '未知参数。用法：/opencode-go [refresh]' };
+      return { text: '未知参数。用法：/opencode-go [refresh|hide|show]' };
     }
     const before = ctx.state.get('snapshot');
     const now = ctx.clock.now();
