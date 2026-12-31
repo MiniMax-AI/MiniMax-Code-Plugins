@@ -212,7 +212,29 @@ test('a model without a public price is left out and said so', async () => {
     mcp: () => ({ content: [{ type: 'text', text: unknownModel }] }),
   });
 
-  expect(find(site, { text: '预估 ¥0.00' })).toBeDefined();
+  // 全都算不出钱的时候，不写「¥0.00」——那读起来像这次会话没花钱。
+  expect(find(site, { text: '预估 无法估算（1 个模型没有公开单价）' })).toBeDefined();
+  expect(find(site, { text: '预估 ¥0.00' })).not.toBeDefined();
+});
+
+test('a priced model still adds up when another one has no price', async () => {
+  const mixed = reportText(
+    {},
+    {
+      modelsTree: [
+        { model: 'minimax/MiniMax-M3.1-Flash', calls: 1, input: 1000000, output: 0, cacheRead: 0 },
+        { model: 'minimax/Some-New-Model', calls: 1, input: 1000000, output: 0, cacheRead: 0 },
+      ],
+    },
+  );
+  const site = await mount({
+    register,
+    ...PANE,
+    state: { report: mixed },
+    mcp: () => ({ content: [{ type: 'text', text: mixed }] }),
+  });
+
+  expect(find(site, { text: '预估 ¥1.00' })).toBeDefined();
   expect(find(site, { text: '1 个模型没有公开单价，未计入' })).toBeDefined();
 });
 

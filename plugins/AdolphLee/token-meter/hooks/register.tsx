@@ -767,7 +767,22 @@ export const register: Register = (on) => {
     // 跟「含子会话」开关走同一份按模型数据：开着就含子会话。
     const costRows = includeSubs ? report.modelsTree : models;
     const cost = estimate(costRows);
-    const costText = costRows.length > 0 ? `预估 ¥${fmtMoney(cost.total)}` : '';
+    const costTokens = costRows.reduce((sum, row) => sum + row.input + row.output + row.cacheRead, 0);
+    // 一个模型都没有公开单价时，不写「¥0.00」——那读起来像这次会话没花钱，
+    // 其实是算不出来。
+    const costText =
+      costRows.length === 0
+        ? ''
+        : cost.total > 0
+          ? `预估 ¥${fmtMoney(cost.total)}`
+          : costTokens > 0
+            ? `预估 无法估算（${cost.unknown.length} 个模型没有公开单价）`
+            : '预估 ¥0.00';
+    // 算出了一部分、还有模型没有单价的，这时才补一句说明。
+    const costNote =
+      cost.total > 0 && cost.unknown.length > 0
+        ? `${cost.unknown.length} 个模型没有公开单价，未计入`
+        : '';
 
     // 按模型各行跟着「含子会话」开关走：开着时算上子会话，各行加起来正好等于合计。
     const modelTools = includeSubs ? report.tools.modelsTree : report.tools.models;
@@ -1034,12 +1049,12 @@ export const register: Register = (on) => {
                         ]
                       : []),
                     // 官方价目表里没有的模型，这部分钱没算进去。
-                    ...(cost.unknown.length > 0
+                    ...(costNote
                       ? [
                           Text({
                             size: 'sm',
                             tone: 'secondary',
-                            children: `${cost.unknown.length} 个模型没有公开单价，未计入`,
+                            children: costNote,
                           }),
                         ]
                       : []),
