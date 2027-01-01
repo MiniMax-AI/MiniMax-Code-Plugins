@@ -780,6 +780,10 @@ test('the line above the composer says what the estimate covers', () => {
   expect(subsScopeText(true, 3, 239230000, 130120000)).toBe(
     '主239.23M+3子130.12M=369.35M',
   );
+  // 原始值四舍五入后合计会变 369.36M，但算式要按显示值算平，仍是 369.35M。
+  expect(subsScopeText(true, 3, 239234000, 130124000)).toBe(
+    '主239.23M+3子130.12M=369.35M',
+  );
   // 关掉：只覆盖主会话，不写等号，也不写「含 0 条」。
   expect(subsScopeText(false, 3, 239230000, 130120000)).toBe('主239.23M（不含3子）');
   // 本来就没有子会话：只写主会话。

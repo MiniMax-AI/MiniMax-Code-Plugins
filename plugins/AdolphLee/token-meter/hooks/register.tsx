@@ -230,9 +230,21 @@ function shortModel(model: string): string {
   return parts[parts.length - 1] || model;
 }
 
+// 把 fmtM 写出来的数读回去（"239.23M" → 239230000）。
+// 只为了下面那条算式：显示出来的主 + 显示出来的子 = 显示出来的合计，
+// 不让三个数各舍各的、看起来算不平。
+function parseFmt(text: string): number {
+  const m = /^([0-9.]+)([kMB])?$/.exec(text);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  const unit = m[2] === 'B' ? 1e9 : m[2] === 'M' ? 1e6 : m[2] === 'k' ? 1e3 : 1;
+  return n * unit;
+}
+
 // 输入框上方那行「预估」悬停时的一句话：这笔钱覆盖的范围。
 // 写成一行算式：主{主会话}+{条数}子{子会话}={合计}。
-// 三个数都由账本算出来（合计 = 主 + 子），不写死。
+// 三个数都由账本算出来，不写死；合计拿显示值相加，
+// 保证这张算式本身算得平。
 // 「含子会话」关掉时，那个数只覆盖主会话，不能再写等号——会和面板合计对不上。
 export function subsScopeText(
   includeSubs: boolean,
@@ -240,13 +252,13 @@ export function subsScopeText(
   mainTokens: number,
   subsTokens: number,
 ): string {
+  const mainText = fmtM(mainTokens);
+  const subsText = fmtM(subsTokens);
   if (!includeSubs) {
-    return childCount > 0
-      ? `主${fmtM(mainTokens)}（不含${childCount}子）`
-      : `主${fmtM(mainTokens)}`;
+    return childCount > 0 ? `主${mainText}（不含${childCount}子）` : `主${mainText}`;
   }
-  if (childCount <= 0) return `主${fmtM(mainTokens)}`;
-  return `主${fmtM(mainTokens)}+${childCount}子${fmtM(subsTokens)}=${fmtM(mainTokens + subsTokens)}`;
+  if (childCount <= 0) return `主${mainText}`;
+  return `主${mainText}+${childCount}子${subsText}=${fmtM(parseFmt(mainText) + parseFmt(subsText))}`;
 }
 
 function message(error: unknown): string {
