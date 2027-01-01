@@ -14,7 +14,7 @@ MiniMax Code reports token usage per model request, but not in a form you can re
   - **原理 (How it works)**: where every number comes from, and the host limits this Plugin works around.
   - **收藏 (Favourites)**: sessions you starred, with their usage and a note per session.
 - A **备忘录 (Memo)** block on top of the totals: write Markdown, it is rendered as Markdown, and it survives restarts.
-- An **estimated cost** on the totals row: the session's input, output and cache reads priced at MiniMax's public API rates. It is an equivalent cost for comparing sessions and models, not a bill — MiniMax Code runs on a subscription. Hover it to see the per-model breakdown.
+- An **estimated cost** on the totals row: the session's input, output and cache reads priced at MiniMax's public API rates, with off-peak tokens at half price (MiniMax: 23:00–09:00 daily; DeepSeek-Flash: outside working hours). It is an equivalent cost for comparing sessions and models, not a bill — MiniMax Code runs on a subscription. Hover it to see the per-model breakdown. The totals row and every favourites entry also carry an off-peak / busy tag, set by which side holds more than half of the session's tokens.
 - A **同步 (Sync)** button that lines the Plugin folder up with a git remote you configure yourself.
 
 The extension never calls a model, so opening it costs no tokens.

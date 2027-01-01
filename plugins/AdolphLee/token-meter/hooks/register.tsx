@@ -88,10 +88,16 @@ const PRINCIPLE = `**面板上的三个数**
 输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。输入框上方那个「预估」悬停只给一行算式：主会话多少 + 几条子会话多少 = 合计多少；「含子会话」关掉时只写主会话，并标「不含 N 子」。这句话里的 token 数与面板合计行取自同一批账本行；算式里的合计按显示值相加，所以与面板合计最多差 0.01M。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
-- 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
-- 只算标准档：闲时半价、优先服务 1.5 倍、缓存写入都不算。DeepSeek-Flash 按高峰价算。
+- 算法：每条调用记录按发生时间（中国标准时间）判闲时还是忙时，按「模型 × 时段」分档；每档各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，闲时那档再 ×0.5，最后全部加起来。
+- 闲时怎么判：MiniMax 语言模型每日 23:00 至次日 09:00；DeepSeek-Flash 非工作时段——周末与法定节假日全天，工作日 09:00–12:00、14:00–18:00 以外。
+- 法定节假日按国务院办公厅 2026、2027 两年通知（国办发明电〔2025〕7 号、〔2026〕10 号），调休上班的周末按工作日算。2026、2027 以外的年份只按周末与工作时段判。
+- 优先服务 1.5 倍、缓存写入都不算。
 - 账本里没有的也不在里面：顾问模型那一次调用、缓存写入。所以这个数的口径比真实账单窄。
 - 官方价目表里没有的模型不计，面板上会标出有几个模型没算进去。
+
+**会话的闲 / 忙标记**
+
+面板合计行与收藏页每个会话都带一个标记：按这个会话的 token 占比（输入 + 输出 + 缓存读），闲时 token 超过一半标「闲时 N%」，否则标「忙时 N%」，百分数是标出的那一档的占比。面板合计行的标记跟「含子会话」开关用同一份数据；收藏页只算那个会话自己的 token，不含子会话。
 
 **账本里看不到的两样**
 
@@ -189,6 +195,8 @@ const EMPTY: Report = {
   total: { calls: 0, input: 0, output: 0, cacheRead: 0 },
   models: [],
   modelsTree: [],
+  tiers: [],
+  tiersTree: [],
   turns: [],
   childTurns: [],
   turnCount: 0,
@@ -319,21 +327,47 @@ function toolSummary(use: ToolUse | undefined): string {
   return parts.join(' · ');
 }
 
+// 一个会话是闲时还是忙时：按 token 占比，哪一档过半就标哪一档，百分数是标出那一档的占比。
+// 0 token 不标（返回 null）。纯函数，不碰 ctx。
+export function tierMark(
+  offPeakTokens: number,
+  allTokens: number,
+): { label: string; offpeak: boolean } | null {
+  if (!(allTokens > 0)) return null;
+  const share = Math.max(0, Math.min(1, offPeakTokens / allTokens));
+  if (share > 0.5) return { label: `闲时 ${Math.round(share * 100)}%`, offpeak: true };
+  return { label: `忙时 ${Math.round((1 - share) * 100)}%`, offpeak: false };
+}
+
+// 一组分档行的闲时 token 与全部 token（面板合计旁边那个标记用这份）。
+export function tierTokens(rows: ModelRow[]): { offPeak: number; all: number } {
+  let offPeak = 0;
+  let all = 0;
+  for (const row of rows) {
+    const tokens = row.input + row.output + row.cacheRead;
+    all += tokens;
+    if (row.offpeak === true) offPeak += tokens;
+  }
+  return { offPeak, all };
+}
+
 // 悬浮气泡里的算式：逐行文本。纯函数，不碰 ctx。
 export function estimateFormula(rows: ModelRow[]): { text: string; strong?: boolean }[] {
   const lines = breakdown(rows);
   const cost = estimate(rows);
   const out: { text: string; strong?: boolean }[] = [{ text: '预估怎么算的', strong: true }];
   for (const line of lines) {
-    out.push({ text: line.model, strong: true });
+    // 闲时那一行单独标出来；忙时行就是价目表上的原价，不另打标签。
+    out.push({ text: line.offpeak ? `${line.model} · 闲时 ×0.5` : line.model, strong: true });
+    const factor = line.offpeak ? ' × 0.5' : '';
     out.push({
-      text: `输入 ${fmtM(line.input)} × ¥${line.price.input.toFixed(2)} = ¥${fmtMoney(line.inputCost)}`,
+      text: `输入 ${fmtM(line.input)} × ¥${line.price.input.toFixed(2)}${factor} = ¥${fmtMoney(line.inputCost)}`,
     });
     out.push({
-      text: `输出 ${fmtM(line.output)} × ¥${line.price.output.toFixed(2)} = ¥${fmtMoney(line.outputCost)}`,
+      text: `输出 ${fmtM(line.output)} × ¥${line.price.output.toFixed(2)}${factor} = ¥${fmtMoney(line.outputCost)}`,
     });
     out.push({
-      text: `缓存读 ${fmtM(line.cacheRead)} × ¥${line.price.cacheRead.toFixed(2)} = ¥${fmtMoney(line.cacheCost)}`,
+      text: `缓存读 ${fmtM(line.cacheRead)} × ¥${line.price.cacheRead.toFixed(2)}${factor} = ¥${fmtMoney(line.cacheCost)}`,
     });
   }
   if (cost.unknown.length > 0) {
@@ -343,7 +377,8 @@ export function estimateFormula(rows: ModelRow[]): { text: string; strong?: bool
     out.push({ text: `合计 ¥${fmtMoney(cost.total)}`, strong: true });
   }
   out.push({ text: '单价：platform.minimax.cn/docs/pricing/overview（2026-12-31 取）' });
-  out.push({ text: '只算标准档：闲时半价、优先服务 1.5 倍、缓存写入都不计' });
+  out.push({ text: '闲时 ×0.5：MiniMax 每日 23:00–09:00；DeepSeek-Flash 非工作时段' });
+  out.push({ text: '优先服务 1.5 倍、缓存写入不计' });
   out.push({ text: '按公开价折算的等价成本，不是账单' });
   return out;
 }
@@ -363,6 +398,9 @@ function toReport(result: McpResult): Report {
     total: payload.total,
     models: payload.models,
     modelsTree: payload.modelsTree ?? payload.models ?? [],
+    // 老版本服务端没有分档：回落到按模型那份，offpeak 没标就按原价算。
+    tiers: payload.tiers ?? payload.models ?? [],
+    tiersTree: payload.tiersTree ?? payload.modelsTree ?? payload.models ?? [],
     turns: payload.turns,
     childTurns: payload.childTurns ?? [],
     turnCount: payload.turnCount ?? payload.turns?.length ?? 0,
@@ -389,6 +427,8 @@ function parseReport(raw: string): Report {
     return {
       ...EMPTY,
       ...parsed,
+      tiers: parsed.tiers ?? parsed.models ?? [],
+      tiersTree: parsed.tiersTree ?? parsed.modelsTree ?? parsed.models ?? [],
       round: { ...round, models: round.models ?? [] },
     };
   } catch {
@@ -505,6 +545,8 @@ function favSummaryOf(row: Record<string, unknown>): FavSummary {
     input: Number(row.input ?? 0) || 0,
     output: Number(row.output ?? 0) || 0,
     cacheRead: Number(row.cacheRead ?? 0) || 0,
+    offPeakTokens: Number(row.offPeakTokens ?? 0) || 0,
+    allTokens: Number(row.allTokens ?? 0) || 0,
     turns: Number(row.turns ?? 0) || 0,
     children: Number(row.children ?? 0) || 0,
     firstAt: Number(row.firstAt ?? 0) || 0,
@@ -730,7 +772,7 @@ export const register: Register = (on) => {
         // 预估金额：这个会话一共折成多少钱，与面板合计行同一个数，
         // 也跟「含子会话」开关走同一份数据。这行是总结，不展开算式，
         // 算式在面板里那个「预估」上悬停看。
-        const sessionRows = includeSubs ? report.modelsTree : report.models;
+        const sessionRows = includeSubs ? report.tiersTree : report.tiers;
         const sessionCost = estimate(sessionRows);
         const roundCostText =
           sessionRows.length === 0
@@ -918,9 +960,13 @@ export const register: Register = (on) => {
 
     // 合计那行末尾的「预估」：按公开 API 单价把这一摊 token 折成钱。
     // 跟「含子会话」开关走同一份按模型数据：开着就含子会话。
-    const costRows = includeSubs ? report.modelsTree : models;
+    // 用「模型 × 闲/忙」分档算：闲时那一档 ×0.5，跟按模型那份同一批账本行。
+    const costRows = includeSubs ? report.tiersTree : report.tiers;
     const cost = estimate(costRows);
     const costTokens = costRows.reduce((sum, row) => sum + row.input + row.output + row.cacheRead, 0);
+    // 这个会话（跟「含子会话」开关同一份数据）偏闲还是偏忙：按 token 占比，过半定档。
+    const tierTotals = tierTokens(costRows);
+    const sessionTier = tierMark(tierTotals.offPeak, tierTotals.all);
     // 一个模型都没有公开单价时，不写「¥0.00」——那读起来像这次会话没花钱，
     // 其实是算不出来。
     const costText =
@@ -1229,6 +1275,16 @@ export const register: Register = (on) => {
                     // 这个会话（开着子会话就算上子会话）用过多少工具、几个 skill。
                     ...(toolSummaryText
                       ? [Text({ size: 'sm', tone: 'secondary', children: toolSummaryText })]
+                      : []),
+                    // 闲时还是忙时：按 token 占比过半定档，百分数是这一档的占比。
+                    ...(sessionTier
+                      ? [
+                          Tag({
+                            key: 'session-tier',
+                            label: sessionTier.label,
+                            tone: sessionTier.offpeak ? 'accent' : 'secondary',
+                          }),
+                        ]
                       : []),
                     // 折成钱：按公开 API 单价算的等价成本，不是账单。
                     // 悬上去看逐项算式。
@@ -1824,6 +1880,8 @@ export const register: Register = (on) => {
 
     const cards: RenderNode[] = list.map((fav) => {
       const s = summaries[fav.sessionId];
+      // 这个收藏的会话偏闲还是偏忙：概要里带了这个会话自己的闲时 token 与全部 token。
+      const tierTag = s ? tierMark(s.offPeakTokens, s.allTokens) : null;
       return Box({
         key: `fav-${fav.sessionId}`,
         direction: 'column',
@@ -1844,31 +1902,47 @@ export const register: Register = (on) => {
                 truncate: true,
                 children: s?.title || '没有标题的会话',
               }),
-              Button({
-                key: `fav-remove-${fav.sessionId}`,
-                label: '取消收藏',
-                icon: 'trash',
-                variant: 'plain',
-                tone: 'danger',
-                onPress: async () => {
-                  // 以 store 为准，读不到就用本页看到的清单。
-                  let current = list;
-                  try {
-                    const raw = await ctx.store.get(FAVORITES_KEY);
-                    if (raw !== undefined) current = favEntries(raw);
-                  } catch {
-                    // store 读不到就用本页看到的清单
-                  }
-                  const next = current.filter((f) => f.sessionId !== fav.sessionId);
-                  try {
-                    await ctx.store.set(FAVORITES_KEY, next);
-                  } catch {
-                    // store 写不了就只留在本会话
-                  }
-                  await ctx.state.set('favs', JSON.stringify(next));
-                  ctx.ui.invalidate();
-                  await ctx.ui.toast('已取消收藏');
-                },
+              Box({
+                direction: 'row',
+                align: 'center',
+                gap: '1',
+                children: [
+                  ...(tierTag
+                    ? [
+                        Tag({
+                          key: `fav-tier-${fav.sessionId}`,
+                          label: tierTag.label,
+                          tone: tierTag.offpeak ? 'accent' : 'secondary',
+                        }),
+                      ]
+                    : []),
+                  Button({
+                    key: `fav-remove-${fav.sessionId}`,
+                    label: '取消收藏',
+                    icon: 'trash',
+                    variant: 'plain',
+                    tone: 'danger',
+                    onPress: async () => {
+                      // 以 store 为准，读不到就用本页看到的清单。
+                      let current = list;
+                      try {
+                        const raw = await ctx.store.get(FAVORITES_KEY);
+                        if (raw !== undefined) current = favEntries(raw);
+                      } catch {
+                        // store 读不到就用本页看到的清单
+                      }
+                      const next = current.filter((f) => f.sessionId !== fav.sessionId);
+                      try {
+                        await ctx.store.set(FAVORITES_KEY, next);
+                      } catch {
+                        // store 写不了就只留在本会话
+                      }
+                      await ctx.state.set('favs', JSON.stringify(next));
+                      ctx.ui.invalidate();
+                      await ctx.ui.toast('已取消收藏');
+                    },
+                  }),
+                ],
               }),
             ],
           }),

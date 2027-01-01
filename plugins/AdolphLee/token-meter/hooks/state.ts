@@ -7,7 +7,8 @@ export type UsageTotal = {
   cacheRead: number;
 };
 
-export type ModelRow = UsageTotal & { model: string };
+// 按模型的一行；offpeak 只在「模型 × 时段」分档里出现（true = 闲时档，算钱 ×0.5）。
+export type ModelRow = UsageTotal & { model: string; offpeak?: boolean };
 
 export type TurnRow = UsageTotal & {
   turnId: string;
@@ -57,6 +58,10 @@ export type Report = {
   models: ModelRow[];
   // 连子会话一起算的按模型分布，开着「含子会话」时用这份。
   modelsTree: ModelRow[];
+  // 按「模型 × 闲/忙」分档：算钱用这份，同模型跨两档就分两行。
+  tiers: ModelRow[];
+  // 连子会话一起算的分档。
+  tiersTree: ModelRow[];
   turns: TurnRow[];
   // 侧边对话、子代理的轮次。面板不在明细里逐条列它们，只用来汇总与计数。
   childTurns: TurnRow[];
@@ -85,6 +90,9 @@ export type FavSummary = {
   input: number;
   output: number;
   cacheRead: number;
+  // 这个会话自己在闲时用掉的 token 与全部 token（判闲/忙标记用）。
+  offPeakTokens: number;
+  allTokens: number;
   turns: number;
   children: number;
   firstAt: number;

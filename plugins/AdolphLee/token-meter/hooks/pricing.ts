@@ -4,8 +4,8 @@
 // https://platform.minimax.cn/docs/pricing/overview
 // 取价日期：2026-12-31。官方价变了就改这一张表，别的地方不用动。
 //
-// 只算标准档：闲时半价、优先服务 1.5 倍、缓存写入这些一律不算进来。
-// DeepSeek-Flash 有峰谷两档，这里按高峰（标准）价算。
+// 闲时那一档 ×0.5：时段由服务端（usage-server.mjs 的 offpeakSql）按每次调用的时间判好，
+// 插件只认行上的 offpeak 标记，不重算时段。优先服务 1.5 倍、缓存写入仍不计。
 //
 // 这个数是「按公开价折算的等价成本」，不是账单：MiniMax Code 走订阅，
 // 不按 token 结算。
@@ -49,7 +49,14 @@ export type Estimate = {
   unknown: string[];
 };
 
-// 一组按模型的用量 → 折成钱。
+// 闲时那一档的折扣：半价。只有服务端打了 offpeak 标记的行才打这个折。
+const OFFPEAK_FACTOR = 0.5;
+
+function factorOf(row: ModelRow): number {
+  return row.offpeak === true ? OFFPEAK_FACTOR : 1;
+}
+
+// 一组按模型（或模型 × 时段）的用量 → 折成钱。
 export function estimate(rows: ModelRow[]): Estimate {
   let total = 0;
   const unknown: string[] = [];
@@ -60,40 +67,47 @@ export function estimate(rows: ModelRow[]): Estimate {
       if (name && !unknown.includes(name)) unknown.push(name);
       continue;
     }
-    total += (row.input / 1e6) * price.input;
-    total += (row.output / 1e6) * price.output;
-    total += (row.cacheRead / 1e6) * price.cacheRead;
+    const unit =
+      (row.input / 1e6) * price.input +
+      (row.output / 1e6) * price.output +
+      (row.cacheRead / 1e6) * price.cacheRead;
+    total += unit * factorOf(row);
   }
   return { total, unknown };
 }
 
-// 一个模型这一行算出来的账：三项 token 各多少、各花了多少钱。
+// 一个模型（或模型 × 时段）这一行算出来的账：三项 token 各多少、各花了多少钱。
+// inputCost 等三项已经乘过折扣，加起来就是这个模型这一行要算的钱。
 export type CostLine = {
   model: string;
   input: number;
   output: number;
   cacheRead: number;
   price: Price;
+  // 这一行是不是闲时档（×0.5）。
+  offpeak: boolean;
   inputCost: number;
   outputCost: number;
   cacheCost: number;
 };
 
-// 逐模型拆开算，给悬浮气泡按行展示用。
+// 逐行拆开算，给悬浮气泡按行展示用。
 export function breakdown(rows: ModelRow[]): CostLine[] {
   const out: CostLine[] = [];
   for (const row of rows) {
     const price = priceOf(row.model);
     if (!price) continue;
+    const factor = factorOf(row);
     out.push({
       model: shortModel(row.model),
       input: row.input,
       output: row.output,
       cacheRead: row.cacheRead,
       price,
-      inputCost: (row.input / 1e6) * price.input,
-      outputCost: (row.output / 1e6) * price.output,
-      cacheCost: (row.cacheRead / 1e6) * price.cacheRead,
+      offpeak: factor !== 1,
+      inputCost: (row.input / 1e6) * price.input * factor,
+      outputCost: (row.output / 1e6) * price.output * factor,
+      cacheCost: (row.cacheRead / 1e6) * price.cacheRead * factor,
     });
   }
   return out;

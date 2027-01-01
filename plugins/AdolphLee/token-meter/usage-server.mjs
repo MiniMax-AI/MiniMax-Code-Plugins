@@ -36,6 +36,73 @@ function num(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
+// —— 闲时 / 忙时 ——
+// 时段判定只在这里做一次（按每一次调用的时间戳），插件只按「桶 × 单价 × 0.5」算钱，
+// 不重算时段。时间一律按中国标准时间（固定 +8，不跟机器时区走）。
+//
+// MiniMax 语言模型（定价页「闲时消耗减半」）：每日 23:00 至次日 09:00 算闲时。
+// DeepSeek Flash：非工作时段算闲时——周末与法定节假日全天，
+//   工作日 09:00-12:00、14:00-18:00 以外。
+//
+// 法定节假日按国务院办公厅通知：
+//   2026 年：国办发明电〔2025〕7 号
+//   2027 年：国办发明电〔2026〕10 号
+// 通知里调休上班的那个周末按工作日算（不算周末）。
+// 只收 2026、2027 两年：别的年份只按「周末 + 工作时段」判，法定节假日不加成。
+const HOLIDAYS = [
+  // 2026：元旦 1/1-1/3；春节 2/15-2/23；清明 4/4-4/6；劳动节 5/1-5/5；
+  // 端午 6/19-6/21；中秋 9/25-9/27；国庆 10/1-10/7
+  '2026-01-01', '2026-01-02', '2026-01-03',
+  '2026-02-15', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19',
+  '2026-02-20', '2026-02-21', '2026-02-22', '2026-02-23',
+  '2026-04-04', '2026-04-05', '2026-04-06',
+  '2026-05-01', '2026-05-02', '2026-05-03', '2026-05-04', '2026-05-05',
+  '2026-06-19', '2026-06-20', '2026-06-21',
+  '2026-09-25', '2026-09-26', '2026-09-27',
+  '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05',
+  '2026-10-06', '2026-10-07',
+  // 2027：元旦 1/1-1/3；春节 2/5-2/13；清明 4/3-4/5；劳动节 5/1-5/5；
+  // 端午 6/9；中秋 9/15；国庆 10/1-10/7
+  '2027-01-01', '2027-01-02', '2027-01-03',
+  '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',
+  '2027-02-10', '2027-02-11', '2027-02-12', '2027-02-13',
+  '2027-04-03', '2027-04-04', '2027-04-05',
+  '2027-05-01', '2027-05-02', '2027-05-03', '2027-05-04', '2027-05-05',
+  '2027-06-09',
+  '2027-09-15',
+  '2027-10-01', '2027-10-02', '2027-10-03', '2027-10-04', '2027-10-05',
+  '2027-10-06', '2027-10-07',
+];
+// 调休上班的周末（按工作日算）。
+const WORK_WEEKENDS = [
+  '2026-01-04', '2026-02-14', '2026-02-28', '2026-05-09', '2026-09-20', '2026-10-10',
+  '2027-01-31', '2027-02-14', '2027-05-08', '2027-09-26', '2027-10-09',
+];
+
+// 一行用量是不是闲时：1 是闲时，0 是忙时（也包含没有闲时规则的模型）。
+// 时间用调用发生那一刻的 ts 算，不按现在。
+function offpeakSql(tsCol = 'ts', modelCol = 'model') {
+  const t = `${tsCol} / 1000`;
+  const date = `strftime('%Y-%m-%d', ${t}, 'unixepoch', '+8 hours')`;
+  const hour = `cast(strftime('%H', ${t}, 'unixepoch', '+8 hours') as integer)`;
+  const dow = `cast(strftime('%w', ${t}, 'unixepoch', '+8 hours') as integer)`;
+  const hol = HOLIDAYS.map((d) => `'${d}'`).join(',');
+  const work = WORK_WEEKENDS.map((d) => `'${d}'`).join(',');
+  const name = `lower(coalesce(${modelCol},''))`;
+  return `case
+    when ${name} = 'deepseek-flash' or ${name} like '%/deepseek-flash' then
+      case
+        when ${date} in (${hol}) then 1
+        when ${dow} in (0,6) and ${date} not in (${work}) then 1
+        when (${hour} >= 9 and ${hour} < 12) or (${hour} >= 14 and ${hour} < 18) then 0
+        else 1
+      end
+    when ${name} like '%minimax%' then
+      case when ${hour} >= 23 or ${hour} < 9 then 1 else 0 end
+    else 0
+  end`;
+}
+
 // 本轮从用户最后一次发言起算。发言时间取自消息表，没有用户消息时退回最近一轮的起始时间。
 function roundSince(sessionId) {
   const user = query(`select max(created_at_ms) ts from local_runtime_message_rows
@@ -347,11 +414,18 @@ function summaries(ids) {
                                   coalesce(sum(input_tokens),0) input,
                                   coalesce(sum(output_tokens),0) output,
                                   coalesce(sum(cache_read_tokens),0) cache_read,
+                                  coalesce(sum(case when offpeak = 1
+                                    then input_tokens + output_tokens + cache_read_tokens
+                                    else 0 end),0) offpeak_tokens,
+                                  coalesce(sum(input_tokens + output_tokens + cache_read_tokens),0) all_tokens,
                                   count(distinct turn_id) turns,
                                   min(ts) first_at,
                                   max(ts) last_at
-                             from local_runtime_token_usage
-                            where session_id in (${inList})
+                             from (select session_id, turn_id, ts,
+                                          input_tokens, output_tokens, cache_read_tokens,
+                                          ${offpeakSql('ts', 'model')} offpeak
+                                     from local_runtime_token_usage
+                                    where session_id in (${inList}))
                             group by session_id`)) {
     usage.set(String(row.session_id), row);
   }
@@ -389,6 +463,8 @@ function summaries(ids) {
       input: num(u.input),
       output: num(u.output),
       cacheRead: num(u.cache_read),
+      offPeakTokens: num(u.offpeak_tokens),
+      allTokens: num(u.all_tokens),
       turns: num(u.turns),
       children: children.get(id) ?? 0,
       firstAt: num(u.first_at),
@@ -464,6 +540,50 @@ function report(args) {
     output: num(row.output),
     cacheRead: num(row.cache_read),
   }));
+
+  // 按「模型 × 闲/忙」分档：算钱用这份，闲时那一档 ×0.5。
+  // 同一条记录只落一个档，GROUP BY 用子查询算好的 offpeak 列，跟 SELECT 是同一个表达式。
+  const packTiers = (rows) =>
+    rows.map((row) => ({
+      model: String(row.model ?? ''),
+      offpeak: num(row.offpeak) === 1,
+      calls: num(row.calls),
+      input: num(row.input),
+      output: num(row.output),
+      cacheRead: num(row.cache_read),
+    }));
+
+  const tiers = packTiers(
+    query(`select model, offpeak,
+                  count(*) calls,
+                  coalesce(sum(input_tokens),0) input,
+                  coalesce(sum(output_tokens),0) output,
+                  coalesce(sum(cache_read_tokens),0) cache_read
+             from (select model,
+                          ${offpeakSql('ts', 'model')} offpeak,
+                          input_tokens, output_tokens, cache_read_tokens
+                     from local_runtime_token_usage
+                    where session_id='${sessionId}' and model is not null)
+            group by model, offpeak
+            order by (sum(input_tokens) + sum(output_tokens)) desc`),
+  );
+
+  const tiersTree = packTiers(
+    query(`${treeCte(sessionId)}
+      select model, offpeak,
+             count(*) calls,
+             coalesce(sum(input_tokens),0) input,
+             coalesce(sum(output_tokens),0) output,
+             coalesce(sum(cache_read_tokens),0) cache_read
+        from (select u.model model,
+                     ${offpeakSql('u.ts', 'u.model')} offpeak,
+                     u.input_tokens, u.output_tokens, u.cache_read_tokens
+                from local_runtime_token_usage u
+               where u.session_id in (select session_id from tree)
+                 and u.model is not null)
+       group by model, offpeak
+       order by (sum(input_tokens) + sum(output_tokens)) desc`),
+  );
 
   // 一轮 = 一次用户发言。发言原文从消息表取，时间取那条用户消息的时间。
   const turns = query(`select u.turn_id,
@@ -561,6 +681,8 @@ function report(args) {
     total,
     models,
     modelsTree,
+    tiers,
+    tiersTree,
     turns,
     // 侧边对话、子代理的轮次：面板不在明细里逐条列它们，
     // 它们的消耗只汇总进合计、按模型与本轮。留着一份是为了知道有多少次。

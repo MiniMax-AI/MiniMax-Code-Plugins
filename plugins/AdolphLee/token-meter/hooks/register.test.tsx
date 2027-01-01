@@ -1,6 +1,6 @@
 import { expect, find, findAll, mount, press, test } from '@minimax/mcode-plugin-extension/testing';
 
-import { estimateFormula, register, subsScopeText } from './register';
+import { estimateFormula, register, subsScopeText, tierMark, tierTokens } from './register';
 import { isDefaultModel } from './state';
 import { estimate, fmtMoney, priceOf } from './pricing';
 
@@ -805,4 +805,94 @@ test('a report saved by an older version still renders', async () => {
 
   expect(find(site, { text: '输入300 输出60 缓存 2.40k' })).toBeDefined();
   expect(find(site, { text: '预估 ¥0.0098' })).toBeDefined();
+});
+
+test('off-peak rows cost half and the formula marks the 0.5', () => {
+  const rows = [
+    {
+      model: 'minimax/MiniMax-M3.1-Flash',
+      calls: 1,
+      input: 1000000,
+      output: 0,
+      cacheRead: 0,
+      offpeak: false,
+    },
+    {
+      model: 'minimax/MiniMax-M3.1-Flash',
+      calls: 1,
+      input: 1000000,
+      output: 0,
+      cacheRead: 0,
+      offpeak: true,
+    },
+  ];
+  // 忙时 1M × ¥1.00 = ¥1.00；闲时那一档再 ×0.5 = ¥0.50。
+  const priced = estimate(rows);
+  expect(Math.abs(priced.total - 1.5) < 1e-6).toBe(true);
+
+  const lines = estimateFormula(rows).map((line) => line.text);
+  expect(lines.includes('MiniMax-M3.1-Flash')).toBe(true);
+  expect(lines.includes('MiniMax-M3.1-Flash · 闲时 ×0.5')).toBe(true);
+  expect(lines.includes('输入 1.00M × ¥1.00 = ¥1.00')).toBe(true);
+  expect(lines.includes('输入 1.00M × ¥1.00 × 0.5 = ¥0.50')).toBe(true);
+  expect(lines.includes('合计 ¥1.50')).toBe(true);
+});
+
+test('the panel prices the tier rows and tags the session', async () => {
+  const tiers = [
+    {
+      model: 'minimax/MiniMax-M3.1-Flash',
+      calls: 2,
+      input: 1000000,
+      output: 0,
+      cacheRead: 0,
+      offpeak: true,
+    },
+  ];
+  const text = reportText({}, { tiers, tiersTree: tiers });
+  const site = await mount({
+    register,
+    ...PANE,
+    state: { report: text },
+    mcp: () => ({ content: [{ type: 'text', text }] }),
+  });
+
+  // 1M 输入 × ¥1.00 × 0.5 = ¥0.50，不是按原价的 ¥1.00。
+  expect(find(site, { text: '预估 ¥0.50' })).toBeDefined();
+  expect(find(site, { text: '闲时 100%' })).toBeDefined();
+});
+
+test('a session is marked off-peak or busy by which side owns more than half', () => {
+  expect(tierMark(0, 0)).toBe(null);
+  expect(tierMark(600, 1000)).toEqual({ label: '闲时 60%', offpeak: true });
+  // 正好一半不算闲时。
+  expect(tierMark(500, 1000)).toEqual({ label: '忙时 50%', offpeak: false });
+  expect(tierMark(300, 1000)).toEqual({ label: '忙时 70%', offpeak: false });
+});
+
+test('tier tokens add up only the off-peak rows', () => {
+  const totals = tierTokens([
+    { model: 'minimax/MiniMax-M4', calls: 1, input: 100, output: 50, cacheRead: 850, offpeak: true },
+    { model: 'minimax/MiniMax-M4', calls: 1, input: 1000, output: 0, cacheRead: 0, offpeak: false },
+  ]);
+  expect(totals).toEqual({ offPeak: 1000, all: 2000 });
+});
+
+test('the favorites page tags each session as off-peak or busy', async () => {
+  const base = favoritesState();
+  const summary = JSON.parse(base.favSummary).mvs_fav1;
+  const state = {
+    ...base,
+    favSummary: JSON.stringify({
+      mvs_fav1: { ...summary, offPeakTokens: 7000, allTokens: 10000 },
+    }),
+  };
+  const site = await mount({
+    register,
+    ...FAVORITES_PANE,
+    state,
+    mcp: () => ({ content: [{ type: 'text', text: summariesText() }] }),
+  });
+
+  expect(find(site, { text: '闲时 70%' })).toBeDefined();
 });
