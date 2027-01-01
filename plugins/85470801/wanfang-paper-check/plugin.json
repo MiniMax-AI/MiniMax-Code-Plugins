@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wanfang-paper-check",
+  "version": "1.0.0",
+  "description": "万方论文查重（本科/硕博/高职高专/期刊/职称/新文献/专著/课程作业）与文本 AIGC 检测：实时查价选版、自动解析建单直达万方官方收银台扫码支付、报告下载与万方四段式报告编号验真（个人自查不收录入库）。",
+  "author": {
+    "name": "扬州华论教育科技有限公司",
+    "url": "https://www.wanfangsvip.com"
+  },
+  "homepage": "https://www.wanfangsvip.com",
+  "license": "Apache-2.0",
+  "keywords": ["wanfang", "万方查重", "论文查重", "查重", "aigc检测", "mcp"]
+}
