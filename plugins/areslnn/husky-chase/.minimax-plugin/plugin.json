@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "husky-chase",
+  "displayName": "哈士奇追咬吉祥物",
+  "version": "0.2.0",
+  "description": "A pixel-art strip on the top edge of the prompt box: a husky chases the Claude Code mascot, shreds it into crumbs, then howls at the far right. It starts by itself in every new conversation; type /husky to hide or show it.",
+  "author": "areslnn",
+  "icon": "icon.png",
+  "category": "Tools",
+  "exampleQueries": [
+    "把 husky-chase 安装到所有会话"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
