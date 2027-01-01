@@ -1,6 +1,6 @@
 import { expect, find, findAll, mount, press, test } from '@minimax/mcode-plugin-extension/testing';
 
-import { estimateFormula, register, subsScopeLines } from './register';
+import { estimateFormula, register, subsScopeText } from './register';
 import { isDefaultModel } from './state';
 import { estimate, fmtMoney, priceOf } from './pricing';
 
@@ -776,17 +776,15 @@ test('the formula names the models it could not price', () => {
 });
 
 test('the line above the composer says what the estimate covers', () => {
-  // 开着「含子会话」：写清有几条子会话、共计多少 token、子会话自己占多少。
-  expect(subsScopeLines(true, 3, 18070000, 2100000)).toEqual([
-    '含 3 条子会话，共计 18.07M token',
-    '其中子会话占 2.10M token',
-  ]);
-  // 关掉：说不含子会话，不写「含 0 条」。
-  expect(subsScopeLines(false, 3, 15970000, 2100000)).toEqual([
-    '不含子会话，共计 15.97M token',
-  ]);
-  // 本来就没有子会话：直说没有。
-  expect(subsScopeLines(true, 0, 15970000, 0)).toEqual(['没有子会话，共计 15.97M token']);
+  // 开着「含子会话」：主会话 + 子会话 = 合计，一行算式。
+  expect(subsScopeText(true, 3, 239230000, 130120000)).toBe(
+    '主239.23M+3子130.12M=369.35M',
+  );
+  // 关掉：只覆盖主会话，不写等号，也不写「含 0 条」。
+  expect(subsScopeText(false, 3, 239230000, 130120000)).toBe('主239.23M（不含3子）');
+  // 本来就没有子会话：只写主会话。
+  expect(subsScopeText(true, 0, 239230000, 0)).toBe('主239.23M');
+  expect(subsScopeText(false, 0, 239230000, 0)).toBe('主239.23M');
 });
 
 test('a report saved by an older version still renders', async () => {

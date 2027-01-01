@@ -85,7 +85,7 @@ const PRINCIPLE = `**面板上的三个数**
 
 合计那行末尾的「预估 ¥xx」，是按 MiniMax 开放平台的公开 API 单价，把这个会话的输入、输出、缓存读折算成钱。它是等价成本，拿来比较不同会话、不同模型的贵贱，不是账单——MiniMax Code 走订阅，不按 token 结算。鼠标悬在「预估」上，会列出这笔钱逐项怎么算的。
 
-输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。输入框上方那个「预估」悬停只给一句话：这笔钱覆盖的范围——含几条子会话、共计多少 token；「含子会话」关掉时就说这个数不含子会话。这句话里的 token 数与面板合计行取自同一批账本行。
+输入框上方那行是总结：只留输入、输出、缓存、预估金额四个字段，模型名不在这儿显示。前三个数是本轮的（你最后一次发言起算），末尾那个「预估」是整个会话折成多少钱，与面板合计行是同一个数；逐项算式在面板里那个「预估」上悬停看。输入框上方那个「预估」悬停只给一行算式：主会话多少 + 几条子会话多少 = 合计多少；「含子会话」关掉时只写主会话，并标「不含 N 子」。这句话里的 token 数与面板合计行取自同一批账本行。
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每个模型各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，再把各模型加起来。
@@ -231,21 +231,22 @@ function shortModel(model: string): string {
 }
 
 // 输入框上方那行「预估」悬停时的一句话：这笔钱覆盖的范围。
-// 开着「含子会话」时写清子会话有几条、它们自己占多少；
-// 关掉时就说这个数不含子会话。算式不在这里展开，展开在面板里。
-// 返回两行而不是一长句：气泡是定宽的，让它自己断行会断得难看。
-export function subsScopeLines(
+// 写成一行算式：主{主会话}+{条数}子{子会话}={合计}。
+// 三个数都由账本算出来（合计 = 主 + 子），不写死。
+// 「含子会话」关掉时，那个数只覆盖主会话，不能再写等号——会和面板合计对不上。
+export function subsScopeText(
   includeSubs: boolean,
   childCount: number,
-  scopeTokens: number,
+  mainTokens: number,
   subsTokens: number,
-): string[] {
-  if (!includeSubs) return [`不含子会话，共计 ${fmtM(scopeTokens)} token`];
-  if (childCount <= 0) return [`没有子会话，共计 ${fmtM(scopeTokens)} token`];
-  return [
-    `含 ${childCount} 条子会话，共计 ${fmtM(scopeTokens)} token`,
-    `其中子会话占 ${fmtM(subsTokens)} token`,
-  ];
+): string {
+  if (!includeSubs) {
+    return childCount > 0
+      ? `主${fmtM(mainTokens)}（不含${childCount}子）`
+      : `主${fmtM(mainTokens)}`;
+  }
+  if (childCount <= 0) return `主${fmtM(mainTokens)}`;
+  return `主${fmtM(mainTokens)}+${childCount}子${fmtM(subsTokens)}=${fmtM(mainTokens + subsTokens)}`;
 }
 
 function message(error: unknown): string {
@@ -735,7 +736,6 @@ export const register: Register = (on) => {
             (report.tree?.input ?? 0) + (report.tree?.output ?? 0) + (report.tree?.cacheRead ?? 0);
           const mainTokens =
             (report.total?.input ?? 0) + (report.total?.output ?? 0) + (report.total?.cacheRead ?? 0);
-          const scopeTokens = includeSubs ? treeTokens : mainTokens;
           const subsTokens = Math.max(0, treeTokens - mainTokens);
           const scopeTip = Box({
             position: 'absolute',
@@ -743,7 +743,7 @@ export const register: Register = (on) => {
             left: 0,
             marginBottom: '1',
             // 定宽：不定宽的话，气泡会缩到触发词「预估 ¥xx」那么窄，
-            // 一个字一个字地换行。260 是照着第一行最长时（约 230px）留一点余量定的，
+            // 一个字一个字地换行。260 是照着一行算式（约 230px）留一点余量定的，
             // 再宽右边就空出一大块。
             width: 260,
             maxWidth: 520,
@@ -755,15 +755,14 @@ export const register: Register = (on) => {
             hover: { display: 'flex' },
             direction: 'column',
             gap: '1',
-            children: subsScopeLines(includeSubs, childCount, scopeTokens, subsTokens).map(
-              (line, i) =>
-                Text({
-                  key: `scope-${i}`,
-                  size: 'sm',
-                  tone: '#f4f4f5',
-                  children: line,
-                }),
-            ),
+            children: [
+              Text({
+                key: 'scope-line',
+                size: 'sm',
+                tone: '#f4f4f5',
+                children: subsScopeText(includeSubs, childCount, mainTokens, subsTokens),
+              }),
+            ],
           });
           const estimateTrigger = Text({
             key: 'band-estimate',
