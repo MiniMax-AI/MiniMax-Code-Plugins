@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "mcpServers": {
+    "git": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./git-server.mjs"],
+      "env": {},
+      "description": "把插件目录和远端 git 仓库对齐：提交本地改动、取回远端新提交、推上去。会写文件并连远端。",
+      "timeout": 60000
+    }
+  }
+}
