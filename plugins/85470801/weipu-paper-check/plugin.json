@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "weipu-paper-check",
+  "version": "1.0.0",
+  "description": "维普论文查重、AIGC 检测、格式检测、斟知智评与专项检测：实时查价选版、自动建单直达维普官方收银台扫码支付、报告下载与官方报告编码验真（个人自查不收录入库）。",
+  "author": {
+    "name": "扬州华论教育科技有限公司",
+    "url": "https://vpcs.fanyu.vip"
+  },
+  "homepage": "https://vpcs.fanyu.vip",
+  "license": "Apache-2.0",
+  "keywords": ["weipu", "维普查重", "论文查重", "查重", "aigc检测", "格式检测", "mcp"]
+}
