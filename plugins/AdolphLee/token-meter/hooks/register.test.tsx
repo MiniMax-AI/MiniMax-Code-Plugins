@@ -875,7 +875,25 @@ test('tier tokens add up only the off-peak rows', () => {
     { model: 'minimax/MiniMax-M4', calls: 1, input: 100, output: 50, cacheRead: 850, offpeak: true },
     { model: 'minimax/MiniMax-M4', calls: 1, input: 1000, output: 0, cacheRead: 0, offpeak: false },
   ]);
-  expect(totals).toEqual({ offPeak: 1000, all: 2000 });
+  expect(totals).toEqual({ offPeak: 1000, all: 2000, known: true });
+  // 按模型的行没有 offpeak：这条不是分过档的数据，不能当成全是忙时。
+  const unknown = tierTokens([
+    { model: 'minimax/MiniMax-M4', calls: 1, input: 1000, output: 0, cacheRead: 0 },
+  ]);
+  expect(unknown.known).toBe(false);
+});
+
+test('a report without tier rows shows no off-peak or busy tag', async () => {
+  const site = await mount({
+    register,
+    ...PANE,
+    state: { report: reportText() },
+    mcp: () => ({ content: [{ type: 'text', text: reportText() }] }),
+  });
+
+  // reportText 没有 tiers，只能回落到按模型的行；没有分档就不标闲/忙。
+  expect(find(site, { text: '忙时 100%' })).not.toBeDefined();
+  expect(find(site, { text: '闲时 100%' })).not.toBeDefined();
 });
 
 test('the favorites page tags each session as off-peak or busy', async () => {

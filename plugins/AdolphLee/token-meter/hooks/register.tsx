@@ -89,7 +89,7 @@ const PRINCIPLE = `**面板上的三个数**
 
 - 单价出处：平台定价页（platform.minimax.cn/docs/pricing/overview），取价日期 2026-12-31。官方价变了就改插件里的价格表，别处不用动。
 - 算法：每条调用记录按发生时间（中国标准时间）判闲时还是忙时，按「模型 × 时段」分档；每档各算 输入×输入价 + 输出×输出价 + 缓存读×缓存读价，闲时那档再 ×0.5，最后全部加起来。
-- 闲时怎么判：MiniMax 语言模型每日 23:00 至次日 09:00；DeepSeek-Flash 非工作时段——周末与法定节假日全天，工作日 09:00–12:00、14:00–18:00 以外。
+- 闲时怎么判：MiniMax 语言模型每日 23:00 至次日 09:00；DeepSeek-Flash 非工作时段——周末与法定节假日全天，工作日 09:00–12:00、14:00–18:00 以外。没有闲时规则的模型一律按忙时（原价）算。
 - 法定节假日按国务院办公厅 2026、2027 两年通知（国办发明电〔2025〕7 号、〔2026〕10 号），调休上班的周末按工作日算。2026、2027 以外的年份只按周末与工作时段判。
 - 优先服务 1.5 倍、缓存写入都不算。
 - 账本里没有的也不在里面：顾问模型那一次调用、缓存写入。所以这个数的口径比真实账单窄。
@@ -340,15 +340,20 @@ export function tierMark(
 }
 
 // 一组分档行的闲时 token 与全部 token（面板合计旁边那个标记用这份）。
-export function tierTokens(rows: ModelRow[]): { offPeak: number; all: number } {
+// known：这一组行是不是服务端分过档的（每条都带布尔 offpeak）。
+// 老版本存下来的 report 只有按模型的行、没有 offpeak，这时 known 为 false，不标闲/忙——
+// 不然会把它当成「全是忙时」，报一个假标签。
+export function tierTokens(rows: ModelRow[]): { offPeak: number; all: number; known: boolean } {
   let offPeak = 0;
   let all = 0;
+  let known = rows.length > 0;
   for (const row of rows) {
     const tokens = row.input + row.output + row.cacheRead;
     all += tokens;
+    if (typeof row.offpeak !== 'boolean') known = false;
     if (row.offpeak === true) offPeak += tokens;
   }
-  return { offPeak, all };
+  return { offPeak, all, known };
 }
 
 // 悬浮气泡里的算式：逐行文本。纯函数，不碰 ctx。
@@ -966,7 +971,7 @@ export const register: Register = (on) => {
     const costTokens = costRows.reduce((sum, row) => sum + row.input + row.output + row.cacheRead, 0);
     // 这个会话（跟「含子会话」开关同一份数据）偏闲还是偏忙：按 token 占比，过半定档。
     const tierTotals = tierTokens(costRows);
-    const sessionTier = tierMark(tierTotals.offPeak, tierTotals.all);
+    const sessionTier = tierTotals.known ? tierMark(tierTotals.offPeak, tierTotals.all) : null;
     // 一个模型都没有公开单价时，不写「¥0.00」——那读起来像这次会话没花钱，
     // 其实是算不出来。
     const costText =

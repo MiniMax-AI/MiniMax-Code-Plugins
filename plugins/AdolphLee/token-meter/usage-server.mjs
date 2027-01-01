@@ -97,7 +97,7 @@ function offpeakSql(tsCol = 'ts', modelCol = 'model') {
         when (${hour} >= 9 and ${hour} < 12) or (${hour} >= 14 and ${hour} < 18) then 0
         else 1
       end
-    when ${name} like '%minimax%' then
+    when ${name} like 'minimax-%' or ${name} like '%/minimax-%' then
       case when ${hour} >= 23 or ${hour} < 9 then 1 else 0 end
     else 0
   end`;
